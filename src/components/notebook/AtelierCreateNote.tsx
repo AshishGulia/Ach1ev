@@ -5383,7 +5383,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                         setEraserMode('object');
                         setIsEraserActive(true);
                         setIsEraserMenuOpen(false);
-                        showToast('Eraser: Erase whole object active');
+                        showToast('Eraser: Whole object active');
                       }}
                       className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex flex-col gap-0.5 transition-colors cursor-pointer ${
                         isEraserActive && eraserMode === 'object'
@@ -5392,11 +5392,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       }`}
                     >
                       <span className="flex items-center justify-between gap-2">
-                        <span>Erase whole object</span>
+                        <span>Whole object</span>
                         {isEraserActive && eraserMode === 'object' && <Check className="w-3.5 h-3.5" />}
-                      </span>
-                      <span className="text-[10.5px] opacity-75 font-normal">
-                        Touch any part to delete the entire drawn object
                       </span>
                     </button>
 
@@ -5406,7 +5403,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                         setEraserMode('part');
                         setIsEraserActive(true);
                         setIsEraserMenuOpen(false);
-                        showToast('Eraser: Only where cursor touches active');
+                        showToast('Eraser: Pin point active');
                       }}
                       className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex flex-col gap-0.5 transition-colors cursor-pointer mt-0.5 ${
                         isEraserActive && eraserMode === 'part'
@@ -5415,11 +5412,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       }`}
                     >
                       <span className="flex items-center justify-between gap-2">
-                        <span>Only where cursor touches</span>
+                        <span>Pin point</span>
                         {isEraserActive && eraserMode === 'part' && <Check className="w-3.5 h-3.5" />}
-                      </span>
-                      <span className="text-[10.5px] opacity-75 font-normal">
-                        Erases only the drawn part touched by the cursor
                       </span>
                     </button>
 
