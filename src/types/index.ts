@@ -49,7 +49,8 @@ export interface InkStroke {
   points: { x: number; y: number }[];
   color: string;
   width: number;
-  tool: 'pen' | 'fountain' | 'pencil' | 'brush' | 'highlighter' | 'eraser';
+  tool: 'pen' | 'fountain' | 'pencil' | 'brush' | 'crayon' | 'highlighter' | 'eraser';
+  pencilGrade?: '2H' | 'HB' | '2B' | '4B' | '6B';
   opacity?: number;
 }
 
