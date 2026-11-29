@@ -5363,7 +5363,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
                 {isEraserMenuOpen && (
                   <div
-                    className="absolute left-0 top-full mt-1.5 z-50 w-64 rounded-xl border p-1.5 shadow-2xl backdrop-blur-md"
+                    className="absolute left-0 top-full mt-1.5 z-50 w-max rounded-xl border p-1.5 shadow-2xl backdrop-blur-md"
                     style={{
                       background: 'var(--an-paper)',
                       borderColor: 'var(--an-line)',

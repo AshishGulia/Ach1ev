@@ -661,18 +661,12 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
       });
     }
 
-    let nextNodes: StudioFlowNode[];
-    if (direction === 'sideways') {
-      // Insert right after the anchor node so sideways boxes sit neatly adjacent in order
-      const anchorIdx = activeChart.nodes.findIndex((n) => n.id === anchorNode.id);
-      nextNodes = [
-        ...activeChart.nodes.slice(0, anchorIdx + 1),
-        ...createdNodes,
-        ...activeChart.nodes.slice(anchorIdx + 1),
-      ];
-    } else {
-      nextNodes = [...activeChart.nodes, ...createdNodes];
-    }
+    const anchorIdx = activeChart.nodes.findIndex((n) => n.id === anchorNode.id);
+    let nextNodes: StudioFlowNode[] = [
+      ...activeChart.nodes.slice(0, anchorIdx + 1),
+      ...createdNodes,
+      ...activeChart.nodes.slice(anchorIdx + 1),
+    ];
 
     updateActiveChart((c) => ({
       ...c,
@@ -2010,10 +2004,10 @@ const NodeBox: React.FC<{
           onAddSideways();
         }}
         title={`Add box sideways on Level ${node.level}`}
-        className="themed-accent-btn absolute right-0 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#A47C43] hover:bg-[#8e6834] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20"
+        className="themed-accent-btn absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#A47C43]/70 hover:bg-[#A47C43] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20 opacity-70 hover:opacity-100"
         aria-label="Add box sideways"
       >
-        <Plus className="w-4 h-4" />
+        <Plus className="w-3 h-3" />
       </button>
 
       {/* Bottom Corner Control: Add box Below (next level) */}
@@ -2024,10 +2018,10 @@ const NodeBox: React.FC<{
           onAddBelow();
         }}
         title={`Add box below on Level ${node.level + 1}`}
-        className="themed-accent-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-[#A47C43] hover:bg-[#8e6834] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20"
+        className="themed-accent-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[#A47C43]/70 hover:bg-[#A47C43] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20 opacity-70 hover:opacity-100"
         aria-label="Add box below"
       >
-        <Plus className="w-4 h-4" />
+        <Plus className="w-3 h-3" />
       </button>
     </div>
   );

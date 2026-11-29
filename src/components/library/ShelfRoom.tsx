@@ -4017,7 +4017,7 @@ function ShelfRow({
                 className={`sh-book-item group ${isPicked ? 'ring-2 ring-amber-400 opacity-75 scale-95' : ''}`}
                 style={{
                   flex: 'none',
-                  width: 90,
+                  width: 54,
                   height: bookHeight,
                   display: 'flex',
                   flexDirection: 'column',
