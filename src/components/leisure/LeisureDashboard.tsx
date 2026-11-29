@@ -3783,7 +3783,7 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                     </div>
 
                     {gameFeedback && (
-                      <div className="text-xs font-bold text-amber-400 animate-pulse">
+                      <div className="app-contrast-notification inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold shadow-md">
                         {gameFeedback}
                       </div>
                     )}
@@ -5458,7 +5458,7 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                     </div>
 
                     {wingMiniNoteSavedMsg && (
-                      <div className="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold text-center">
+                      <div className="app-contrast-notification px-3 py-1.5 rounded-xl text-[11px] font-semibold text-center">
                         {wingMiniNoteSavedMsg}
                       </div>
                     )}

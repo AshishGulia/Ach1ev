@@ -3125,11 +3125,14 @@ html.dark .an-ed .an-hand-underline {
   left: 50%;
   bottom: 24px;
   transform: translate(-50%, 20px);
-  background: var(--an-ink);
-  color: var(--an-bg);
+  background: var(--th-notif-bg, var(--an-ink));
+  color: var(--th-notif-ink, var(--an-bg));
+  border: 1px solid var(--th-notif-border, transparent);
+  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.42), 0 4px 10px -2px rgba(0, 0, 0, 0.22);
   padding: 9px 16px;
   border-radius: 12px;
   font-size: 12.5px;
+  font-weight: 600;
   opacity: 0;
   transition: .25s;
   z-index: 150;
@@ -3294,31 +3297,31 @@ html.dark[data-design="4"] .atelier-note-root,
 
 html[data-design="5"] .atelier-note-root,
 .atelier-note-root[data-atelier-theme="5"] {
-  --an-bg: rgba(245, 237, 226, 0.20);
-  --an-bg2: rgba(232, 216, 198, 0.68);
-  --an-paper: rgba(252, 248, 242, 0.88);
-  --an-page: #fdfaf5;
-  --an-ink: #002a23;
-  --an-muted: #2b5248;
-  --an-line: #cab095;
-  --an-brass: #b48735;
-  --an-sage: #002a23;
-  --an-sage-soft: rgba(0, 42, 35, 0.13);
-  --an-brass-soft: rgba(209, 168, 84, 0.16);
+  --an-bg: rgba(217, 235, 208, 0.20);
+  --an-bg2: rgba(202, 228, 186, 0.72);
+  --an-paper: rgba(232, 245, 223, 0.90);
+  --an-page: #f5faef;
+  --an-ink: #0c3322;
+  --an-muted: #2a5841;
+  --an-line: #9bc08b;
+  --an-brass: #7ba626;
+  --an-sage: #1c5f3f;
+  --an-sage-soft: rgba(28, 95, 63, 0.13);
+  --an-brass-soft: rgba(168, 214, 48, 0.30);
 }
 html.dark[data-design="5"] .atelier-note-root,
 .dark .atelier-note-root[data-atelier-theme="5"] {
-  --an-bg: rgba(9, 14, 14, 0.28);
-  --an-bg2: rgba(5, 26, 22, 0.84);
-  --an-paper: rgba(5, 32, 27, 0.92);
-  --an-page: #061c18;
-  --an-ink: #f2e7d9;
-  --an-muted: #d8c2aa;
-  --an-line: #134c40;
-  --an-brass: #d1a854;
-  --an-sage: #d8c2aa;
-  --an-sage-soft: rgba(216, 194, 170, 0.15);
-  --an-brass-soft: rgba(209, 168, 84, 0.18);
+  --an-bg: rgba(2, 4, 3, 0.40);
+  --an-bg2: rgba(4, 9, 6, 0.92);
+  --an-paper: rgba(5, 11, 7, 0.95);
+  --an-page: #030705;
+  --an-ink: #ebf4e6;
+  --an-muted: #9eb59c;
+  --an-line: #0f2418;
+  --an-brass: rgba(176, 222, 54, 0.85);
+  --an-sage: #cfe2c6;
+  --an-sage-soft: rgba(18, 48, 30, 0.28);
+  --an-brass-soft: rgba(170, 216, 48, 0.30);
 }
 
 html[data-design] .atelier-note-root .an-top {

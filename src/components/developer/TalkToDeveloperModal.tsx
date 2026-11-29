@@ -230,8 +230,8 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <form onSubmit={handleSubmit} className="md:col-span-2 space-y-4">
                 {submittedFeedback && (
-                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2 font-medium animate-in fade-in">
-                    <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />
+                  <div className="app-contrast-notification p-3.5 rounded-xl text-xs flex items-center gap-2 font-medium animate-in fade-in shadow-md">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>Suggestion successfully sent to lead developer! Added to sprint board.</span>
                   </div>
                 )}

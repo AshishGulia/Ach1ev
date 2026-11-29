@@ -28,7 +28,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const [tool, setTool] = useState<'pen' | 'highlighter' | 'fountain' | 'eraser'>('pen');
+  const [tool, setTool] = useState<'pen' | 'fountain' | 'pencil' | 'brush' | 'highlighter' | 'eraser'>('pen');
   const [eraserMode, setEraserMode] = useState<'object' | 'pixel'>('object');
   const [color, setColor] = useState<string>('#1e3a8a'); // medical navy blue
   const [strokeWidth, setStrokeWidth] = useState<number>(2.5);
@@ -223,24 +223,33 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
         redraw();
       }
     } else {
-      // Pixel / point eraser: remove specific points touched by eraser cursor
+      // Partial / cursor-touch eraser: remove only points touched and split strokes cleanly at gaps
       let changed = false;
       const updatedStrokes: InkStroke[] = [];
       for (const st of strokes) {
-        const remainingPoints = st.points.filter(
-          (p) => Math.hypot(p.x - x, p.y - y) >= threshold
-        );
-        if (remainingPoints.length !== st.points.length) {
-          changed = true;
-          if (remainingPoints.length >= 2) {
-            updatedStrokes.push({
-              ...st,
-              points: remainingPoints,
-            });
-          }
-        } else {
+        const isTouched = st.points.some((p) => Math.hypot(p.x - x, p.y - y) < threshold);
+        if (!isTouched) {
           updatedStrokes.push(st);
+          continue;
         }
+        changed = true;
+        let run: typeof st.points = [];
+        const runs: (typeof st.points)[] = [];
+        for (const p of st.points) {
+          if (Math.hypot(p.x - x, p.y - y) >= threshold) {
+            run.push(p);
+          } else if (run.length > 0) {
+            if (run.length >= 2) runs.push(run);
+            run = [];
+          }
+        }
+        if (run.length >= 2) runs.push(run);
+        runs.forEach((pts) => {
+          updatedStrokes.push({
+            ...st,
+            points: pts,
+          });
+        });
       }
 
       if (changed) {
@@ -274,35 +283,87 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
       }`}
       style={{ width, height }}
     >
-      {/* Floating Digital Stylus Pen Toolbar */}
-      <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 bg-[#1a120d]/95 dark:bg-[#1a120d]/95 text-[#efe4d4] backdrop-blur-md rounded-full shadow-xl border border-[#4b3322]/70">
-        {/* Tool selectors */}
-        <button
-          onClick={() => setTool('pen')}
-          title="Ballpoint / Fine Pen"
-          className={`p-1.5 rounded-full transition-colors ${
-            tool === 'pen' ? 'bg-sky-600 text-white' : 'hover:bg-[#2b1e15] text-stone-300'
-          }`}
-        >
-          <Pen className="w-4 h-4" />
-        </button>
+      {/* Floating Digital Stylus Pen & Eraser Toolbar */}
+      <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center gap-1.5 px-3 py-1.5 bg-[#1a120d]/95 dark:bg-[#1a120d]/95 text-[#efe4d4] backdrop-blur-md rounded-2xl shadow-xl border border-[#4b3322]/70">
+        {/* Pen Suite Button & Sub-options */}
+        <div className="flex items-center gap-1 bg-[#251a12] px-2 py-0.5 rounded-xl border border-[#382518]">
+          <button
+            onClick={() => {
+              if (tool === 'eraser') setTool('pen');
+            }}
+            aria-pressed={tool !== 'eraser' && tool !== 'highlighter'}
+            title="Pen & Brush Suite (Ballpoint, Fountain, Pencil, Brush)"
+            className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
+              tool !== 'eraser' && tool !== 'highlighter' ? 'bg-sky-600 text-white' : 'hover:bg-[#2b1e15] text-stone-300'
+            }`}
+          >
+            <Pen className="w-4 h-4" />
+            <span className="text-[10px] font-mono capitalize">{tool === 'highlighter' ? 'Pen' : tool}</span>
+          </button>
 
+          {/* Sub buttons for Pen Variants */}
+          <div className="flex items-center gap-0.5 ml-0.5 border-l border-[#382518] pl-1">
+            {(['pen', 'fountain', 'pencil', 'brush'] as const).map((pType) => (
+              <button
+                key={pType}
+                type="button"
+                onClick={() => setTool(pType)}
+                aria-pressed={tool === pType}
+                className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono capitalize transition-colors ${
+                  tool === pType
+                    ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
+                    : 'text-stone-400 hover:text-stone-200 hover:bg-[#2b1e15]'
+                }`}
+                title={`Switch to ${pType}`}
+              >
+                {pType}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Thickness Sub-buttons */}
+        <div className="flex items-center gap-0.5 bg-[#251a12] px-2 py-0.5 rounded-xl border border-[#382518]">
+          <span className="text-[9px] font-mono text-stone-400 mr-0.5">Size:</span>
+          {[1.5, 2.5, 4.5, 7.0].map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => setStrokeWidth(w)}
+              aria-pressed={strokeWidth === w}
+              className={`w-5 h-5 rounded-full text-[9px] font-mono flex items-center justify-center transition-colors ${
+                strokeWidth === w
+                  ? 'bg-amber-500 text-[#140e0a] font-bold'
+                  : 'text-stone-300 hover:bg-[#2b1e15]'
+              }`}
+              title={`Thickness ${w}px`}
+            >
+              {w}
+            </button>
+          ))}
+        </div>
+
+        {/* Highlighter */}
         <button
           onClick={() => setTool('highlighter')}
+          aria-pressed={tool === 'highlighter'}
           title="Translucent Highlighter"
-          className={`p-1.5 rounded-full transition-colors ${
+          className={`p-1.5 rounded-xl transition-colors ${
             tool === 'highlighter' ? 'bg-amber-400 text-[#140e0a] font-bold' : 'hover:bg-[#2b1e15] text-stone-300'
           }`}
         >
           <Highlighter className="w-4 h-4" />
         </button>
 
-        {/* Eraser with Object vs Pixel Mode Options right next to draw buttons */}
-        <div className="flex items-center gap-1 bg-[#251a12] px-2 py-0.5 rounded-full border border-[#382518]">
+        <div className="w-px h-4 bg-[#382518] mx-0.5" />
+
+        {/* Eraser with Object vs Pixel Mode Options */}
+        <div className="flex items-center gap-1 bg-[#251a12] px-2 py-0.5 rounded-xl border border-[#382518]">
           <button
             onClick={() => setTool('eraser')}
-            title="Eraser (Object vs Pixel Mode)"
-            className={`p-1.5 rounded-full transition-colors flex items-center gap-1 ${
+            aria-pressed={tool === 'eraser'}
+            title="Eraser (Whole Object vs Cursor Touch)"
+            className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
               tool === 'eraser' ? 'bg-[#7f1d1d] text-[#fdf2f2]' : 'hover:bg-[#2b1e15] text-stone-300'
             }`}
           >
@@ -310,22 +371,41 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
             <span className="text-[10px] font-mono">Eraser</span>
           </button>
           {tool === 'eraser' && (
-            <select
-              value={eraserMode}
-              onChange={(e) => setEraserMode(e.target.value as 'object' | 'pixel')}
-              className="bg-[#1a120d] text-[10px] text-amber-300 px-1.5 py-0.5 rounded border border-[#382518] outline-none cursor-pointer font-mono"
-              title="Choose Eraser Mode"
-            >
-              <option value="object">Object (Pura Object)</option>
-              <option value="pixel">Pixel (Touch Points)</option>
-            </select>
+            <div className="flex items-center gap-1 ml-0.5 border-l border-[#382518] pl-1">
+              <button
+                type="button"
+                aria-pressed={eraserMode === 'object'}
+                onClick={() => setEraserMode('object')}
+                className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono transition-colors ${
+                  eraserMode === 'object'
+                    ? 'bg-red-500/25 text-red-200 border border-red-400/50 font-bold'
+                    : 'text-stone-300 hover:bg-[#2b1e15]'
+                }`}
+                title="Erase whole drawn object"
+              >
+                Object
+              </button>
+              <button
+                type="button"
+                aria-pressed={eraserMode === 'pixel'}
+                onClick={() => setEraserMode('pixel')}
+                className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono transition-colors ${
+                  eraserMode === 'pixel'
+                    ? 'bg-red-500/25 text-red-200 border border-red-400/50 font-bold'
+                    : 'text-stone-300 hover:bg-[#2b1e15]'
+                }`}
+                title="Erase only where cursor touches"
+              >
+                Touch
+              </button>
+            </div>
           )}
         </div>
 
-        <div className="w-px h-4 bg-[#382518] mx-1" />
+        <div className="w-px h-4 bg-[#382518] mx-0.5" />
 
-        {/* Color buttons */}
-        <div className="flex items-center gap-1">
+        {/* Color Palette Section */}
+        <div className="flex items-center gap-1 bg-[#251a12] px-2 py-0.5 rounded-xl border border-[#382518]">
           {colors.map((c) => (
             <button
               key={c.hex}

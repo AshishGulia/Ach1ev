@@ -1327,6 +1327,23 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     return true; // Default Draw button ON
   });
   const [isEraserActive, setIsEraserActive] = useState<boolean>(false);
+  const [eraserMode, setEraserMode] = useState<'object' | 'part'>('part');
+  const [isEraserMenuOpen, setIsEraserMenuOpen] = useState<boolean>(false);
+  const eraserPopoverRef = useRef<HTMLDivElement | null>(null);
+  const eraserModeRef = useRef<'object' | 'part'>('part');
+  useEffect(() => {
+    eraserModeRef.current = eraserMode;
+  }, [eraserMode]);
+  useEffect(() => {
+    if (!isEraserMenuOpen) return;
+    const handleOutside = (ev: MouseEvent) => {
+      if (eraserPopoverRef.current && !eraserPopoverRef.current.contains(ev.target as Node)) {
+        setIsEraserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isEraserMenuOpen]);
   const [activeInkColor, setActiveInkColor] = useState<string>('#23160C');
   const inkStorageKey = `achiev_note_ink_v1_${notebook?.id || 'draft'}::${activePageIndex}`;
   const snapsStorageKey = `achiev_note_snaps_v1_${notebook?.id || 'draft'}::${activePageIndex}`;
@@ -1455,6 +1472,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   const [splitRatio, setSplitRatio] = useState<number>(45); // Left Doc(s): 45%, Note: 55%
   const [tripleRatios, setTripleRatios] = useState<[number, number]>([32, 32]); // Doc 1: 32%, Doc 2: 32%, Note: 36%
   const [stackedRatio, setStackedRatio] = useState<number>(45); // Top: 45%, Bottom: 55%
+  const [bookZoom, setBookZoom] = useState<number>(1.0); // Book view zoom level (0.6 to 1.8)
   const [isDraggingWsSplitter, setIsDraggingWsSplitter] = useState<boolean>(false);
   const [dragSplitterType, setDragSplitterType] = useState<string | null>(null);
   const wsRef = useRef<HTMLElement | null>(null);
@@ -3668,6 +3686,129 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     }
   };
 
+  // Geometry helpers for Whole-Object vs Cursor-Touch-Only Eraser
+  const distPointToSegment = (
+    px: number,
+    py: number,
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number
+  ): number => {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(px - ax, py - ay);
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  };
+
+  const densifyPoints = (pts: [number, number][], maxStep = 4): [number, number][] => {
+    if (pts.length <= 1) return pts;
+    const out: [number, number][] = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1];
+      const [bx, by] = pts[i];
+      const d = Math.hypot(bx - ax, by - ay);
+      if (d > maxStep) {
+        const steps = Math.ceil(d / maxStep);
+        for (let s = 1; s < steps; s++) {
+          const f = s / steps;
+          out.push([ax + (bx - ax) * f, ay + (by - ay) * f]);
+        }
+      }
+      out.push([bx, by]);
+    }
+    return out;
+  };
+
+  const eraseStrokesWithMode = (
+    strokes: InkStrokeItem[],
+    ex: number,
+    ey: number,
+    radius: number,
+    mode: 'object' | 'part'
+  ): InkStrokeItem[] => {
+    if (mode === 'object') {
+      return strokes.filter((st) => {
+        if (st.points.length === 0) return false;
+        if (st.points.length === 1) {
+          return Math.hypot(st.points[0][0] - ex, st.points[0][1] - ey) >= radius;
+        }
+        for (let i = 1; i < st.points.length; i++) {
+          if (
+            distPointToSegment(
+              ex,
+              ey,
+              st.points[i - 1][0],
+              st.points[i - 1][1],
+              st.points[i][0],
+              st.points[i][1]
+            ) < radius
+          ) {
+            return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    let changed = false;
+    const next: InkStrokeItem[] = [];
+    for (const st of strokes) {
+      let touchesStroke = false;
+      if (st.points.length === 1) {
+        touchesStroke = Math.hypot(st.points[0][0] - ex, st.points[0][1] - ey) < radius;
+      } else {
+        for (let i = 1; i < st.points.length; i++) {
+          if (
+            distPointToSegment(
+              ex,
+              ey,
+              st.points[i - 1][0],
+              st.points[i - 1][1],
+              st.points[i][0],
+              st.points[i][1]
+            ) < radius
+          ) {
+            touchesStroke = true;
+            break;
+          }
+        }
+      }
+      if (!touchesStroke) {
+        next.push(st);
+        continue;
+      }
+
+      changed = true;
+      const dense = densifyPoints(st.points, 4);
+      const segments: [number, number][][] = [];
+      let currentRun: [number, number][] = [];
+      for (const pt of dense) {
+        if (Math.hypot(pt[0] - ex, pt[1] - ey) >= radius) {
+          currentRun.push(pt);
+        } else if (currentRun.length > 0) {
+          if (currentRun.length >= 2) segments.push(currentRun);
+          currentRun = [];
+        }
+      }
+      if (currentRun.length >= 2) segments.push(currentRun);
+
+      segments.forEach((segPts, idx) => {
+        next.push({
+          ...st,
+          id:
+            idx === 0 && segments.length === 1
+              ? st.id
+              : `${st.id}__p${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          points: segPts,
+        });
+      });
+    }
+    return changed ? next : strokes;
+  };
+
   // Sheet & Screenshot SVG Stylus / Pencil Stroke Capture & Eraser
   const startSheetInkDraw = (e: React.PointerEvent<Element>) => {
     const sheetEl = sheetRef.current;
@@ -3677,11 +3818,12 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       e.preventDefault();
       e.stopPropagation();
       const rect = sheetEl.getBoundingClientRect();
+      const radius = eraserModeRef.current === 'object' ? 24 : 16;
       const eraseAt = (ev: PointerEvent) => {
         const ex = ev.clientX - rect.left;
         const ey = ev.clientY - rect.top;
         setSheetInkStrokes((prev) =>
-          prev.filter((st) => !st.points.some(([px, py]) => Math.hypot(px - ex, py - ey) < 28))
+          eraseStrokesWithMode(prev, ex, ey, radius, eraserModeRef.current)
         );
       };
       eraseAt(e.nativeEvent);
@@ -3731,11 +3873,6 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   };
 
   const startSnapInkDraw = (snap: VectorScreenshotCard, e: React.PointerEvent<SVGSVGElement>) => {
-    if (isPencilDisabled) return;
-    const isStylus = e.pointerType === 'pen';
-    if (!isStylus && !isPencilManualDraw) return;
-    e.preventDefault();
-    e.stopPropagation();
     const svgEl = e.currentTarget;
     const rect = svgEl.getBoundingClientRect();
     const scaleX = snap.width / Math.max(1, rect.width);
@@ -3744,6 +3881,37 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       Math.max(0, Math.min(snap.width, Math.round((ev.clientX - rect.left) * scaleX * 10) / 10)),
       Math.max(0, Math.min(snap.height, Math.round((ev.clientY - rect.top) * scaleY * 10) / 10)),
     ];
+
+    if (isEraserActive) {
+      e.preventDefault();
+      e.stopPropagation();
+      const radius = (eraserModeRef.current === 'object' ? 24 : 16) * Math.max(scaleX, scaleY);
+      const eraseAt = (ev: PointerEvent) => {
+        const [ex, ey] = toPt(ev);
+        setPaperVectorSnaps((prev) =>
+          prev.map((s) =>
+            s.id === snap.id
+              ? { ...s, strokes: eraseStrokesWithMode(s.strokes, ex, ey, radius, eraserModeRef.current) }
+              : s
+          )
+        );
+      };
+      eraseAt(e.nativeEvent);
+      const onMove = (ev: PointerEvent) => eraseAt(ev);
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      return;
+    }
+
+    if (isPencilDisabled) return;
+    const isStylus = e.pointerType === 'pen';
+    if (!isStylus && !isPencilManualDraw) return;
+    e.preventDefault();
+    e.stopPropagation();
     let stroke: InkStrokeItem = {
       id: `sink-${Date.now()}`,
       points: [toPt(e.nativeEvent)],
@@ -5150,7 +5318,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               {/* Draw / Type Mode Toggle Button (Default Draw ON; shows Type so user can switch to Type) */}
               <button
                 type="button"
-                className={`an-pencil-toggle-btn ${isPencilManualDraw ? 'is-drawing' : ''}`}
+                className={`an-pencil-toggle-btn p-2 rounded-xl ${isPencilManualDraw ? 'is-drawing' : ''}`}
                 onClick={() => {
                   const nextDrawing = !isPencilManualDraw;
                   setIsPencilManualDraw(nextDrawing);
@@ -5163,37 +5331,116 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 }}
                 title={
                   isPencilManualDraw
-                    ? 'Draw mode is active — click here to switch to Type mode'
-                    : 'Type mode is active — click here to switch to Draw mode'
+                    ? 'Type Mode (Switch to Draw)'
+                    : 'Draw Mode (Switch to Type)'
                 }
               >
                 {isPencilManualDraw ? (
-                  <>
-                    <Type className="w-3.5 h-3.5 shrink-0" />
-                    <span>Type</span>
-                  </>
+                  <Type className="w-4 h-4 shrink-0" />
                 ) : (
-                  <>
-                    <SquarePen className="w-3.5 h-3.5 shrink-0" />
-                    <span>Draw</span>
-                  </>
+                  <SquarePen className="w-4 h-4 shrink-0" />
                 )}
               </button>
 
-              {/* Rubber (Eraser) Feature directly next to Draw/Type button */}
-              <button
-                type="button"
-                className={`an-pencil-toggle-btn ${isEraserActive ? 'is-drawing bg-amber-500/20 text-[#A47C43]' : ''}`}
-                onClick={() => {
-                  const next = !isEraserActive;
-                  setIsEraserActive(next);
-                  showToast(next ? 'Rubber (Eraser) active — drag or click on strokes to erase' : 'Rubber off');
-                }}
-                title="Rubber (Eraser) — Erase ink strokes or drawings"
-              >
-                <Eraser className="w-3.5 h-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
-                <span>Rubber</span>
-              </button>
+              {/* Rubber (Eraser) Feature with 2 Options: Erase Whole Object vs Only Where Cursor Touches */}
+              <div className="relative inline-flex items-center" ref={eraserPopoverRef}>
+                <button
+                  type="button"
+                  className={`an-pencil-toggle-btn p-2 rounded-xl ${isEraserActive ? 'is-drawing bg-amber-500/20 text-[#A47C43]' : ''}`}
+                  onClick={() => {
+                    if (!isEraserActive) {
+                      setIsEraserActive(true);
+                      setIsEraserMenuOpen(true);
+                      showToast('Eraser active — pick Erase Whole Object or Only Where Cursor Touches');
+                    } else {
+                      setIsEraserMenuOpen((prev) => !prev);
+                    }
+                  }}
+                  title="Eraser (Whole Object or Cursor Touch)"
+                >
+                  <Eraser className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                </button>
+
+                {isEraserMenuOpen && (
+                  <div
+                    className="absolute left-0 top-full mt-1.5 z-50 w-64 rounded-xl border p-1.5 shadow-2xl backdrop-blur-md"
+                    style={{
+                      background: 'var(--an-paper)',
+                      borderColor: 'var(--an-line)',
+                      color: 'var(--an-ink)',
+                    }}
+                  >
+                    <div
+                      className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider opacity-70"
+                      style={{ color: 'var(--an-muted)' }}
+                    >
+                      Eraser Options
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEraserMode('object');
+                        setIsEraserActive(true);
+                        setIsEraserMenuOpen(false);
+                        showToast('Eraser: Erase whole object active');
+                      }}
+                      className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex flex-col gap-0.5 transition-colors cursor-pointer ${
+                        isEraserActive && eraserMode === 'object'
+                          ? 'font-bold bg-amber-500/15'
+                          : 'hover:bg-black/5 dark:hover:bg-white/5'
+                      }`}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span>Erase whole object</span>
+                        {isEraserActive && eraserMode === 'object' && <Check className="w-3.5 h-3.5" />}
+                      </span>
+                      <span className="text-[10.5px] opacity-75 font-normal">
+                        Touch any part to delete the entire drawn object
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEraserMode('part');
+                        setIsEraserActive(true);
+                        setIsEraserMenuOpen(false);
+                        showToast('Eraser: Only where cursor touches active');
+                      }}
+                      className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex flex-col gap-0.5 transition-colors cursor-pointer mt-0.5 ${
+                        isEraserActive && eraserMode === 'part'
+                          ? 'font-bold bg-amber-500/15'
+                          : 'hover:bg-black/5 dark:hover:bg-white/5'
+                      }`}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span>Only where cursor touches</span>
+                        {isEraserActive && eraserMode === 'part' && <Check className="w-3.5 h-3.5" />}
+                      </span>
+                      <span className="text-[10.5px] opacity-75 font-normal">
+                        Erases only the drawn part touched by the cursor
+                      </span>
+                    </button>
+
+                    {isEraserActive && (
+                      <div className="mt-1 pt-1 border-t" style={{ borderColor: 'var(--an-line)' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsEraserActive(false);
+                            setIsEraserMenuOpen(false);
+                            showToast('Rubber off');
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                        >
+                          Turn Off Rubber
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -5964,7 +6211,46 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 const ruleSize = rulerStyle === 'solid' || rulerStyle === 'double' ? `100% ${h}px` : `96px ${h}px`;
                 if (noteViewMode === 'book') {
                   return (
-                    <div className="flex flex-col gap-10 w-full max-w-5xl mx-auto py-8 px-4 select-text">
+                    <div
+                      className="flex flex-col gap-10 w-full max-w-5xl mx-auto py-8 px-4 select-text relative transition-transform duration-150 origin-top"
+                      style={{ transform: `scale(${bookZoom})` }}
+                      onWheel={(e) => {
+                        if (e.ctrlKey || e.metaKey) {
+                          e.preventDefault();
+                          const delta = e.deltaY < 0 ? 0.1 : -0.1;
+                          setBookZoom((prev) => Math.max(0.6, Math.min(1.8, Math.round((prev + delta) * 10) / 10)));
+                        }
+                      }}
+                    >
+                      {/* Top Right Layout Zoom Controls for Book View */}
+                      <div className="absolute top-2 right-4 z-20 flex items-center gap-1 bg-white/90 dark:bg-[#1a120d]/90 backdrop-blur-md px-2 py-1 rounded-xl shadow-lg border border-[var(--an-line)]">
+                        <span className="text-[10px] font-mono opacity-70 px-1">Zoom: {Math.round(bookZoom * 100)}%</span>
+                        <button
+                          type="button"
+                          onClick={() => setBookZoom((prev) => Math.max(0.6, Math.round((prev - 0.1) * 10) / 10))}
+                          className="w-6 h-6 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-xs font-bold cursor-pointer"
+                          title="Zoom out (Ctrl + Mouse Wheel Down)"
+                        >
+                          -
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBookZoom(1.0)}
+                          className="px-1.5 h-6 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 text-[10px] font-mono font-bold cursor-pointer"
+                          title="Reset zoom to 100%"
+                        >
+                          1:1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBookZoom((prev) => Math.min(1.8, Math.round((prev + 0.1) * 10) / 10))}
+                          className="w-6 h-6 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-xs font-bold cursor-pointer"
+                          title="Zoom in (Ctrl + Mouse Wheel Up)"
+                        >
+                          +
+                        </button>
+                      </div>
+
                       {Array.from({ length: Math.ceil(notePages.length / 2) }).map((_, spreadIdx) => {
                         const leftIdx = spreadIdx * 2;
                         const rightIdx = spreadIdx * 2 + 1;
@@ -6175,7 +6461,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 }}
                 onClick={() => setCurrentActivePageIndex(0)}
                 className={`an-sheet ${isDraggingSheetWidth ? 'is-sheet-resizing' : ''} ${
-                  !isPencilDisabled && isPencilManualDraw ? 'pencil-draw-armed' : ''
+                  isEraserActive || (!isPencilDisabled && isPencilManualDraw) ? 'pencil-draw-armed' : ''
                 }`}
                 id="an-page-sheet-0"
                 data-paper={paperStyle}
@@ -6183,7 +6469,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 data-hand={activeFontObj.isHandwriting ? 'true' : undefined}
                 data-hover-edge={hoverSheetEdge || undefined}
                 onPointerDownCapture={(e) => {
-                  if (!isPencilDisabled && e.pointerType === 'pen') {
+                  if (isEraserActive || (!isPencilDisabled && e.pointerType === 'pen')) {
                     const targetEl = e.target as HTMLElement;
                     if (!targetEl.closest('.an-vector-snap-stage') && !targetEl.closest('button')) {
                       startSheetInkDraw(e);
@@ -6509,11 +6795,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 />
 
                 {/* Vector SVG Ink Layer over Note Paper (Auto-detects tablet stylus unless Turn Off Pencil is clicked) */}
-                {(sheetInkStrokes.length > 0 || liveSheetStroke || (!isPencilDisabled && isPencilManualDraw)) && (
+                {(sheetInkStrokes.length > 0 || liveSheetStroke || isEraserActive || (!isPencilDisabled && isPencilManualDraw)) && (
                   <svg
                     className="an-sheet-ink-svg"
+                    style={{
+                      cursor: isEraserActive ? 'cell' : undefined,
+                    }}
                     onPointerDown={(e) => {
-                      if (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw)) {
+                      if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
                         startSheetInkDraw(e);
                       }
                     }}
@@ -6603,11 +6892,15 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                             className="an-snap-ink-overlay"
                             viewBox={`0 0 ${snap.width} ${snap.height}`}
                             style={{
-                              pointerEvents: isPencilDisabled ? 'none' : 'auto',
-                              cursor: !isPencilDisabled && isPencilManualDraw ? 'crosshair' : undefined,
+                              pointerEvents: !isEraserActive && isPencilDisabled ? 'none' : 'auto',
+                              cursor: isEraserActive
+                                ? 'cell'
+                                : !isPencilDisabled && isPencilManualDraw
+                                  ? 'crosshair'
+                                  : undefined,
                             }}
                             onPointerDown={(e) => {
-                              if (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw)) {
+                              if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
                                 startSnapInkDraw(snap, e);
                               }
                             }}
@@ -6922,7 +7215,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     id={`an-page-sheet-${pageIdx}`}
                     onClick={() => setCurrentActivePageIndex(pageIdx)}
                     className={`an-sheet relative ${
-                      !isPencilDisabled && isPencilManualDraw ? 'pencil-draw-armed' : ''
+                      isEraserActive || (!isPencilDisabled && isPencilManualDraw) ? 'pencil-draw-armed' : ''
                     }`}
                     data-paper={paperStyle}
                     data-font={normFontKey}

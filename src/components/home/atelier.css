@@ -1444,26 +1444,26 @@ html.dark[data-design="4"] .atelier-root,
 html[data-design="5"] .atelier-root,
 .atelier-root[data-atelier-theme="5"] {
   --at-bg: transparent;
-  --at-paper: rgba(252, 248, 242, 0.82);
-  --at-ink: #002a23;
-  --at-muted: #2b5248;
-  --at-line: #cab095;
-  --at-brass: #b48735;
-  --at-sage: #002a23;
-  --at-sage-soft: rgba(0, 42, 35, 0.13);
-  --at-brass-soft: rgba(209, 168, 84, 0.16);
+  --at-paper: rgba(236, 247, 227, 0.86);
+  --at-ink: #0c3322;
+  --at-muted: #2a5841;
+  --at-line: #9bc08b;
+  --at-brass: #7ba626;
+  --at-sage: #1c5f3f;
+  --at-sage-soft: rgba(28, 95, 63, 0.13);
+  --at-brass-soft: rgba(168, 214, 48, 0.30);
 }
 html.dark[data-design="5"] .atelier-root,
 .dark .atelier-root[data-atelier-theme="5"] {
   --at-bg: transparent;
-  --at-paper: rgba(5, 32, 27, 0.84);
-  --at-ink: #f2e7d9;
-  --at-muted: #d8c2aa;
-  --at-line: #134c40;
-  --at-brass: #d1a854;
-  --at-sage: #d8c2aa;
-  --at-sage-soft: rgba(216, 194, 170, 0.15);
-  --at-brass-soft: rgba(209, 168, 84, 0.18);
+  --at-paper: rgba(4, 9, 6, 0.90);
+  --at-ink: #ebf4e6;
+  --at-muted: #9eb59c;
+  --at-line: #0f2418;
+  --at-brass: rgba(176, 222, 54, 0.85);
+  --at-sage: #cfe2c6;
+  --at-sage-soft: rgba(18, 48, 30, 0.28);
+  --at-brass-soft: rgba(170, 216, 48, 0.30);
 }
 
 /* Backdrop blur on cards across Themes 1..5 so marble & abstract wallpaper glow clearly behind */

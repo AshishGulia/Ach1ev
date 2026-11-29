@@ -575,8 +575,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           <div className="px-6 py-3.5 space-y-3 border-b border-stone-200/60 dark:border-[#352317] bg-[#f9f8f4] dark:bg-[#160f0b]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {upgradedFeedback ? (
-                <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2 font-medium">
-                  <CheckCircle2 className="w-4 h-4 text-[#8f5f2c] dark:text-amber-400 shrink-0" />
+                <div className="app-contrast-notification p-2.5 rounded-xl text-xs flex items-center gap-2 font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
                     Subscription updated to <strong>{upgradedFeedback}</strong> and attached to your profile!
                   </span>

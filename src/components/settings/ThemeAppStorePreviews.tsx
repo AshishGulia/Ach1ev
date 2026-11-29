@@ -155,13 +155,13 @@ const SHELF_WORLD_PREVIEW: Record<
   },
   '5': {
     emoji: '🌲✨',
-    worldLabel: 'Forest Emerald & Gold',
-    rugLabel: 'Champagne Emerald Weave',
-    skyBg: 'linear-gradient(180deg, #090e0e 0%, #002a23 55%, #d1a854 100%)',
-    cabinetBg: '#002a23',
-    cabinetBorder: '#d1a854',
-    rugColor: '#d8c2aa',
-    accentBadge: 'Deep Forest, Champagne & Gold',
+    worldLabel: 'Vacuum Obsidian & Emerald',
+    rugLabel: 'Pista & Emerald Weave',
+    skyBg: 'linear-gradient(180deg, #020302 0%, #06140c 60%, rgba(170, 216, 48, 0.30) 100%)',
+    cabinetBg: '#040b07',
+    cabinetBorder: 'rgba(176, 222, 54, 0.55)',
+    rugColor: '#d9ebd0',
+    accentBadge: '95% Vacuum Black · 5% Dark Green',
   },
 };
 
@@ -206,9 +206,15 @@ export const ThemeAppStorePreviews: React.FC<ThemeAppStorePreviewsProps> = ({
 
   const sections: SectionType[] = ['my-space', 'read-studio', 'create-note', 'my-shelf'];
 
+  const previewWallpaperBg = tWallpaper
+    ? meta.id === '5' && isDark
+      ? `linear-gradient(rgba(2, 3, 2, 0.86), rgba(2, 3, 2, 0.86)), ${tWallpaper}`
+      : tWallpaper
+    : 'none';
+
   const workspacePreviewStyle: React.CSSProperties = {
     backgroundColor: tBg,
-    backgroundImage: tWallpaper || 'none',
+    backgroundImage: previewWallpaperBg,
     backgroundSize: 'cover',
     backgroundRepeat: 'no-repeat',
     backgroundPosition: 'center',

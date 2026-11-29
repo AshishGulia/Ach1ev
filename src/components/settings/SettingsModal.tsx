@@ -196,16 +196,16 @@ export const MASTER_EDITIONS: MasterEdition[] = [
   },
   {
     id: '5',
-    title: 'Forest Emerald & Gold',
-    badge: 'Evergreen, Champagne & Gold',
-    category: 'Forest #002a23 · Champagne #d8c2aa · Gold · Obsidian #090e0e',
-    tagline: 'Deep forest evergreen #002a23, warm champagne #d8c2aa, brushed gold & obsidian #090e0e',
-    description: 'Rich greenish forest study sanctuary pairing deep #002a23 evergreen and #090e0e obsidian night with warm #d8c2aa champagne sand and brushed metallic gold accents.',
-    paletteColors: ['#d8c2aa', '#d1a854', '#002a23', '#05201b', '#090e0e'],
+    title: 'Vacuum Obsidian & Emerald',
+    badge: '95% Vacuum Black · 5% Dark Green',
+    category: 'Vacuum Space Black #020302 · Dark Green #06140C · Yellowish-Green (70% Transp.)',
+    tagline: '95% vacuum space black #020302, 5% dark green & yellowish-green translucent accents',
+    description: 'Ultra-deep 95% vacuum space black and 5% dark green study sanctuary paired with 70%-transparent yellowish-green luminous accents by night and pista-emerald by day.',
+    paletteColors: ['#d9ebd0', 'rgba(170, 216, 48, 0.30)', '#0a2414', '#040906', '#020302'],
     keyHighlights: [
-      'Deep Forest (#002a23) & Obsidian (#090e0e) greenhouse vibe',
-      'Warm Champagne (#d8c2aa) paper surfaces & brushed metallic gold',
-      'Gold-illuminated active controls & forest-green idle panels',
+      '95% Vacuum Space Black (#020302) & 5% Dark Green (#06140C) atmosphere',
+      'Yellowish-Green (70% transparency) active buttons & luminous highlights',
+      'Soft Pista-Emerald (#d9ebd0) light mode counterpart',
       'Crisp Emerald Tab (8px 14px) button silhouettes',
     ],
   },
@@ -993,8 +993,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <span>Settings</span>
                 {savedFeedback && (
                   <span
-                    className="text-[10px] font-mono px-2 py-0.5 rounded-full border animate-pulse"
-                    style={themeAccentSoftBadgeStyle}
+                    className="app-contrast-notification text-[10px] font-mono px-2.5 py-0.5 rounded-full animate-pulse font-semibold"
                   >
                     Saved
                   </span>
@@ -2429,8 +2428,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {importStatus && (
-                <div className="p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2" style={themeAccentSoftBadgeStyle}>
-                  <Sparkles className="w-4 h-4 animate-spin" style={themeAccentIconStyle} />
+                <div className="app-contrast-notification p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 animate-spin shrink-0" />
                   <span>{importStatus}</span>
                 </div>
               )}

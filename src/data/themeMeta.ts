@@ -316,16 +316,16 @@ const emeraldGoldLightWall = svgUri(`
       <stop offset="100%" stop-color="#ebe0d0" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="eglSweep" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#002a23" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="#051c10" stop-opacity="0.22"/>
       <stop offset="55%" stop-color="#0f4d40" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#c49a45" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#8cb828" stop-opacity="0.30"/>
     </linearGradient>
     <filter id="eglBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="24"/></filter>
   </defs>
   <rect width="1600" height="1000" fill="url(#eglBg)"/>
   <rect width="1600" height="1000" fill="url(#eglSun)"/>
   <path d="M-80 680 C280 425 640 730 1060 445 C1340 260 1500 410 1700 275 L1700 1060 L-80 1060 Z" fill="url(#eglSweep)"/>
-  <path d="M-60 360 C340 230 720 420 1150 250 C1400 152 1540 225 1680 170" fill="none" stroke="#b48735" stroke-width="2" opacity="0.34"/>
+  <path d="M-60 360 C340 230 720 420 1150 250 C1400 152 1540 225 1680 170" fill="none" stroke="#8cb828" stroke-width="2" opacity="0.30"/>
   <ellipse cx="320" cy="240" rx="340" ry="180" transform="rotate(-14 320 240)" fill="#d8c2aa" opacity="0.58" filter="url(#eglBlur)"/>
   <ellipse cx="1180" cy="240" rx="300" ry="160" transform="rotate(18 1180 240)" fill="#ffffff" opacity="0.56" filter="url(#eglBlur)"/>
 </svg>`);
@@ -334,27 +334,27 @@ const emeraldGoldDarkWall = svgUri(`
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
   <defs>
     <linearGradient id="egdBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#040c0b"/>
-      <stop offset="52%" stop-color="#002a23"/>
-      <stop offset="100%" stop-color="#090e0e"/>
+      <stop offset="0%" stop-color="#010202"/>
+      <stop offset="52%" stop-color="#030805"/>
+      <stop offset="100%" stop-color="#010202"/>
     </linearGradient>
     <radialGradient id="egdGold" cx="76%" cy="22%" r="48%">
-      <stop offset="0%" stop-color="#d1a854" stop-opacity="0.28"/>
-      <stop offset="55%" stop-color="#002a23" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#090e0e" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#a8d830" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#05140b" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#010202" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="egdArc" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#002a23" stop-opacity="0.82"/>
-      <stop offset="60%" stop-color="#0b463b" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#c49a45" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="#030905" stop-opacity="0.88"/>
+      <stop offset="60%" stop-color="#06140c" stop-opacity="0.50"/>
+      <stop offset="100%" stop-color="#a8d830" stop-opacity="0.30"/>
     </linearGradient>
     <filter id="egdBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="28"/></filter>
   </defs>
   <rect width="1600" height="1000" fill="url(#egdBg)"/>
   <rect width="1600" height="1000" fill="url(#egdGold)"/>
   <path d="M-80 740 C300 475 680 760 1080 485 C1340 310 1500 430 1700 295 L1700 1060 L-80 1060 Z" fill="url(#egdArc)"/>
-  <path d="M-40 460 C380 320 760 510 1190 340 C1420 248 1560 315 1680 260" fill="none" stroke="#d1a854" stroke-width="1.6" opacity="0.30"/>
-  <ellipse cx="340" cy="260" rx="340" ry="180" transform="rotate(-16 340 260)" fill="#002a23" opacity="0.62" filter="url(#egdBlur)"/>
+  <path d="M-40 460 C380 320 760 510 1190 340 C1420 248 1560 315 1680 260" fill="none" stroke="#a8d830" stroke-width="1.6" opacity="0.30"/>
+  <ellipse cx="340" cy="260" rx="340" ry="180" transform="rotate(-16 340 260)" fill="#041009" opacity="0.56" filter="url(#egdBlur)"/>
 </svg>`);
 
 export const THEME_META_MAP: Record<ThemeId, ThemeMeta> = {
@@ -676,8 +676,8 @@ export const THEME_META_MAP: Record<ThemeId, ThemeMeta> = {
   },
   '5': {
     id: '5',
-    name: 'Creamish Pista & Emerald',
-    tagline: 'Lush Pista Green & Soft Cream (#DCECD1 / #CCE2BE) · Deep Forest #002a23 · Gold & Obsidian',
+    name: 'Vacuum Obsidian & Emerald',
+    tagline: '95% Vacuum Space Black & 5% Dark Green (#020302 / #06120B) · Yellowish-Green Translucent Accents (70% Transparency)',
     lightBg: '#d9ebd0',
     lightSurface: 'rgba(232, 245, 223, 0.90)',
     lightRaised: 'rgba(202, 228, 186, 0.88)',
@@ -686,16 +686,16 @@ export const THEME_META_MAP: Record<ThemeId, ThemeMeta> = {
     lightInk: '#0c3322',
     lightMuted: '#2a5841',
     lightAccent: '#1c5f3f',
-    lightAccentSoft: 'rgba(28, 95, 63, 0.14)',
-    darkBg: '#090e0e',
-    darkSurface: 'rgba(5, 32, 27, 0.90)',
-    darkRaised: 'rgba(0, 42, 35, 0.94)',
-    darkHeader: 'rgba(6, 18, 16, 0.92)',
-    darkBorder: '#134c40',
-    darkInk: '#f2e7d9',
-    darkMuted: '#d8c2aa',
-    darkAccent: '#d1a854',
-    darkAccentSoft: 'rgba(209, 168, 84, 0.16)',
+    lightAccentSoft: 'rgba(166, 212, 48, 0.30)',
+    darkBg: '#020302',
+    darkSurface: 'rgba(4, 9, 6, 0.95)',
+    darkRaised: 'rgba(6, 14, 9, 0.96)',
+    darkHeader: 'rgba(2, 5, 3, 0.95)',
+    darkBorder: '#0f2418',
+    darkInk: '#ebf4e6',
+    darkMuted: '#9eb59c',
+    darkAccent: 'rgba(176, 222, 54, 0.85)',
+    darkAccentSoft: 'rgba(170, 216, 48, 0.30)',
     shapeName: 'Emerald Tab',
     buttonRadius: '8px 14px 8px 14px',
     lightWallpaperUri: resolvePublicAsset('assets/aistudio/theme_5_light_66df4acc.webp'),
@@ -727,27 +727,27 @@ export const THEME_META_MAP: Record<ThemeId, ThemeMeta> = {
         trashIconColor: '#a62a31',
       },
       dark: {
-        railBg: 'linear-gradient(180deg, rgba(4,34,28,0.94) 0%, rgba(4,22,19,0.96) 58%, rgba(6,12,12,0.98) 100%)',
-        railBorder: '#134c40',
-        railText: '#f2e7d9',
-        brandSectionBg: 'linear-gradient(155deg, rgba(0,42,35,0.82) 0%, rgba(6,14,13,0.90) 100%)',
-        navSectionBg: 'linear-gradient(180deg, rgba(0,36,30,0.68) 0%, rgba(7,15,14,0.82) 100%)',
-        thoughtSectionBg: 'linear-gradient(155deg, rgba(0,42,35,0.78) 0%, rgba(8,16,15,0.88) 100%)',
-        footerSectionBg: 'linear-gradient(180deg, rgba(0,32,27,0.84) 0%, rgba(6,11,11,0.95) 100%)',
-        sectionBorder: 'rgba(209,168,84,0.22)',
-        activeBtnBg: 'linear-gradient(155deg, #d8b15e 0%, #b48632 55%, #8c621d 100%)',
-        activeBtnBorder: '#ecd08c',
-        activeBtnText: '#090e0e',
-        idleBtnBg: 'linear-gradient(180deg, rgba(8, 56, 46, 0.78) 0%, rgba(3, 30, 25, 0.90) 100%)',
-        idleBtnText: '#d8c2aa',
-        activeIconColor: '#090e0e',
-        idleIconColor: '#d1a854',
-        toggleBtnBg: 'linear-gradient(180deg, #064035 0%, #032a23 58%, #021a16 100%)',
-        toggleBtnText: '#e8d8c5',
-        toggleBtnBorder: '#1c5f51',
-        mutedLabelColor: '#b5a28c',
-        thoughtColor: '#f2e7d9',
-        authorColor: '#d1a854',
+        railBg: 'linear-gradient(180deg, rgba(3, 7, 5, 0.97) 0%, rgba(2, 4, 3, 0.98) 58%, rgba(1, 2, 2, 0.99) 100%)',
+        railBorder: '#0f2418',
+        railText: '#ebf4e6',
+        brandSectionBg: 'linear-gradient(155deg, rgba(6, 14, 9, 0.90) 0%, rgba(2, 4, 3, 0.96) 100%)',
+        navSectionBg: 'linear-gradient(180deg, rgba(5, 11, 7, 0.78) 0%, rgba(2, 4, 3, 0.92) 100%)',
+        thoughtSectionBg: 'linear-gradient(155deg, rgba(6, 14, 9, 0.88) 0%, rgba(2, 5, 3, 0.95) 100%)',
+        footerSectionBg: 'linear-gradient(180deg, rgba(4, 9, 6, 0.90) 0%, rgba(1, 2, 2, 0.98) 100%)',
+        sectionBorder: 'rgba(170, 216, 48, 0.22)',
+        activeBtnBg: 'linear-gradient(155deg, rgba(176, 220, 52, 0.30) 0%, rgba(140, 188, 38, 0.30) 55%, rgba(102, 146, 24, 0.30) 100%)',
+        activeBtnBorder: 'rgba(178, 222, 58, 0.48)',
+        activeBtnText: '#f0fad6',
+        idleBtnBg: 'linear-gradient(180deg, rgba(6, 14, 9, 0.88) 0%, rgba(2, 4, 3, 0.96) 100%)',
+        idleBtnText: '#dce8d6',
+        activeIconColor: '#e4f7b0',
+        idleIconColor: 'rgba(176, 222, 54, 0.82)',
+        toggleBtnBg: 'linear-gradient(180deg, #060e09 0%, #030705 58%, #010302 100%)',
+        toggleBtnText: '#e4eee0',
+        toggleBtnBorder: '#12291c',
+        mutedLabelColor: '#8fa88e',
+        thoughtColor: '#ebf4e6',
+        authorColor: 'rgba(176, 222, 54, 0.86)',
         trashTextColor: '#f28b8d',
         trashIconColor: '#ee6f73',
       },

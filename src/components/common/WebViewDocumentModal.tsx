@@ -264,7 +264,7 @@ export const WebViewDocumentModal: React.FC<WebViewDocumentModalProps> = ({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {ribbonFeedback && (
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-200 text-[11px] font-semibold flex items-center gap-1">
+              <span className="app-contrast-notification px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1">
                 <Check className="w-3 h-3" />
                 {ribbonFeedback}
               </span>

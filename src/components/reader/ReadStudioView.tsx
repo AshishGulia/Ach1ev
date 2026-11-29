@@ -2385,8 +2385,8 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
       {/* Toast Notification */}
       {copyToast && (
         <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-2">
-          <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a120d] text-[#efe4d4] text-xs font-medium shadow-xl border border-[#382518]">
-            <Check className="w-4 h-4 text-amber-400" />
+          <div className="app-contrast-notification flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold">
+            <Check className="w-4 h-4 shrink-0" />
             <span>{copyToast}</span>
           </div>
         </div>

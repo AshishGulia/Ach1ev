@@ -6417,7 +6417,7 @@ export default function ShelfRoom({
             </button>
 
             {folderShareNotice && (
-              <div className="px-3 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold text-center">
+              <div className="app-contrast-notification px-3 py-2 rounded-xl text-xs font-semibold text-center">
                 {folderShareNotice}
               </div>
             )}

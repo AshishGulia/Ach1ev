@@ -788,7 +788,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
             </span>
           )}
           {infoBanner && (
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-800 dark:text-amber-200 text-[11px] font-semibold">
+            <span className="app-contrast-notification px-3 py-1 rounded-full text-[11px] font-semibold">
               {infoBanner}
             </span>
           )}

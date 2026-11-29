@@ -340,11 +340,11 @@ const THEME_LOOK_OVERRIDES: Record<Exclude<ShelfThemeId, '1'>, Record<string, Th
     Vault: { frame: '#11151b', dark: '#090b0f', back: '#06070a', plank: '#1c222c', face: '#0e1116', handle: '#7d9ab5' },
   },
   '5': {
-    'Dark Chocolate': { frame: '#002a23', dark: '#001a15', back: '#020f0d', plank: '#083b32', face: '#002a23', handle: '#d1a854' },
+    'Dark Chocolate': { frame: '#040b07', dark: '#020503', back: '#010302', plank: '#08180f', face: '#040c07', handle: 'rgba(176, 222, 54, 0.85)' },
     'Creamy Caramel': { frame: '#b3987c', dark: '#80684f', back: '#3b3228', plank: '#d8c2aa', face: '#b3987c', handle: '#fff6e5' },
-    'Vanilla White': { frame: '#efe3d4', dark: '#cbb399', back: '#f8f2ea', plank: '#d8c2aa', face: '#f6ede2', handle: '#002a23' },
-    'Mocha Espresso': { frame: '#06211c', dark: '#03120f', back: '#020a09', plank: '#0a332b', face: '#041a16', handle: '#d1a854' },
-    Vault: { frame: '#090e0e', dark: '#040707', back: '#020404', plank: '#0d1716', face: '#060a0a', handle: '#d1a854' },
+    'Vanilla White': { frame: '#efe3d4', dark: '#cbb399', back: '#f8f2ea', plank: '#d8c2aa', face: '#f6ede2', handle: '#0c3322' },
+    'Mocha Espresso': { frame: '#030805', dark: '#010402', back: '#010201', plank: '#07140d', face: '#030704', handle: 'rgba(176, 222, 54, 0.85)' },
+    Vault: { frame: '#020403', dark: '#010202', back: '#000101', plank: '#050d08', face: '#020302', handle: 'rgba(176, 222, 54, 0.85)' },
   },
 };
 
@@ -376,7 +376,7 @@ export function getThemeAlmirahTrim(themeId: ShelfThemeId): ThemeAlmirahTrim {
     case '4':
       return { accentHex: '#7d9ab5', corniceInlay: 'linear-gradient(90deg, transparent, rgba(125,154,181,0.44), transparent)', plinthAccentBg: '#374b61', plinthText: '#edf1f5' };
     case '5':
-      return { accentHex: '#d1a854', corniceInlay: 'linear-gradient(90deg, transparent, rgba(209,168,84,0.52), transparent)', plinthAccentBg: '#002a23', plinthText: '#f2e7d9' };
+      return { accentHex: 'rgba(176, 222, 54, 0.85)', corniceInlay: 'linear-gradient(90deg, transparent, rgba(170,216,48,0.30), transparent)', plinthAccentBg: '#040b07', plinthText: '#ebf4e6' };
     default:
       return { accentHex: '#d4af37', corniceInlay: 'linear-gradient(90deg, transparent, rgba(212,175,55,0.42), transparent)', plinthAccentBg: '#b4742a', plinthText: '#1b1108' };
   }

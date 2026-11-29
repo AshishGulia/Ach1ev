@@ -1173,9 +1173,11 @@ export const AuthenticatedWorkspace: React.FC = () => {
     ? customWallpaperOpacity
     : activeDesign === '1' && !isDarkMode
       ? 0.96
-      : isDarkMode
-        ? 0.92
-        : 0.9;
+      : activeDesign === '5' && isDarkMode
+        ? 0.14
+        : isDarkMode
+          ? 0.92
+          : 0.9;
 
   return (
     <div
@@ -1198,6 +1200,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
             backgroundPosition: 'center center',
             backgroundRepeat: 'no-repeat',
             opacity: appWallpaperOpacity,
+            filter: !customWallpaperUri && activeDesign === '5' && isDarkMode ? 'brightness(0.45) contrast(1.18)' : undefined,
           }}
         />
       )}
@@ -1828,13 +1831,13 @@ export const AuthenticatedWorkspace: React.FC = () => {
 
       {toastMessage && (
         <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 animate-in fade-in slide-in-from-bottom-3 duration-300 pointer-events-none">
-          <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-2xl border backdrop-blur-md" style={{ backgroundColor: 'var(--th-surface)', color: 'var(--th-ink)', borderColor: 'var(--th-border)' }}>
-            <div className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+          <div className="app-contrast-notification flex items-center gap-2.5 px-4 py-2.5 rounded-xl backdrop-blur-md">
+            <div className="app-contrast-notif-badge w-6 h-6 rounded-full flex items-center justify-center shrink-0">
               <svg className="w-3.5 h-3.5 stroke-current stroke-2 fill-none" viewBox="0 0 24 24">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </div>
-            <p className="text-xs font-mono font-medium">{toastMessage}</p>
+            <p className="text-xs font-mono font-semibold">{toastMessage}</p>
           </div>
         </div>
       )}

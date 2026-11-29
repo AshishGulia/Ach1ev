@@ -157,6 +157,11 @@ html[data-design="1"] {
   --th-btn-idle-border: #cbb79b;
   --th-btn-active-bg: linear-gradient(155deg, #6f4225 0%, #522e18 100%);
   --th-btn-active-border: #7f4c2a;
+  --th-notif-bg: linear-gradient(155deg, #9c623d 0%, #7d4b2c 52%, #5e351c 100%);
+  --th-notif-ink: #f6f2ea;
+  --th-notif-border: #cf8e63;
+  --th-notif-icon-bg: rgba(246, 242, 234, 0.16);
+  --th-notif-icon-ink: #ffecc9;
 }
 html[data-design="1"].dark {
   --th-bg: #080402;
@@ -177,6 +182,11 @@ html[data-design="1"].dark {
   --th-btn-active-bg: linear-gradient(155deg, #9c623d 0%, #7d4b2c 52%, #5e351c 100%);
   --th-btn-active-ink: #ffffff;
   --th-btn-active-border: #cf8e63;
+  --th-notif-bg: linear-gradient(155deg, #fdfbf7 0%, #efe4d4 100%);
+  --th-notif-ink: #1c140e;
+  --th-notif-border: #cbb79b;
+  --th-notif-icon-bg: rgba(111, 66, 37, 0.14);
+  --th-notif-icon-ink: #6f4225;
 }
 
 html[data-design="2"] {
@@ -197,6 +207,11 @@ html[data-design="2"] {
   --th-btn-idle-border: #d7adc0;
   --th-btn-active-bg: linear-gradient(145deg, #473e66 0%, #7d5382 58%, #c9684b 100%);
   --th-btn-active-border: #8d5b8c;
+  --th-notif-bg: linear-gradient(155deg, #d86b48 0%, #a85483 52%, #553b6e 100%);
+  --th-notif-ink: #fdf3f5;
+  --th-notif-border: #f1916d;
+  --th-notif-icon-bg: rgba(253, 243, 245, 0.18);
+  --th-notif-icon-ink: #ffd4c2;
 }
 html[data-design="2"].dark {
   --th-bg: #100d1d;
@@ -217,6 +232,11 @@ html[data-design="2"].dark {
   --th-btn-active-bg: linear-gradient(155deg, #e07651 0%, #b86292 52%, #6d4785 100%);
   --th-btn-active-ink: #ffffff;
   --th-btn-active-border: #f1916d;
+  --th-notif-bg: linear-gradient(155deg, #fdf3f5 0%, #f5d7db 100%);
+  --th-notif-ink: #1a132e;
+  --th-notif-border: #bd83b8;
+  --th-notif-icon-bg: rgba(71, 62, 102, 0.14);
+  --th-notif-icon-ink: #c95d38;
 }
 
 html[data-design="3"] {
@@ -237,6 +257,11 @@ html[data-design="3"] {
   --th-btn-idle-border: #d5b2ba;
   --th-btn-active-bg: linear-gradient(145deg, #7d4e60 0%, #633949 58%, #4d2a37 100%);
   --th-btn-active-border: #8c5c6e;
+  --th-notif-bg: linear-gradient(155deg, #9d6376 0%, #7d4a5b 54%, #613544 100%);
+  --th-notif-ink: #fbf3f2;
+  --th-notif-border: #d49aa6;
+  --th-notif-icon-bg: rgba(251, 243, 242, 0.18);
+  --th-notif-icon-ink: #f5e6e7;
 }
 html[data-design="3"].dark {
   --th-bg: #1c1115;
@@ -257,6 +282,11 @@ html[data-design="3"].dark {
   --th-btn-active-bg: linear-gradient(155deg, #9d6376 0%, #7d4a5b 54%, #613544 100%);
   --th-btn-active-ink: #fff7f8;
   --th-btn-active-border: #d49aa6;
+  --th-notif-bg: linear-gradient(155deg, #fbf3f2 0%, #f5e6e7 100%);
+  --th-notif-ink: #2b161d;
+  --th-notif-border: #d5b2ba;
+  --th-notif-icon-bg: rgba(110, 66, 83, 0.14);
+  --th-notif-icon-ink: #6e4253;
 }
 
 html[data-design="4"] {
@@ -277,6 +307,11 @@ html[data-design="4"] {
   --th-btn-idle-border: #b6c2d0;
   --th-btn-active-bg: linear-gradient(145deg, #5c7896 0%, #48617c 54%, #374b61 100%);
   --th-btn-active-border: #7d9ab5;
+  --th-notif-bg: linear-gradient(155deg, #6b88a6 0%, #55708d 55%, #374b61 100%);
+  --th-notif-ink: #edf1f5;
+  --th-notif-border: #8eabca;
+  --th-notif-icon-bg: rgba(237, 241, 245, 0.18);
+  --th-notif-icon-ink: #f1f5f9;
 }
 html[data-design="4"].dark {
   --th-bg: #13161c;
@@ -297,6 +332,11 @@ html[data-design="4"].dark {
   --th-btn-active-bg: linear-gradient(155deg, #6b88a6 0%, #55708d 55%, #415872 100%);
   --th-btn-active-ink: #f8fafc;
   --th-btn-active-border: #8eabca;
+  --th-notif-bg: linear-gradient(155deg, #f6f8fa 0%, #dce4ee 100%);
+  --th-notif-ink: #171b22;
+  --th-notif-border: #7d9ab5;
+  --th-notif-icon-bg: rgba(86, 114, 143, 0.15);
+  --th-notif-icon-ink: #48617c;
 }
 
 html[data-design="5"] {
@@ -308,35 +348,45 @@ html[data-design="5"] {
   --th-ink: #0c3322;
   --th-muted: #2a5841;
   --th-accent: #1c5f3f;
-  --th-accent-soft: rgba(28, 95, 63, 0.14);
-  --th-dark-surface: #05201b;
-  --th-dark-raised: #002a23;
-  --th-dark-border: #134c40;
+  --th-accent-soft: rgba(166, 212, 48, 0.30);
+  --th-dark-surface: #030705;
+  --th-dark-raised: #060e09;
+  --th-dark-border: #0f2418;
   --th-btn-idle-bg: linear-gradient(180deg, rgba(236, 247, 227, 0.95) 0%, rgba(206, 230, 191, 0.94) 100%);
   --th-btn-idle-ink: #0c3322;
   --th-btn-idle-border: #86b376;
   --th-btn-active-bg: linear-gradient(145deg, #1e6241 0%, #11452d 100%);
   --th-btn-active-border: #438961;
+  --th-notif-bg: linear-gradient(155deg, rgba(5, 14, 8, 0.96) 0%, rgba(2, 4, 3, 0.98) 100%);
+  --th-notif-ink: #e8f5df;
+  --th-notif-border: rgba(176, 222, 54, 0.55);
+  --th-notif-icon-bg: rgba(170, 216, 48, 0.30);
+  --th-notif-icon-ink: #d9f589;
 }
 html[data-design="5"].dark {
-  --th-bg: #090e0e;
-  --th-surface: rgba(5, 32, 27, 0.92);
-  --th-raised: rgba(0, 42, 35, 0.94);
-  --th-header: rgba(6, 18, 16, 0.92);
-  --th-border: #134c40;
-  --th-ink: #f2e7d9;
-  --th-muted: #d8c2aa;
-  --th-accent: #d1a854;
-  --th-accent-soft: rgba(209, 168, 84, 0.16);
-  --th-dark-surface: #05201b;
-  --th-dark-raised: #002a23;
-  --th-dark-border: #134c40;
-  --th-btn-idle-bg: linear-gradient(180deg, #093b31 0%, #03261f 58%, #021612 100%);
-  --th-btn-idle-ink: #e8d8c5;
-  --th-btn-idle-border: #195e50;
-  --th-btn-active-bg: linear-gradient(155deg, #d8b15e 0%, #b48632 55%, #8c621d 100%);
-  --th-btn-active-ink: #090e0e;
-  --th-btn-active-border: #ecd08c;
+  --th-bg: #020302;
+  --th-surface: rgba(4, 9, 6, 0.95);
+  --th-raised: rgba(6, 14, 9, 0.96);
+  --th-header: rgba(2, 5, 3, 0.95);
+  --th-border: #0f2418;
+  --th-ink: #ebf4e6;
+  --th-muted: #9eb59c;
+  --th-accent: rgba(176, 222, 54, 0.85);
+  --th-accent-soft: rgba(170, 216, 48, 0.30);
+  --th-dark-surface: #030705;
+  --th-dark-raised: #060e09;
+  --th-dark-border: #0f2418;
+  --th-btn-idle-bg: linear-gradient(180deg, #060e09 0%, #030705 58%, #010302 100%);
+  --th-btn-idle-ink: #dce8d6;
+  --th-btn-idle-border: #12291c;
+  --th-btn-active-bg: linear-gradient(155deg, rgba(176, 220, 52, 0.30) 0%, rgba(140, 188, 38, 0.30) 55%, rgba(102, 146, 24, 0.30) 100%);
+  --th-btn-active-ink: #f0fad6;
+  --th-btn-active-border: rgba(178, 222, 58, 0.48);
+  --th-notif-bg: linear-gradient(155deg, #e8f5df 0%, #cce2be 100%);
+  --th-notif-ink: #030805;
+  --th-notif-border: rgba(162, 208, 46, 0.65);
+  --th-notif-icon-bg: rgba(28, 95, 63, 0.16);
+  --th-notif-icon-ink: #1c5f3f;
 }
 
 @layer base {
@@ -419,7 +469,7 @@ html[data-design="4"].dark .dark-ambient-backdrop {
   background-color: #13161c;
 }
 html[data-design="5"].dark .dark-ambient-backdrop {
-  background-color: #090e0e;
+  background-color: #020302;
 }
 .dark-ambient-mesh-1 {
   position: absolute;
@@ -444,7 +494,7 @@ html[data-design="4"].dark .dark-ambient-mesh-1 {
   background: radial-gradient(circle, rgba(86, 114, 143, 0.26) 0%, rgba(34, 40, 51, 0.38) 52%, transparent 78%);
 }
 html[data-design="5"].dark .dark-ambient-mesh-1 {
-  background: radial-gradient(circle, rgba(0, 42, 35, 0.56) 0%, rgba(9, 14, 14, 0.32) 52%, transparent 78%);
+  background: radial-gradient(circle, rgba(6, 34, 17, 0.30) 0%, rgba(2, 7, 4, 0.18) 52%, transparent 78%);
 }
 .dark-ambient-mesh-2 {
   position: absolute;
@@ -458,6 +508,9 @@ html[data-design="5"].dark .dark-ambient-mesh-1 {
 }
 html[data-design="1"].dark .dark-ambient-mesh-2 {
   background: radial-gradient(circle, rgba(72, 34, 14, 0.20) 0%, rgba(12, 5, 2, 0.14) 60%, transparent 82%);
+}
+html[data-design="5"].dark .dark-ambient-mesh-2 {
+  background: radial-gradient(circle, rgba(164, 212, 48, 0.07) 0%, rgba(4, 16, 9, 0.12) 60%, transparent 82%);
 }
 
 /* Harmonize ALL Theme-1 espresso/brown shells, modals, panels, borders, accents & gradient buttons in Themes 2-5 */
@@ -1359,25 +1412,25 @@ html[data-design="4"].dark .leisure-surface {
 }
 
 html[data-design="5"]:not(.dark) .leisure-surface {
-  background-color: #f5ede2 !important;
+  background-color: #d9ebd0 !important;
   background-image:
-    radial-gradient(ellipse 88% 66% at 16% 18%, rgba(216, 194, 170, 0.62) 0%, transparent 64%),
-    radial-gradient(ellipse 76% 68% at 88% 26%, rgba(0, 42, 35, 0.16) 0%, transparent 62%),
-    radial-gradient(ellipse 82% 66% at 52% 90%, rgba(209, 168, 84, 0.20) 0%, transparent 64%),
-    conic-gradient(from 125deg at 54% 44%, rgba(252, 248, 242, 0.76) 0deg, rgba(216, 194, 170, 0.36) 130deg, rgba(0, 42, 35, 0.12) 245deg, rgba(252, 248, 242, 0.76) 360deg),
-    linear-gradient(142deg, #f8f2ea 0%, #eadbc9 52%, #f4ebe0 100%) !important;
+    radial-gradient(ellipse 88% 66% at 16% 18%, rgba(216, 236, 200, 0.72) 0%, transparent 64%),
+    radial-gradient(ellipse 76% 68% at 88% 26%, rgba(12, 51, 34, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 82% 66% at 52% 90%, rgba(166, 212, 48, 0.30) 0%, transparent 64%),
+    conic-gradient(from 125deg at 54% 44%, rgba(242, 251, 236, 0.78) 0deg, rgba(202, 228, 186, 0.38) 130deg, rgba(28, 95, 63, 0.12) 245deg, rgba(242, 251, 236, 0.78) 360deg),
+    linear-gradient(142deg, #eaf5e2 0%, #d4e8c9 52%, #e6f2de 100%) !important;
   background-size: 100% 100% !important;
   background-repeat: no-repeat !important;
   background-attachment: fixed;
 }
 html[data-design="5"].dark .leisure-surface {
-  background-color: #090e0e !important;
+  background-color: #020302 !important;
   background-image:
-    radial-gradient(ellipse 86% 64% at 18% 20%, rgba(0, 42, 35, 0.72) 0%, transparent 64%),
-    radial-gradient(ellipse 78% 70% at 86% 24%, rgba(209, 168, 84, 0.18) 0%, transparent 62%),
-    radial-gradient(ellipse 76% 64% at 48% 90%, rgba(0, 42, 35, 0.50) 0%, transparent 65%),
-    conic-gradient(from 200deg at 42% 48%, rgba(9, 14, 14, 0.86) 0deg, rgba(0, 42, 35, 0.56) 130deg, rgba(6, 20, 17, 0.80) 255deg, rgba(9, 14, 14, 0.86) 360deg),
-    linear-gradient(148deg, #040c0b 0%, #002a23 52%, #090e0e 100%) !important;
+    radial-gradient(ellipse 86% 64% at 18% 20%, rgba(6, 34, 17, 0.42) 0%, transparent 64%),
+    radial-gradient(ellipse 78% 70% at 86% 24%, rgba(168, 214, 48, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 76% 64% at 48% 90%, rgba(4, 24, 12, 0.34) 0%, transparent 65%),
+    conic-gradient(from 200deg at 42% 48%, rgba(2, 3, 2, 0.94) 0deg, rgba(6, 22, 13, 0.42) 130deg, rgba(2, 5, 3, 0.92) 255deg, rgba(2, 3, 2, 0.94) 360deg),
+    linear-gradient(148deg, #010202 0%, #05120a 52%, #020302 100%) !important;
   background-size: 100% 100% !important;
   background-repeat: no-repeat !important;
   background-attachment: fixed;
@@ -2047,4 +2100,43 @@ html.dark :is(
   background: color-mix(in srgb, var(--an-brass, #A47C43) 12%, transparent) !important;
   box-shadow: none !important;
   filter: none !important;
+}
+
+/* =========================================================================
+   CONTRASTING MODE NOTIFICATIONS ACROSS ALL 5 THEMES
+   Light Mode -> Dark counterpart coloured button + Light mode font colour
+   Dark Mode  -> Light counterpart coloured surface + Dark mode font colour
+   ========================================================================= */
+.app-contrast-notification,
+html.dark .app-contrast-notification {
+  background: var(--th-notif-bg) !important;
+  color: var(--th-notif-ink) !important;
+  border: 1px solid var(--th-notif-border) !important;
+  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.42), 0 4px 10px -2px rgba(0, 0, 0, 0.22) !important;
+  text-shadow: none !important;
+}
+
+.app-contrast-notification *,
+html.dark .app-contrast-notification * {
+  color: var(--th-notif-ink) !important;
+}
+
+.app-contrast-notification .app-contrast-notif-badge,
+html.dark .app-contrast-notification .app-contrast-notif-badge {
+  background: var(--th-notif-icon-bg) !important;
+  color: var(--th-notif-icon-ink) !important;
+}
+
+.app-contrast-notification .app-contrast-notif-badge *,
+html.dark .app-contrast-notification .app-contrast-notif-badge * {
+  color: var(--th-notif-icon-ink) !important;
+}
+
+.app-contrast-notification button,
+html.dark .app-contrast-notification button {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--th-notif-ink) !important;
 }

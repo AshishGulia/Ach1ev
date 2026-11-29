@@ -65,9 +65,9 @@ export const DESIGN_OPTIONS = [
   {
     id: '5' as DesignId,
     num: '5',
-    name: 'Forest Emerald & Gold',
-    label: 'Forest Emerald & Gold',
-    tagline: 'Greenish deep forest #002a23, champagne #d8c2aa, brushed gold & obsidian #090e0e sanctuary',
+    name: 'Vacuum Obsidian & Emerald',
+    label: 'Vacuum Obsidian & Emerald',
+    tagline: '95% vacuum space black #020302, 5% dark green & yellowish-green translucent accents (70% transparency)',
     badge: 'Theme 5',
   },
 ];
