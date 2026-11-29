@@ -5417,21 +5417,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       </span>
                     </button>
 
-                    {isEraserActive && (
-                      <div className="mt-1 pt-1 border-t" style={{ borderColor: 'var(--an-line)' }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsEraserActive(false);
-                            setIsEraserMenuOpen(false);
-                            showToast('Rubber off');
-                          }}
-                          className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
-                        >
-                          Turn Off Rubber
-                        </button>
-                      </div>
-                    )}
+
                   </div>
                 )}
               </div>
@@ -5461,30 +5447,28 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
                 <button
                   type="button"
-                  className={`an-ribbon-feat ${isRecordingVoice ? 'text-red-600 dark:text-red-400 font-bold' : ''}`}
+                  className={`an-icon-btn ${isRecordingVoice ? 'text-red-600 dark:text-red-400 font-bold' : ''}`}
                   title="Record a voice note directly in this note (up to 15 minutes)"
                   onClick={() => void startVoiceNoteRecording()}
                 >
                   {isRecordingVoice ? (
                     <MicOff className="w-4 h-4 text-red-600 animate-pulse" />
                   ) : (
-                    <Mic className="w-4 h-4 text-[#8f5f2c] dark:text-[#c49257]" />
+                    <Mic className="w-4 h-4" />
                   )}
-                  <span>{isRecordingVoice ? `Rec ${formatTime(voiceRecSeconds)} / 15:00` : 'Voice Note'}</span>
                 </button>
 
                 <button
                   type="button"
-                  className="an-ribbon-feat"
+                  className="an-icon-btn"
                   title="Choose from 5 auto-created Achiev note templates"
                   onClick={() => setIsTemplatePickerOpen(true)}
                 >
-                  <LayoutTemplate className="w-4 h-4 text-[#8f5f2c] dark:text-[#c49257]" />
-                  <span>Templates</span>
+                  <LayoutTemplate className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
-                  className="an-ribbon-feat"
+                  className="an-icon-btn"
                   title="Insert interactive tick box / checklist"
                   onClick={() =>
                     insertHtmlAtCursor(
@@ -5492,8 +5476,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     )
                   }
                 >
-                  <ListChecks className="w-4 h-4 text-[#8f5f2c] dark:text-[#c49257]" />
-                  <span>Tick box</span>
+                  <ListChecks className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
@@ -5744,52 +5727,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   </button>
                 </div>
 
-                {/* Direct 1-Click Day / Sepia / Night Switcher in Formatting Ribbon */}
-                <div
-                  className="flex items-center gap-0.5 p-0.5 rounded-lg border shrink-0"
-                  style={{
-                    background: 'var(--an-card)',
-                    borderColor: 'var(--an-line)',
-                  }}
-                  role="group"
-                  aria-label="Note paper theme: Day, Sepia, Night"
-                >
-                  {[
-                    { id: 'white', label: 'Day', activeClass: 'bg-white text-stone-900 shadow-2xs font-bold' },
-                    { id: 'sepia', label: 'Sepia', activeClass: 'bg-[#f4ede0] text-[#78350f] shadow-2xs font-bold' },
-                    { id: 'dark', label: 'Night', activeClass: 'bg-[#1a120d] text-white shadow-2xs font-bold' },
-                  ].map((mode) => {
-                    const isSelected =
-                      mode.id === 'sepia'
-                        ? !paperColor || paperColor === 'sepia' || paperColor === 'beige'
-                        : paperColor === mode.id;
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => {
-                          setPaperColor(mode.id);
-                          if (notebook && onUpdateNotebook) {
-                            onUpdateNotebook({
-                              ...notebook,
-                              paperColor: mode.id,
-                              updatedAt: new Date().toISOString(),
-                            });
-                          }
-                          triggerSave();
-                        }}
-                        className={`px-2 py-0.5 rounded text-[11px] transition-all cursor-pointer ${
-                          isSelected
-                            ? mode.activeClass
-                            : 'text-[var(--an-muted)] hover:text-[var(--an-ink)] font-medium'
-                        }`}
-                        title={`Switch note page to ${mode.label} mode`}
-                      >
-                        {mode.label}
-                      </button>
-                    );
-                  })}
-                </div>
+
 
                 {/* Paper Color Customization Button (Distinct Paper Logo, Theme-Synced, Default Sepia, Color Columns) */}
                 {(() => {
