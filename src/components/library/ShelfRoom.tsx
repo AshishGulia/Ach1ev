@@ -3978,7 +3978,7 @@ function ShelfRow({
           {/* Prominent Front-Cover Book Thumbnails (Logo-Only Default or Concise Name) */}
           {shelf.books.map((b, n) => {
             const c = COVER[b.cover] ?? COVER.Amber!;
-            const bookHeight = 86;
+            const bookHeight = 60;
             const hasCustomBg = Boolean(b.thumbnail?.bgColor);
             const isPicked = pickedBook?.book.id === b.id && pickedBook?.fromShelfId === shelf.id;
             const initials = (b.title || 'BK')
@@ -4017,7 +4017,7 @@ function ShelfRow({
                 className={`sh-book-item group ${isPicked ? 'ring-2 ring-amber-400 opacity-75 scale-95' : ''}`}
                 style={{
                   flex: 'none',
-                  width: 45,
+                  width: 90,
                   height: bookHeight,
                   display: 'flex',
                   flexDirection: 'column',
@@ -4046,10 +4046,10 @@ function ShelfRow({
                       onEditBookThumbnail(shelf.id, b);
                     }}
                     title="Edit Cover Logo, Font, Colors or 100 Icons"
-                    style={{ boxShadow: '0 3px 8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.45)' }}
-                    className="opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-amber-500 text-stone-950 border border-amber-200 flex items-center justify-center z-20 cursor-pointer"
+                    style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.85), 0 2px 4px rgba(0,0,0,0.6)' }}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 -left-2 w-6 h-6 rounded-full bg-amber-400 text-stone-950 border-2 border-white flex items-center justify-center z-30 cursor-pointer font-bold scale-110"
                   >
-                    <Palette className="w-2.5 h-2.5" />
+                    <Palette className="w-3 h-3 text-stone-950" />
                   </button>
                 )}
 
@@ -4062,12 +4062,12 @@ function ShelfRow({
                       onPickBook(shelf.id, b);
                     }}
                     title={isPicked ? 'Cancel pick up' : 'Pick up book to move to another section'}
-                    style={{ boxShadow: '0 3px 8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.45)' }}
+                    style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.85), 0 2px 4px rgba(0,0,0,0.6)' }}
                     className={`${
-                      isPicked ? 'opacity-100 bg-amber-400 text-stone-950' : 'opacity-85 sm:opacity-0 sm:group-hover:opacity-100 bg-stone-900 text-amber-200'
-                    } transition-opacity absolute -bottom-1.5 -left-1.5 w-5 h-5 rounded-full border border-amber-300/70 flex items-center justify-center z-20 cursor-pointer`}
+                      isPicked ? 'opacity-100 bg-amber-400 text-stone-950' : 'opacity-0 group-hover:opacity-100 bg-stone-900 text-amber-300'
+                    } transition-opacity absolute -bottom-2 -left-2 w-6 h-6 rounded-full border-2 border-white flex items-center justify-center z-30 cursor-pointer scale-110`}
                   >
-                    <Move className="w-2.5 h-2.5" />
+                    <Move className="w-3 h-3" />
                   </button>
                 )}
 
@@ -4080,10 +4080,10 @@ function ShelfRow({
                       onRemoveBook(shelf.id, b.id);
                     }}
                     title="Remove book from shelf"
-                    style={{ boxShadow: '0 3px 8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.45)' }}
-                    className="opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-stone-950 text-amber-300 border border-amber-400/50 flex items-center justify-center z-20 cursor-pointer"
+                    style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.85), 0 2px 4px rgba(0,0,0,0.6)' }}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white border-2 border-white flex items-center justify-center z-30 cursor-pointer scale-110"
                   >
-                    <X className="w-2.5 h-2.5" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
 
