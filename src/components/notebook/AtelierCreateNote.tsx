@@ -5675,6 +5675,18 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     <ChevronDown className="w-3 h-3" />
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className="an-icon-btn sm"
+                  title="Pen Tool"
+                  onClick={() => {
+                    setIsPencilManualDraw(true);
+                    setIsPencilDisabled(false);
+                    showToast('Pen tool active');
+                  }}
+                >
+                  <PenLine className="w-3.5 h-3.5" />
+                </button>
 
                 <span className="an-vsep" />
                 <button type="button" className="an-icon-btn sm" title="Align left" onClick={() => executeCommand('justifyLeft')}>

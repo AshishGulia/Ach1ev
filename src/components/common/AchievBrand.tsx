@@ -137,14 +137,14 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
             <div
               style={{
                 position: 'absolute',
-                left: '62.5%',
-                width: '10.2%',
-                height: '13%',
-                transform: 'translateY(-50%)',
+                left: '58%',
+                width: '18%',
+                height: '25%',
+                transform: 'translateY(-50%) rotate(-22deg)',
                 background:
-                  'radial-gradient(ellipse 85% 60% at 55% 50%, rgba(255, 252, 235, 0.95) 0%, rgba(255, 223, 128, 0.72) 45%, rgba(245, 179, 66, 0.25) 75%, rgba(245, 179, 66, 0) 100%)',
-                filter: 'blur(2px)',
-                animation: 'achievOneUpwardShine 15s linear infinite',
+                  'linear-gradient(135deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.92) 40%, rgba(255,230,130,0.85) 50%, rgba(255,255,255,0.2) 60%, rgba(255,255,255,0) 100%)',
+                filter: 'blur(0.8px)',
+                animation: 'achievOneUpwardShine 7.5s linear infinite',
                 willChange: 'top, opacity',
               }}
             />
