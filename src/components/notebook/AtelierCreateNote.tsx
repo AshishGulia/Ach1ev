@@ -15,8 +15,6 @@ import {
   Cloud,
   Paperclip,
   Sparkles,
-  Moon,
-  Sun,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -543,28 +541,16 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   activeDesign = '1',
 }) => {
   const { user, googleUser, phoneUser, exitGuestToLogin } = useAuth();
-  const [themeCycleState, setThemeCycleState] = useState<'day' | 'sepia' | 'night'>(() => {
-    try {
-      const stored = localStorage.getItem('achiev_note_theme_cycle_v1');
-      if (stored === 'day' || stored === 'sepia' || stored === 'night') return stored;
-    } catch {}
-    return 'sepia';
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem('achiev_note_theme_cycle_v1', themeCycleState);
-    } catch {}
-  }, [themeCycleState]);
-
-
 
   const [noteSurroundMode, setNoteSurroundMode] = useState<NoteSurroundMode>(() => {
     try {
+      if (localStorage.getItem('achiev_note_theme_cycle_v1')) {
+        localStorage.removeItem('achiev_note_theme_cycle_v1');
+        localStorage.removeItem('achiev_note_surround_mode_v2');
+        return 'dashboard';
+      }
       const v2 = localStorage.getItem('achiev_note_surround_mode_v2');
       if (v2 === 'dashboard' || v2 === 'ribbon' || v2 === 'light-ribbon') return v2;
-      const legacy = localStorage.getItem('achiev_note_surround_dark_v1');
-      if (legacy === 'light') return 'light-ribbon';
-      if (legacy === 'dark') return 'ribbon';
     } catch {}
     return 'dashboard';
   });
@@ -973,9 +959,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     '4': '#1A2029',
     '5': '#161D17',
   };
-  const activeSepiaHex = isDarkThemeDoc
-    ? sepiaDarkMap[docDesignId] || '#251A10'
-    : sepiaLightMap[docDesignId] || '#F3E5C8';
+  const activeSepiaHex = sepiaLightMap[docDesignId] || '#F3E5C8';
 
   useEffect(() => {
     try {
@@ -1325,7 +1309,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   );
   const [sheetMinHeightPx, setSheetMinHeightPx] = useState<number>(640);
   const [isDraggingSheetWidth, setIsDraggingSheetWidth] = useState<boolean>(false);
-  const [hoverSheetEdge, setHoverSheetEdge] = useState<'left' | 'right' | 'bottom' | 'bottom-right' | 'bottom-left' | null>(null);
+  const [hoverSheetEdge, setHoverSheetEdge] = useState<'right' | 'bottom' | 'bottom-right' | null>(null);
   const [isDictating, setIsDictating] = useState<boolean>(false);
   const recognitionRef = useRef<any>(null);
 
@@ -4081,27 +4065,24 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     setOpenUnderlineMenu({ left: clampedLeft, top: clampedTop });
   };
 
-  // Detect Mouse Hover Over Any Outer Border of Paper Sheet (Left, Right, Bottom, Corners)
+  // Detect Mouse Hover Over Outer Border of Paper Sheet (Right, Bottom, Bottom-Right)
   const detectSheetBorderEdge = (
     e: { clientX: number; clientY: number },
     el: HTMLElement
-  ): 'left' | 'right' | 'bottom' | 'bottom-right' | 'bottom-left' | null => {
+  ): 'right' | 'bottom' | 'bottom-right' | null => {
     const r = el.getBoundingClientRect();
     const threshold = 14;
-    const nearLeft = Math.abs(e.clientX - r.left) <= threshold;
     const nearRight = Math.abs(e.clientX - r.right) <= threshold;
     const nearBottom = Math.abs(e.clientY - r.bottom) <= threshold;
     if (nearRight && nearBottom) return 'bottom-right';
-    if (nearLeft && nearBottom) return 'bottom-left';
     if (nearRight) return 'right';
-    if (nearLeft) return 'left';
     if (nearBottom) return 'bottom';
     return null;
   };
 
-  // Mouse-hold & drag stretch along Left/Right/Bottom/Corner borders of paper sheet
+  // Mouse-hold & drag stretch along Right/Bottom/Bottom-Right borders of paper sheet
   const handleSheetEdgePointerDown = (
-    edge: 'left' | 'right' | 'bottom' | 'bottom-right' | 'bottom-left',
+    edge: 'right' | 'bottom' | 'bottom-right',
     e: React.PointerEvent<HTMLElement>
   ) => {
     e.preventDefault();
@@ -4114,11 +4095,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     setHoverSheetEdge(edge);
 
     const cursorMap = {
-      left: 'ew-resize',
       right: 'ew-resize',
       bottom: 'ns-resize',
       'bottom-right': 'nwse-resize',
-      'bottom-left': 'nesw-resize',
     };
     document.body.style.cursor = cursorMap[edge];
     document.body.style.userSelect = 'none';
@@ -4129,11 +4108,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       if (edge === 'right' || edge === 'bottom-right') {
         const nextW = Math.max(340, Math.min(1600, Math.round(startWidth + dx * 2)));
         setSheetWidthPx(nextW);
-      } else if (edge === 'left' || edge === 'bottom-left') {
-        const nextW = Math.max(340, Math.min(1600, Math.round(startWidth - dx * 2)));
-        setSheetWidthPx(nextW);
       }
-      if (edge === 'bottom' || edge === 'bottom-right' || edge === 'bottom-left') {
+      if (edge === 'bottom' || edge === 'bottom-right') {
         const nextH = Math.max(360, Math.min(2400, Math.round(startHeight + dy)));
         setSheetMinHeightPx(nextH);
       }
@@ -5774,25 +5750,23 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               const surroundBgColor =
                 noteSurroundMode === 'ribbon'
                   ? 'var(--th-header)'
-                  : noteSurroundMode === 'light-ribbon'
+                  : noteSurroundMode === 'light-ribbon' && !isDarkThemeDoc
                   ? LIGHT_MODE_RIBBON_BG[docDesignId] || '#f8f4eb'
-                  : undefined;
+                  : 'var(--th-bg, var(--an-bg2))';
               const noteBodyStyle: React.CSSProperties | undefined =
                 activeOpenVideo && canSideReserve
                   ? {
                       paddingRight: `${Math.max(20, openVideoW + (isAttachmentsDrawerOpen ? 20 : 32))}px`,
-                      ...(surroundBgColor ? { backgroundColor: surroundBgColor } : {}),
+                      backgroundColor: surroundBgColor,
                     }
-                  : surroundBgColor
-                  ? { backgroundColor: surroundBgColor }
-                  : undefined;
+                  : { backgroundColor: surroundBgColor };
 
               return (
             <div className="an-note-split-body flex flex-row items-stretch" style={noteSplitStyle}>
               {/* MS Word-Style Left Vertical Slide Bar (Page Thumbnails Pane) */}
               {isThumbnailPaneOpen && (
                 <div
-                  className={`bg-[var(--an-paper)] dark:bg-[#151b24] border-r border-[var(--an-line)] flex flex-col shrink-0 select-none shadow-lg overflow-y-auto relative z-20 transition-all ${
+                  className={`bg-[var(--an-paper)] border-r border-[var(--an-line)] flex flex-col shrink-0 select-none shadow-lg overflow-y-auto relative z-20 transition-all ${
                     isThumbnailMinimized ? 'w-14 items-center' : ''
                   }`}
                   style={{ width: isThumbnailMinimized ? '56px' : `${thumbnailWidthPx}px` }}
@@ -5934,14 +5908,12 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 const normFontKey = normalizeNoteFontKey(fontStyle);
                 const activeFontObj = NOTE_FONT_OPTIONS.find((f) => f.key === normFontKey) || NOTE_FONT_OPTIONS[0];
                 const sheetCursor =
-                  hoverSheetEdge === 'left' || hoverSheetEdge === 'right'
+                  hoverSheetEdge === 'right'
                     ? 'ew-resize'
                     : hoverSheetEdge === 'bottom'
                     ? 'ns-resize'
                     : hoverSheetEdge === 'bottom-right'
                     ? 'nwse-resize'
-                    : hoverSheetEdge === 'bottom-left'
-                    ? 'nesw-resize'
                     : undefined;
                 const h = Math.max(20, Math.round(rulerSpacingPx));
                 const sepiaLightPaper: Record<string, string> = {
@@ -6312,17 +6284,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   }
                 }}
               >
-                {/* Continuous Mouse-Hold Drag Resize Borders & Corners (Left, Right, Bottom, BL, BR) */}
-                <div
-                  className="an-sheet-rz-handle left"
-                  onPointerDown={(e) => handleSheetEdgePointerDown('left', e)}
-                  onDoubleClick={() => { setSheetWidthPx(780); setSheetMinHeightPx(640); }}
-                  title="Hold & drag left border to stretch or narrow paper (Double-click to reset)"
-                  role="separator"
-                  aria-orientation="vertical"
-                >
-                  <span className="an-sheet-rz-bar" />
-                </div>
+                {/* Continuous Mouse-Hold Drag Resize Borders & Corners (Right, Bottom, BR) */}
                 <div
                   className="an-sheet-rz-handle right"
                   onPointerDown={(e) => handleSheetEdgePointerDown('right', e)}
@@ -6343,12 +6305,6 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 >
                   <span className="an-sheet-rz-bar horizontal" />
                 </div>
-                <div
-                  className="an-sheet-rz-corner bottom-left"
-                  onPointerDown={(e) => handleSheetEdgePointerDown('bottom-left', e)}
-                  onDoubleClick={() => { setSheetWidthPx(780); setSheetMinHeightPx(640); }}
-                  title="Hold & drag bottom-left corner to resize paper width & height"
-                />
                 <div
                   className="an-sheet-rz-corner bottom-right"
                   onPointerDown={(e) => handleSheetEdgePointerDown('bottom-right', e)}
