@@ -1843,7 +1843,7 @@ mark.hit {
   border-radius: 999px;
   border: 1px solid var(--an-line);
   background: var(--an-paper);
-  color: var(--an-muted);
+  color: var(--an-ink);
   font-size: 10px;
   font-weight: 500;
   transition: all 0.15s ease;
@@ -1853,6 +1853,25 @@ mark.hit {
   color: var(--an-ink);
   border-color: var(--an-brass);
   background: var(--an-brass-soft);
+}
+
+.dark .an-speech-btn,
+.dark .an-spell-btn,
+[data-theme="dark"] .an-speech-btn,
+[data-theme="dark"] .an-spell-btn,
+html.dark .an-speech-btn,
+html.dark .an-spell-btn {
+  color: #f0e5d5 !important;
+  background: rgba(30, 20, 12, 0.95) !important;
+  border-color: rgba(196, 146, 87, 0.35) !important;
+}
+
+.dark .an-spell-btn:hover,
+[data-theme="dark"] .an-spell-btn:hover,
+html.dark .an-spell-btn:hover {
+  color: #ffffff !important;
+  border-color: var(--an-brass) !important;
+  background: rgba(196, 146, 87, 0.25) !important;
 }
 
 .an-sheet[data-paper="ruled"] {

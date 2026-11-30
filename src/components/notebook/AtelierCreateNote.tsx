@@ -672,14 +672,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     return () => obs.disconnect();
   }, [activeDesign]);
 
-  const [paperColor, setPaperColor] = useState<string>(() => {
-    if (notebook?.paperColor && notebook.paperColor !== 'beige') return notebook.paperColor;
-    try {
-      const stored = localStorage.getItem('achiev_note_paper_color_v1');
-      if (stored && stored !== 'beige') return stored;
-    } catch {}
-    return 'sepia';
-  });
+  const [paperColor, setPaperColor] = useState<string>('sepia');
   const [isPaperMenuOpen, setIsPaperMenuOpen] = useState<boolean>(false);
   const [paperMenuPos, setPaperMenuPos] = useState<{ left: number; top: number }>({ left: 16, top: 112 });
   const paperBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -1259,6 +1252,31 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   const [docPanes, setDocPanes] = useState<OpenDocPane[]>([]);
   const [noteViewMode, setNoteViewMode] = useState<'single' | 'book'>('single');
   const [isThumbnailPaneOpen, setIsThumbnailPaneOpen] = useState<boolean>(true);
+  const [isThumbnailMinimized, setIsThumbnailMinimized] = useState<boolean>(false);
+  const [thumbnailWidthPx, setThumbnailWidthPx] = useState<number>(224);
+  const [isDraggingThumbnailWidth, setIsDraggingThumbnailWidth] = useState<boolean>(false);
+
+  const handleThumbnailResizePointerDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    setIsDraggingThumbnailWidth(true);
+    const startX = e.clientX;
+    const startW = thumbnailWidthPx;
+
+    const onPointerMove = (ev: PointerEvent) => {
+      const delta = ev.clientX - startX;
+      setThumbnailWidthPx(Math.max(140, Math.min(420, startW + delta)));
+    };
+
+    const onPointerUp = () => {
+      setIsDraggingThumbnailWidth(false);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+  };
+
   const [currentActivePageIndex, setCurrentActivePageIndex] = useState<number>(activePageIndex);
 
   useEffect(() => {
@@ -4590,60 +4608,27 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
 
 
+        {/* Attach Button in Header */}
         <button
           type="button"
           className="an-btn"
-          style={{ padding: '6px 10px', fontSize: 11.5 }}
-          aria-label="Cycle paper surrounding backdrop"
-          title={`Paper surround: ${
-            noteSurroundMode === 'dashboard'
-              ? 'Main Dashboard'
-              : noteSurroundMode === 'ribbon'
-              ? 'Active Theme Ribbon'
-              : 'Light Mode Ribbon'
-          } (click to switch)`}
-          onClick={() => {
-            const next: NoteSurroundMode =
-              noteSurroundMode === 'dashboard'
-                ? 'ribbon'
-                : noteSurroundMode === 'ribbon'
-                ? 'light-ribbon'
-                : 'dashboard';
-            setNoteSurroundMode(next);
-            showToast(
-              next === 'dashboard'
-                ? 'Paper surround: Main Dashboard'
-                : next === 'ribbon'
-                ? 'Paper surround: Theme Ribbon'
-                : 'Paper surround: Light Mode Ribbon'
-            );
-          }}
+          style={{ borderColor: 'var(--an-brass)', color: 'var(--an-brass)' }}
+          onClick={() => setIsAttachOpen(true)}
+          title="Attach a resource (YouTube, Web, PDF, Image, Audio)"
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="w-3.5 h-3.5 shrink-0"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect x="2.5" y="3.5" width="19" height="17" rx="2.5" strokeOpacity="0.65" />
-            <path
-              d="M7 6.5h10v11H7z"
-              fill="currentColor"
-              fillOpacity={
-                noteSurroundMode === 'ribbon' ? 0.35 : noteSurroundMode === 'light-ribbon' ? 0.14 : 0
-              }
-            />
-          </svg>
-          <span className="lbl">
-            {noteSurroundMode === 'dashboard'
-              ? 'Dashboard'
-              : noteSurroundMode === 'ribbon'
-              ? 'Theme Ribbon'
-              : 'Light Ribbon'}
-          </span>
+          <Paperclip className="w-4 h-4" />
+          <span className="lbl">Attach</span>
+        </button>
+
+        {/* Attachments Drawer Toggle Icon right next to Attach button */}
+        <button
+          type="button"
+          className="an-icon-btn"
+          onClick={() => setIsAttachmentsDrawerOpen((p) => !p)}
+          title="Toggle attachments panel"
+          aria-pressed={isAttachmentsDrawerOpen}
+        >
+          <Layers className="w-4 h-4 text-[#A47C43]" />
         </button>
       </header>
 
@@ -4790,24 +4775,15 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   }}
                   onDrop={(e) => handlePaneDrop(pane.id, e)}
                 >
-                {/* Hover-to-Resize Left & Right Borders */}
+                {/* Hover-to-Resize Right Border */}
                 {!isPaneMaximized && layout !== 'stacked' && (
-                  <>
-                    <div
-                      className="an-pane-edge-rz left"
-                      title="Drag left border to resize window thickness"
-                      onPointerDown={(e) =>
-                        handleEdgeResizePointerDown('left', 'doc', idx, visiblePanes.length, e)
-                      }
-                    />
-                    <div
-                      className="an-pane-edge-rz right"
-                      title="Drag right border to resize window thickness"
-                      onPointerDown={(e) =>
-                        handleEdgeResizePointerDown('right', 'doc', idx, visiblePanes.length, e)
-                      }
-                    />
-                  </>
+                  <div
+                    className="an-pane-edge-rz right"
+                    title="Drag right border to resize window thickness"
+                    onPointerDown={(e) =>
+                      handleEdgeResizePointerDown('right', 'doc', idx, visiblePanes.length, e)
+                    }
+                  />
                 )}
 
                 {/* Window Folder Header Bar (Drag to Swap Book ↔ Note) */}
@@ -5111,60 +5087,16 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             }}
             onDrop={(e) => handlePaneDrop('note', e)}
           >
-            {/* Hover-to-Resize Left & Right Borders on Note Window */}
+            {/* Hover-to-Resize Right Border on Note Window */}
             {maximizedWindowId !== 'note' && layout !== 'stacked' && (
-              <>
-                <div
-                  className="an-pane-edge-rz left"
-                  title="Drag left border to resize Note window thickness"
-                  onPointerDown={(e) =>
-                    handleEdgeResizePointerDown('left', 'note', 0, visiblePanes.length, e)
-                  }
-                />
-                <div
-                  className="an-pane-edge-rz right"
-                  title="Drag right border to resize Note window thickness"
-                  onPointerDown={(e) =>
-                    handleEdgeResizePointerDown('right', 'note', 0, visiblePanes.length, e)
-                  }
-                />
-              </>
+              <div
+                className="an-pane-edge-rz right"
+                title="Drag right border to resize Note window thickness"
+                onPointerDown={(e) =>
+                  handleEdgeResizePointerDown('right', 'note', 0, visiblePanes.length, e)
+                }
+              />
             )}
-
-            {/* Single Theme Cycle Button (Day -> Sepia -> Night -> Day sequence) placed right above the note's top right corner */}
-            <div className="flex items-center justify-end px-3 py-1.5 bg-[var(--an-card)] border-b border-[var(--an-line)]">
-              <button
-                type="button"
-                className="px-3 py-1.5 rounded-lg bg-[var(--an-card)] hover:bg-[var(--an-paper)] border border-[var(--an-line)] text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer text-[var(--an-ink)]"
-                onClick={() => {
-                  const nextCycle = themeCycleState === 'day' ? 'sepia' : themeCycleState === 'sepia' ? 'night' : 'day';
-                  setThemeCycleState(nextCycle);
-                  if (nextCycle === 'day') {
-                    setNoteSurroundMode('light-ribbon');
-                    setPaperColor('white');
-                    showToast('Theme: Day');
-                  } else if (nextCycle === 'sepia') {
-                    setNoteSurroundMode('ribbon');
-                    setPaperColor('sepia');
-                    showToast('Theme: Sepia');
-                  } else {
-                    setNoteSurroundMode('ribbon');
-                    setPaperColor('dark');
-                    showToast('Theme: Night');
-                  }
-                }}
-                title={`Theme Cycle: ${themeCycleState.toUpperCase()} (Day -> Sepia -> Night -> Day)`}
-              >
-                {themeCycleState === 'day' ? (
-                  <Sun className="w-3.5 h-3.5 text-amber-500" />
-                ) : themeCycleState === 'sepia' ? (
-                  <Coffee className="w-3.5 h-3.5 text-[#A47C43]" />
-                ) : (
-                  <Moon className="w-3.5 h-3.5 text-indigo-400" />
-                )}
-                <span>Theme: {themeCycleState.charAt(0).toUpperCase() + themeCycleState.slice(1)}</span>
-              </button>
-            </div>
 
             {/* Single Slideable Basic Ribbon + Add Tools + More */}
             <div
@@ -5859,96 +5791,137 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             <div className="an-note-split-body flex flex-row items-stretch" style={noteSplitStyle}>
               {/* MS Word-Style Left Vertical Slide Bar (Page Thumbnails Pane) */}
               {isThumbnailPaneOpen && (
-                <div className="w-56 bg-[var(--an-paper)] dark:bg-[#151b24] border-r border-[var(--an-line)] flex flex-col shrink-0 select-none shadow-lg overflow-y-auto z-20">
-                  <div className="p-3 border-b border-[var(--an-line)] flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 font-bold text-xs text-[var(--an-ink)]">
-                      <FileText className="w-4 h-4 text-[#A47C43]" />
-                      <span>Pages ({notePages.length})</span>
+                <div
+                  className={`bg-[var(--an-paper)] dark:bg-[#151b24] border-r border-[var(--an-line)] flex flex-col shrink-0 select-none shadow-lg overflow-y-auto relative z-20 transition-all ${
+                    isThumbnailMinimized ? 'w-14 items-center' : ''
+                  }`}
+                  style={{ width: isThumbnailMinimized ? '56px' : `${thumbnailWidthPx}px` }}
+                >
+                  {/* Right border resizer */}
+                  {!isThumbnailMinimized && (
+                    <div
+                      className="absolute top-0 right-0 w-2 h-full cursor-ew-resize z-30 group"
+                      onPointerDown={handleThumbnailResizePointerDown}
+                      title="Drag to resize Pages panel width"
+                    >
+                      <div className="w-0.5 h-full bg-[var(--an-line)] group-hover:bg-[#A47C43] transition-colors mx-auto" />
                     </div>
-                    <div className="flex items-center gap-1">
-                      
+                  )}
+
+                  {isThumbnailMinimized ? (
+                    <div className="py-4 flex flex-col items-center gap-4">
                       <button
                         type="button"
-                        onClick={() => setIsThumbnailPaneOpen(false)}
-                        className="p-1 rounded text-stone-400 hover:text-stone-700 cursor-pointer"
-                        title="Close thumbnail pane"
+                        onClick={() => setIsThumbnailMinimized(false)}
+                        className="p-2 rounded-xl bg-[#A47C43]/15 text-[#A47C43] hover:bg-[#A47C43]/25 cursor-pointer flex items-center justify-center shadow-2xs"
+                        title="Expand Pages panel"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <FileText className="w-4 h-4" />
                       </button>
+                      <span className="text-[10px] font-mono font-bold text-[var(--an-muted)] [writing-mode:vertical-rl] rotate-180">
+                        Pages ({notePages.length})
+                      </span>
                     </div>
-                  </div>
-
-                  <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
-                    {notePages.map((page, idx) => {
-                      const isActive = currentActivePageIndex === idx;
-                      return (
-                        <div
-                          key={page.id}
-                          onClick={() => {
-                            setCurrentActivePageIndex(idx);
-                            const el = document.getElementById(`an-page-sheet-${idx}`);
-                            if (el) {
-                              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }
-                          }}
-                          className={`p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-1.5 relative group ${
-                            isActive
-                              ? 'border-[#A47C43] bg-amber-500/15 ring-2 ring-[#A47C43]/60 shadow-md'
-                              : 'border-[var(--an-line)] bg-white/70 dark:bg-black/30 hover:border-amber-500/50'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[10.5px] font-mono font-bold text-[#A47C43]">
-                              Page {idx + 1}
-                            </span>
-                            <div className="flex items-center gap-1">
-                              {(pageLinks[idx] || []).filter((t) => t >= 0 && t < notePages.length && t !== idx).length > 0 && (
-                                <span
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#A47C43]/20 text-[#8f5f2c] dark:text-amber-300 text-[9px] font-mono font-bold"
-                                  title={`Linked to Page ${(pageLinks[idx] || []).map((t) => t + 1).join(', ')}`}
-                                >
-                                  <Link2 className="w-2.5 h-2.5 text-[#A47C43]" />
-                                  <span>
-                                    {(pageLinks[idx] || [])
-                                      .filter((t) => t >= 0 && t < notePages.length && t !== idx)
-                                      .map((t) => `P${t + 1}`)
-                                      .join(',')}
-                                  </span>
-                                </span>
-                              )}
-                              {notePages.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (confirm(`Delete Page ${idx + 1}?`)) {
-                                      const filtered = notePages.filter((_, i) => i !== idx);
-                                      setNotePages(filtered);
-                                      const nextIdx = Math.max(0, idx - 1);
-                                      setCurrentActivePageIndex(nextIdx);
-                                      triggerSave();
-                                      showToast(`Deleted Page ${idx + 1}`);
-                                    }
-                                  }}
-                                  className="p-1 rounded text-red-500 hover:bg-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  title="Delete page"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                          {/* Miniature Page Thumbnail Preview */}
-                          <div className="h-24 rounded-lg bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-2 overflow-hidden text-[9px] text-stone-700 dark:text-stone-300 font-serif leading-snug">
-                            <div className="font-bold truncate text-[10px] text-slate-900 dark:text-amber-100 mb-1">
-                              {page.title || `Page ${idx + 1}`}
-                            </div>
-                            <div className="line-clamp-4 opacity-75 overflow-hidden" dangerouslySetInnerHTML={{ __html: page.contentHtml || 'Empty page...' }} />
-                          </div>
+                  ) : (
+                    <>
+                      <div className="p-3 border-b border-[var(--an-line)] flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-[var(--an-ink)]">
+                          <FileText className="w-4 h-4 text-[#A47C43]" />
+                          <span>Pages ({notePages.length})</span>
                         </div>
-                      );
-                    })}
-                  </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setIsThumbnailMinimized(true)}
+                            className="p-1 rounded text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+                            title="Minimise Pages panel"
+                          >
+                            <Minimize2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsThumbnailPaneOpen(false)}
+                            className="p-1 rounded text-stone-400 hover:text-stone-700 cursor-pointer"
+                            title="Close thumbnail pane"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
+                        {notePages.map((page, idx) => {
+                          const isActive = currentActivePageIndex === idx;
+                          return (
+                            <div
+                              key={page.id}
+                              onClick={() => {
+                                setCurrentActivePageIndex(idx);
+                                const el = document.getElementById(`an-page-sheet-${idx}`);
+                                if (el) {
+                                  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                }
+                              }}
+                              className={`p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-1.5 relative group ${
+                                isActive
+                                  ? 'border-[#A47C43] bg-amber-500/15 ring-2 ring-[#A47C43]/60 shadow-md'
+                                  : 'border-[var(--an-line)] bg-white/70 dark:bg-black/30 hover:border-amber-500/50'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[10.5px] font-mono font-bold text-[#A47C43]">
+                                  Page {idx + 1}
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  {(pageLinks[idx] || []).filter((t) => t >= 0 && t < notePages.length && t !== idx).length > 0 && (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#A47C43]/20 text-[#8f5f2c] dark:text-amber-300 text-[9px] font-mono font-bold"
+                                      title={`Linked to Page ${(pageLinks[idx] || []).map((t) => t + 1).join(', ')}`}
+                                    >
+                                      <Link2 className="w-2.5 h-2.5 text-[#A47C43]" />
+                                      <span>
+                                        {(pageLinks[idx] || [])
+                                          .filter((t) => t >= 0 && t < notePages.length && t !== idx)
+                                          .map((t) => `P${t + 1}`)
+                                          .join(',')}
+                                      </span>
+                                    </span>
+                                  )}
+                                  {notePages.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (confirm(`Delete Page ${idx + 1}?`)) {
+                                          const filtered = notePages.filter((_, i) => i !== idx);
+                                          setNotePages(filtered);
+                                          const nextIdx = Math.max(0, idx - 1);
+                                          setCurrentActivePageIndex(nextIdx);
+                                          triggerSave();
+                                          showToast(`Deleted Page ${idx + 1}`);
+                                        }
+                                      }}
+                                      className="p-1 rounded text-red-500 hover:bg-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity"
+                                      title="Delete page"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                              {/* Miniature Page Thumbnail Preview */}
+                              <div className="h-24 rounded-lg bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-2 overflow-hidden text-[9px] text-stone-700 dark:text-stone-300 font-serif leading-snug">
+                                <div className="font-bold truncate text-[10px] text-slate-900 dark:text-amber-100 mb-1">
+                                  {page.title || `Page ${idx + 1}`}
+                                </div>
+                                <div className="line-clamp-4 opacity-75 overflow-hidden" dangerouslySetInnerHTML={{ __html: page.contentHtml || 'Empty page...' }} />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
