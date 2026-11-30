@@ -1,5 +1,13 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { InkStroke } from '../../types';
+
+export interface InkStroke {
+  points: { x: number; y: number }[];
+  color: string;
+  width: number;
+  tool: 'pen' | 'fountain' | 'pencil' | 'brush' | 'crayon' | 'highlighter' | 'eraser';
+  pencilGrade?: '2H' | 'HB' | '2B' | '4B' | '6B';
+  opacity?: number;
+}
 import {
   Pen,
   Highlighter,
@@ -214,7 +222,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
     if (eraserMode === 'object') {
       // Remove entire stroke object if any point is within threshold
       const filtered = strokes.filter((st) => {
-        return !st.points.some((p) => Math.hypot(p.x - x, p.y - y) < threshold);
+        return !st.points.some((p: { x: number; y: number }) => Math.hypot(p.x - x, p.y - y) < threshold);
       });
 
       if (filtered.length !== strokes.length) {
@@ -227,7 +235,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
       let changed = false;
       const updatedStrokes: InkStroke[] = [];
       for (const st of strokes) {
-        const isTouched = st.points.some((p) => Math.hypot(p.x - x, p.y - y) < threshold);
+        const isTouched = st.points.some((p: { x: number; y: number }) => Math.hypot(p.x - x, p.y - y) < threshold);
         if (!isTouched) {
           updatedStrokes.push(st);
           continue;
@@ -235,7 +243,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
         changed = true;
         let run: typeof st.points = [];
         const runs: (typeof st.points)[] = [];
-        for (const p of st.points) {
+        for (const p of st.points as { x: number; y: number }[]) {
           if (Math.hypot(p.x - x, p.y - y) >= threshold) {
             run.push(p);
           } else if (run.length > 0) {

@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
+import { InkStroke } from '../../types';
 import {
   Pen,
   Highlighter,
@@ -8,15 +9,6 @@ import {
   Minimize2,
   Maximize2,
 } from 'lucide-react';
-
-export interface InkStroke {
-  points: { x: number; y: number }[];
-  color: string;
-  width: number;
-  tool: 'pen' | 'fountain' | 'pencil' | 'brush' | 'crayon' | 'highlighter' | 'eraser';
-  pencilGrade?: '2H' | 'HB' | '2B' | '4B' | '6B';
-  opacity?: number;
-}
 
 interface DigitalPenCanvasProps {
   initialStrokes?: InkStroke[];
@@ -306,6 +298,9 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
     onStrokesChange?.([]);
   };
 
+  const penCursorUrl = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23A47C43' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/%3E%3C/svg%3E") 2 22, crosshair`;
+  const eraserCursorUrl = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21'/%3E%3Cpath d='M22 21H7'/%3E%3Cpath d='m5 11 9 9'/%3E%3C/svg%3E") 3 21, crosshair`;
+
   return (
     <div
       ref={containerRef}
@@ -449,7 +444,8 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        className="touch-none cursor-crosshair w-full h-full bg-transparent"
+        className="touch-none w-full h-full bg-transparent"
+        style={{ cursor: tool === 'eraser' ? eraserCursorUrl : penCursorUrl }}
       />
     </div>
   );
