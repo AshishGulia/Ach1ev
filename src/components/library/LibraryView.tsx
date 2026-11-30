@@ -242,6 +242,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   );
 
   const handleOpenUploadModal = () => {
+    if (!driveAccount?.connected) {
+      alert('Please connect your drive! Google Drive must be connected before uploading documents.');
+      return;
+    }
     void prefetchGoogleOAuth();
     setDrivePdfSubject(currentSubject);
     setDrivePdfFile(null);

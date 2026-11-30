@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MedicalBook, Notebook, SubjectCourse } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   DEFAULT_FILES_FOLDER_ID,
   DEFAULT_NOTES_FOLDER_ID,
@@ -104,11 +105,20 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   onAddBook,
   onOpenInRead,
 }) => {
+  const { driveAccount } = useAuth();
   const [activeTab, setActiveTab] = useState<'notes' | 'files'>('notes');
   const [folders, setFolders] = useState<LibraryFolderItem[]>(() => getLibraryFolders());
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocumentRecord[]>(() =>
     getUploadedDocuments()
   );
+
+  const handleUploadClick = () => {
+    if (!driveAccount?.connected) {
+      alert('Please connect your drive! Google Drive must be connected before uploading files.');
+      return;
+    }
+    fileInputRef.current?.click();
+  };
   const [notebookFolderMap, setNotebookFolderMapState] = useState<Record<string, string>>(() =>
     getNotebookFolderMap()
   );
@@ -577,6 +587,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   };
 
   const triggerOpenDriveUpload = async (doc: UploadedDocumentRecord) => {
+    if (!driveAccount?.connected) {
+      alert('Please connect your drive! Google Drive must be connected before uploading files.');
+      return;
+    }
     const { url, fallbackText } = await resolveDocPayload(doc);
     setCloudDriveFile({
       title: doc.title || doc.fileName,
@@ -888,7 +902,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
               <button
                 type="button"
                 disabled={isUploading}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={handleUploadClick}
                 className="themed-accent-btn px-3 py-1.5 rounded-xl bg-[#8f5f2c] hover:bg-[#734a1f] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
               >
                 {isUploading ? (
@@ -1251,7 +1265,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                   </p>
                   <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={handleUploadClick}
                     className="themed-accent-btn px-4 py-2 rounded-xl bg-[#8f5f2c] text-white text-xs font-semibold cursor-pointer"
                   >
                     + Upload PDF / File

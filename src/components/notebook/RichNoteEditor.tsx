@@ -1314,34 +1314,34 @@ const LegacyRichNoteEditor: React.FC<RichNoteEditorProps> = ({
               >
                 {/* Left Side: Large Lined Notebook Pad with Dynamic Drag & Hover-Stretch Width */}
                 <div
-                  className="h-full overflow-hidden min-h-0 flex flex-col transition-all duration-75"
+                  className="h-full overflow-hidden min-h-0 flex flex-col transition-all duration-75 relative"
                   style={{
                     width: noteMakerWidthRatio === '100' ? '100%' : `${splitPercent}%`,
                     flex: 'none',
                   }}
                 >
                   {renderScreenshotLinedNoteMaker()}
-                </div>
 
-                {/* Mouse Cursor Hover Stretch Resizer Boundary Joystick */}
-                {noteMakerWidthRatio !== '100' && (
-                  <div
-                    onPointerDown={handleDuoSplitterPointerDown}
-                    onDoubleClick={() => setSplitPercent(60)}
-                    title="Slide to stretch/resize panels · Double-click to reset (60%)"
-                    className={`hidden lg:flex flex-col justify-center items-center w-2.5 hover:w-3.5 mx-1 my-2 rounded-full cursor-col-resize select-none transition-all group shrink-0 ${
-                      isDraggingSplitter
-                        ? 'bg-sky-500 shadow-md ring-2 ring-sky-400/40'
-                        : 'bg-stone-300/60 dark:bg-stone-700/60 hover:bg-sky-500/70'
-                    }`}
-                  >
-                    <div className="w-1 h-8 rounded-full bg-stone-400 dark:bg-stone-500 group-hover:bg-white transition-colors flex flex-col items-center justify-center gap-1">
-                      <span className="w-0.5 h-0.5 rounded-full bg-stone-600 dark:bg-stone-300 group-hover:bg-white" />
-                      <span className="w-0.5 h-0.5 rounded-full bg-stone-600 dark:bg-stone-300 group-hover:bg-white" />
-                      <span className="w-0.5 h-0.5 rounded-full bg-stone-600 dark:bg-stone-300 group-hover:bg-white" />
+                  {/* Right Border Mouse Hover Width Dragger Handle */}
+                  {noteMakerWidthRatio !== '100' && (
+                    <div
+                      onPointerDown={handleDuoSplitterPointerDown}
+                      onDoubleClick={() => setSplitPercent(60)}
+                      title="Hover & drag right border to resize column width · Double-click to reset (60%)"
+                      className={`absolute right-0 top-0 bottom-0 w-2.5 hover:w-4 cursor-col-resize select-none transition-all group z-40 flex items-center justify-center ${
+                        isDraggingSplitter
+                          ? 'bg-amber-500 shadow-xl ring-2 ring-amber-400'
+                          : 'bg-transparent hover:bg-amber-500/75'
+                      }`}
+                    >
+                      <div className="w-1.5 h-12 rounded-full bg-stone-400/80 dark:bg-stone-500/80 group-hover:bg-white transition-colors flex flex-col items-center justify-center gap-1 shadow-md opacity-0 group-hover:opacity-100">
+                        <span className="w-1 h-1 rounded-full bg-stone-800 dark:bg-stone-200" />
+                        <span className="w-1 h-1 rounded-full bg-stone-800 dark:bg-stone-200" />
+                        <span className="w-1 h-1 rounded-full bg-stone-800 dark:bg-stone-200" />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 {/* Right Side: Companion Cards (Flow chart, Book Reader & YouTube Search) */}
                 {noteMakerWidthRatio !== '100' && (

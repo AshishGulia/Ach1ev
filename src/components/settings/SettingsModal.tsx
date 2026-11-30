@@ -426,6 +426,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleUploadWallpaperFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!driveAccount?.connected) {
+      alert('Please connect your drive! Google Drive must be connected before uploading files.');
+      e.target.value = '';
+      return;
+    }
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -548,6 +553,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!driveAccount?.connected) {
+      alert('Please connect your drive! Google Drive must be connected before uploading files.');
+      e.target.value = '';
+      return;
+    }
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -763,6 +773,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleImportNotesFromApp = (appName: string) => {
+    if (!driveAccount?.connected) {
+      alert('Please connect your drive! Google Drive must be connected before importing notes.');
+      return;
+    }
     setImportStatus(`Importing notes from ${appName}...`);
     setTimeout(() => {
       const newNb = {

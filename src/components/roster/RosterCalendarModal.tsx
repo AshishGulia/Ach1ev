@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { RosterEvent, StudyTask, SubjectCourse } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   addUploadedDocument,
   ExtractedTableData,
@@ -127,6 +128,7 @@ export const RosterCalendarModal: React.FC<RosterCalendarModalProps> = ({
   onAddTasks,
   currentSubject,
 }) => {
+  const { driveAccount } = useAuth();
   const [viewMode, setViewMode] = useState<'calendar' | 'table' | 'upload-pdf'>('calendar');
   const [uploadedFileName, setUploadedFileName] = useState<string>('');
 
@@ -446,6 +448,10 @@ export const RosterCalendarModal: React.FC<RosterCalendarModalProps> = ({
   };
 
   const handleUploadRosterDocToDrive = (doc: UploadedDocumentRecord) => {
+    if (!driveAccount?.connected) {
+      alert('Please connect your drive! Google Drive must be connected before uploading files.');
+      return;
+    }
     const sourceUrl = getSessionFileUrl(doc.id) || doc.pdfFileUrl || doc.dataUrl;
     setCloudDriveFile({
       title: doc.title || doc.fileName,

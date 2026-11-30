@@ -808,182 +808,6 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          {activeChart && (
-            <div className="flex items-center gap-0.5 bg-stone-200/70 dark:bg-[#211711] p-0.5 rounded-xl shrink-0 border border-stone-300/80 dark:border-[#382518]">
-              <button
-                type="button"
-                onClick={() => setActiveViewMode('tree')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
-                  activeViewMode === 'tree'
-                    ? 'bg-white dark:bg-[#efe4d4] text-stone-900 dark:text-[#110c09] shadow-xs'
-                    : 'text-stone-600 dark:text-[#a69079] hover:text-stone-900 dark:hover:text-[#efe4d4]'
-                }`}
-              >
-                <GitBranch className="w-3.5 h-3.5" />
-                <span>Tree</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveViewMode('info')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
-                  activeViewMode === 'info'
-                    ? 'bg-white dark:bg-[#efe4d4] text-stone-900 dark:text-[#110c09] shadow-xs'
-                    : 'text-stone-600 dark:text-[#a69079] hover:text-stone-900 dark:hover:text-[#efe4d4]'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Info</span>
-                <span className="text-[10px] font-mono px-1 rounded-full bg-stone-300/70 dark:bg-[#382518] text-stone-800 dark:text-[#d8c7b0]">
-                  {activeChart.nodes.length}
-                </span>
-              </button>
-            </div>
-          )}
-
-          {activeChart && activeViewMode === 'info' && (
-            <div className="flex items-center gap-1 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setInfoLevelFilter('all')}
-                className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer ${
-                  infoLevelFilter === 'all'
-                    ? 'themed-accent-btn bg-[#5c351c] text-white dark:bg-[#a47c43]'
-                    : 'bg-white dark:bg-[#1a120d] text-stone-600 dark:text-[#a69079] border border-stone-300 dark:border-[#382518]'
-                }`}
-              >
-                All
-              </button>
-              {levelNumbers.map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => setInfoLevelFilter(lvl)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer ${
-                    infoLevelFilter === lvl
-                      ? 'themed-accent-btn bg-[#5c351c] text-white dark:bg-[#a47c43]'
-                      : 'bg-white dark:bg-[#1a120d] text-stone-600 dark:text-[#a69079] border border-stone-300 dark:border-[#382518]'
-                  }`}
-                >
-                  L{lvl}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Pattern Button with 10 Sober Simple Patterns */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsCanvasColorPopoverOpen(false);
-                setIsPatternPopoverOpen((v) => !v);
-              }}
-              className="p-1.5 px-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
-              title="Canvas Background Patterns (10 sober styles)"
-            >
-              <LayoutGrid className="w-3.5 h-3.5 text-[#A47C43]" />
-              <span className="hidden sm:inline">Pattern</span>
-            </button>
-
-            {isPatternPopoverOpen && (
-              <div className="absolute right-0 top-full mt-2 z-50 w-64 bg-white dark:bg-[#160f0b] border border-stone-200 dark:border-[#382518] rounded-2xl shadow-2xl p-3 space-y-2">
-                <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#382518]">
-                  <span className="text-xs font-bold text-stone-900 dark:text-[#efe4d4]">Canvas Patterns (10)</span>
-                  <button onClick={() => setIsPatternPopoverOpen(false)} className="text-stone-400 hover:text-stone-700">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto custom-scrollbar pr-1">
-                  {[
-                    { id: 'dot-grid', label: '1. Dot Grid' },
-                    { id: 'dashed-grid', label: '2. Dashed Grid' },
-                    { id: 'crosshatch', label: '3. Crosshatch' },
-                    { id: 'solid-parchment', label: '4. Parchment' },
-                    { id: 'minimal-lines', label: '5. Ruling Lines' },
-                    { id: 'diagonal-stripe', label: '6. Diagonal' },
-                    { id: 'oxford-linen', label: '7. Oxford Linen' },
-                    { id: 'warm-sepia', label: '8. Warm Sepia' },
-                    { id: 'blueprint-grid', label: '9. Blueprint' },
-                    { id: 'clean-minimal', label: '10. Clean Minimal' },
-                  ].map((pat) => (
-                    <button
-                      key={pat.id}
-                      type="button"
-                      onClick={() => {
-                        setCanvasPatternId(pat.id);
-                        setIsPatternPopoverOpen(false);
-                        showBanner(`Canvas pattern: ${pat.label}`);
-                      }}
-                      className={`px-2 py-1.5 rounded-lg text-left text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                        canvasPatternId === pat.id
-                          ? 'bg-[#A47C43] text-white font-bold'
-                          : 'bg-stone-100 dark:bg-[#211711] text-stone-700 dark:text-[#d8c7b0] hover:bg-amber-100/50'
-                      }`}
-                    >
-                      <span className="truncate">{pat.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Colors Button with Colour Columns */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsPatternPopoverOpen(false);
-                setIsCanvasColorPopoverOpen((v) => !v);
-              }}
-              className="p-1.5 px-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
-              title="Canvas Theme Color Columns"
-            >
-              <Palette className="w-3.5 h-3.5 text-[#A47C43]" />
-              <span className="hidden sm:inline">Colors</span>
-            </button>
-
-            {isCanvasColorPopoverOpen && (
-              <div className="absolute right-0 top-full mt-2 z-50 w-72 bg-white dark:bg-[#160f0b] border border-stone-200 dark:border-[#382518] rounded-2xl shadow-2xl p-3 space-y-2.5">
-                <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#382518]">
-                  <span className="text-xs font-bold text-stone-900 dark:text-[#efe4d4]">Canvas Color Columns</span>
-                  <button onClick={() => setIsCanvasColorPopoverOpen(false)} className="text-stone-400 hover:text-stone-700">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <RoundColorColumnsPicker
-                  columns={UNIFIED_COLOR_COLUMNS}
-                  selectedColor={canvasCustomColor}
-                  onSelectColor={(hex) => {
-                    setCanvasCustomColor(hex);
-                    setIsCanvasColorPopoverOpen(false);
-                    showBanner(`Canvas theme color updated`);
-                  }}
-                />
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-1.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 transition-colors cursor-pointer flex items-center gap-1 text-xs font-semibold"
-            title={isFullscreen ? 'Exit Fullscreen Canvas' : 'Expand Canvas Fullscreen'}
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setNewChartModalOpen(true)}
-            className="themed-accent-btn px-3 py-1.5 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-semibold flex items-center gap-1 shadow-2xs cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Flowchart</span>
-          </button>
-        </div>
       </header>
 
       {/* ========================================================================= */}
@@ -994,6 +818,182 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
           ref={canvasPaneRef}
           className="flex-1 min-w-0 flex flex-col bg-[#fcfbf8] dark:bg-[#0e0907] overflow-hidden relative"
         >
+          {activeChart && (
+            <div className="absolute top-3 right-3 z-40 bg-white/92 dark:bg-[#160f0b]/92 backdrop-blur-md border border-stone-200/90 dark:border-[#382518] p-1.5 rounded-2xl shadow-xl flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-0.5 bg-stone-200/70 dark:bg-[#211711] p-0.5 rounded-xl shrink-0 border border-stone-300/80 dark:border-[#382518]">
+                <button
+                  type="button"
+                  onClick={() => setActiveViewMode('tree')}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
+                    activeViewMode === 'tree'
+                      ? 'bg-white dark:bg-[#efe4d4] text-stone-900 dark:text-[#110c09] shadow-xs'
+                      : 'text-stone-600 dark:text-[#a69079] hover:text-stone-900 dark:hover:text-[#efe4d4]'
+                  }`}
+                >
+                  <GitBranch className="w-3.5 h-3.5" />
+                  <span>Tree</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveViewMode('info')}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
+                    activeViewMode === 'info'
+                      ? 'bg-white dark:bg-[#efe4d4] text-stone-900 dark:text-[#110c09] shadow-xs'
+                      : 'text-stone-600 dark:text-[#a69079] hover:text-stone-900 dark:hover:text-[#efe4d4]'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Info</span>
+                  <span className="text-[10px] font-mono px-1 rounded-full bg-stone-300/70 dark:bg-[#382518] text-stone-800 dark:text-[#d8c7b0]">
+                    {activeChart.nodes.length}
+                  </span>
+                </button>
+              </div>
+
+              {activeViewMode === 'info' && (
+                <div className="flex items-center gap-1 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setInfoLevelFilter('all')}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer ${
+                      infoLevelFilter === 'all'
+                        ? 'themed-accent-btn bg-[#5c351c] text-white dark:bg-[#a47c43]'
+                        : 'bg-white dark:bg-[#1a120d] text-stone-600 dark:text-[#a69079] border border-stone-300 dark:border-[#382518]'
+                    }`}
+                  >
+                    All
+                  </button>
+                  {levelNumbers.map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setInfoLevelFilter(lvl)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer ${
+                        infoLevelFilter === lvl
+                          ? 'themed-accent-btn bg-[#5c351c] text-white dark:bg-[#a47c43]'
+                          : 'bg-white dark:bg-[#1a120d] text-stone-600 dark:text-[#a69079] border border-stone-300 dark:border-[#382518]'
+                      }`}
+                    >
+                      L{lvl}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Pattern Button with 10 Sober Simple Patterns */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCanvasColorPopoverOpen(false);
+                    setIsPatternPopoverOpen((v) => !v);
+                  }}
+                  className="p-1.5 px-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                  title="Canvas Background Patterns (10 sober styles)"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5 text-[#A47C43]" />
+                  <span className="hidden sm:inline">Pattern</span>
+                </button>
+
+                {isPatternPopoverOpen && (
+                  <div className="absolute right-0 top-full mt-2 z-50 w-64 bg-white dark:bg-[#160f0b] border border-stone-200 dark:border-[#382518] rounded-2xl shadow-2xl p-3 space-y-2">
+                    <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#382518]">
+                      <span className="text-xs font-bold text-stone-900 dark:text-[#efe4d4]">Canvas Patterns (10)</span>
+                      <button onClick={() => setIsPatternPopoverOpen(false)} className="text-stone-400 hover:text-stone-700">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                      {[
+                        { id: 'dot-grid', label: '1. Dot Grid' },
+                        { id: 'dashed-grid', label: '2. Dashed Grid' },
+                        { id: 'crosshatch', label: '3. Crosshatch' },
+                        { id: 'solid-parchment', label: '4. Parchment' },
+                        { id: 'minimal-lines', label: '5. Ruling Lines' },
+                        { id: 'diagonal-stripe', label: '6. Diagonal' },
+                        { id: 'oxford-linen', label: '7. Oxford Linen' },
+                        { id: 'warm-sepia', label: '8. Warm Sepia' },
+                        { id: 'blueprint-grid', label: '9. Blueprint' },
+                        { id: 'clean-minimal', label: '10. Clean Minimal' },
+                      ].map((pat) => (
+                        <button
+                          key={pat.id}
+                          type="button"
+                          onClick={() => {
+                            setCanvasPatternId(pat.id);
+                            setIsPatternPopoverOpen(false);
+                            showBanner(`Canvas pattern: ${pat.label}`);
+                          }}
+                          className={`px-2 py-1.5 rounded-lg text-left text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                            canvasPatternId === pat.id
+                              ? 'bg-[#A47C43] text-white font-bold'
+                              : 'bg-stone-100 dark:bg-[#211711] text-stone-700 dark:text-[#d8c7b0] hover:bg-amber-100/50'
+                          }`}
+                        >
+                          <span className="truncate">{pat.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Colors Button with Colour Columns */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPatternPopoverOpen(false);
+                    setIsCanvasColorPopoverOpen((v) => !v);
+                  }}
+                  className="p-1.5 px-2.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                  title="Canvas Theme Color Columns"
+                >
+                  <Palette className="w-3.5 h-3.5 text-[#A47C43]" />
+                  <span className="hidden sm:inline">Colors</span>
+                </button>
+
+                {isCanvasColorPopoverOpen && (
+                  <div className="absolute right-0 top-full mt-2 z-50 w-72 bg-white dark:bg-[#160f0b] border border-stone-200 dark:border-[#382518] rounded-2xl shadow-2xl p-3 space-y-2.5">
+                    <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#382518]">
+                      <span className="text-xs font-bold text-stone-900 dark:text-[#efe4d4]">Canvas Color Columns</span>
+                      <button onClick={() => setIsCanvasColorPopoverOpen(false)} className="text-stone-400 hover:text-stone-700">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <RoundColorColumnsPicker
+                      columns={UNIFIED_COLOR_COLUMNS}
+                      selectedColor={canvasCustomColor}
+                      onSelectColor={(hex) => {
+                        setCanvasCustomColor(hex);
+                        setIsCanvasColorPopoverOpen(false);
+                        showBanner(`Canvas theme color updated`);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsFullscreen(!isFullscreen)}
+                className="p-1.5 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 transition-colors cursor-pointer flex items-center gap-1 text-xs font-semibold"
+                title={isFullscreen ? 'Exit Fullscreen Canvas' : 'Expand Canvas Fullscreen'}
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setNewChartModalOpen(true)}
+                className="themed-accent-btn px-3 py-1.5 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-semibold flex items-center gap-1 shadow-2xs cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Flowchart</span>
+              </button>
+            </div>
+          )}
           <div
             ref={canvasScrollRef}
             className="flex-1 overflow-auto p-6 relative custom-scrollbar"
