@@ -543,6 +543,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   activeDesign = '1',
 }) => {
   const { user, googleUser, phoneUser, exitGuestToLogin } = useAuth();
+  const [themeCycleState, setThemeCycleState] = useState<'day' | 'sepia' | 'night'>(() => {
+    try {
+      const stored = localStorage.getItem('achiev_note_theme_cycle_v1');
+      if (stored === 'day' || stored === 'sepia' || stored === 'night') return stored;
+    } catch {}
+    return 'sepia';
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('achiev_note_theme_cycle_v1', themeCycleState);
+    } catch {}
+  }, [themeCycleState]);
+
+
+
   const [noteSurroundMode, setNoteSurroundMode] = useState<NoteSurroundMode>(() => {
     try {
       const v2 = localStorage.getItem('achiev_note_surround_mode_v2');
@@ -1251,6 +1266,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       setNoteViewMode('single');
     }
   }, [docPanes.length, layout]);
+
+
 
   // Window State for Note & Maximization
   const [isNoteMinimized, setIsNoteMinimized] = useState(false);
@@ -2014,6 +2031,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     }
     updateCounts();
   }, [notebook?.id, activePageIndex, ensureTableDragHandles, updateCounts]);
+
+  // Automatic note saving every 1 second
+  useEffect(() => {
+    const timer = setInterval(() => {
+      triggerSave();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [triggerSave]);
 
   // Handle Selection in Document Panes
   useEffect(() => {
@@ -4537,52 +4562,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           </button>
         </div>
 
-        {/* Direct 1-Click Day / Sepia / Night Switcher in Top Ribbon */}
-        <div
-          className="flex items-center gap-0.5 p-0.5 rounded-xl border shrink-0"
-          style={{
-            background: 'var(--an-card)',
-            borderColor: 'var(--an-line)',
-          }}
-          role="group"
-          aria-label="Note paper theme: Day, Sepia, Night"
-        >
-          {[
-            { id: 'white', label: 'Day', activeClass: 'bg-white text-stone-900 shadow-2xs font-bold' },
-            { id: 'sepia', label: 'Sepia', activeClass: 'bg-[#f4ede0] text-[#78350f] shadow-2xs font-bold' },
-            { id: 'dark', label: 'Night', activeClass: 'bg-[#1a120d] text-white shadow-2xs font-bold' },
-          ].map((mode) => {
-            const isSelected =
-              mode.id === 'sepia'
-                ? !paperColor || paperColor === 'sepia' || paperColor === 'beige'
-                : paperColor === mode.id;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => {
-                  setPaperColor(mode.id);
-                  if (notebook && onUpdateNotebook) {
-                    onUpdateNotebook({
-                      ...notebook,
-                      paperColor: mode.id,
-                      updatedAt: new Date().toISOString(),
-                    });
-                  }
-                  triggerSave();
-                }}
-                className={`px-2.5 py-1 rounded-lg text-[11px] transition-all cursor-pointer ${
-                  isSelected
-                    ? mode.activeClass
-                    : 'text-[var(--an-muted)] hover:text-[var(--an-ink)] font-medium'
-                }`}
-                title={`Switch note page to ${mode.label} mode`}
-              >
-                {mode.label}
-              </button>
-            );
-          })}
-        </div>
+
 
         {/* Open Book Button in Header */}
         <button
@@ -4598,155 +4578,17 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           <span className="lbl">Book</span>
         </button>
 
-        {/* Choose Template Button in Header */}
-        <button
-          type="button"
-          className="an-btn"
-          style={{ borderColor: 'var(--an-brass)', color: 'var(--an-brass)' }}
-          onClick={() => setIsTemplatePickerOpen(true)}
-          title="Choose from 5 auto-created Ach1ev study templates"
-        >
-          <LayoutTemplate className="w-4 h-4" />
-          <span className="lbl">Choose Template</span>
-        </button>
 
-        {/* Large Prominent Save Note Button (Requires Sign Up / Sign In for Guests) */}
-        <button
-          type="button"
-          onClick={() => {
-            if (!user && !googleUser && !phoneUser) {
-              showToast('Please sign up / sign in first to save your notes');
-              exitGuestToLogin();
-              return;
-            }
-            if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-            setSaveStatus('saved');
-            if (onUpdateNotebook && editorRef.current) {
-              const updatedHtml = editorRef.current.innerHTML;
-              const resolvedTitle = noteTitle.trim() || 'Untitled Note';
-              if (notebook) {
-                const pages = [...(notebook.pages || [])];
-                if (pages[activePageIndex]) {
-                  pages[activePageIndex] = {
-                    ...pages[activePageIndex],
-                    title: resolvedTitle,
-                    contentHtml: updatedHtml,
-                    updatedAt: new Date().toISOString(),
-                  };
-                }
-                onUpdateNotebook({
-                  ...notebook,
-                  title: resolvedTitle,
-                  pages,
-                });
-              }
-            }
-            showToast('Note saved to your Achiev account!');
-          }}
-          className="an-btn primary px-5 py-2.5 text-sm font-extrabold tracking-wide flex items-center gap-2 shadow-lg ring-1 ring-amber-400/35 cursor-pointer shrink-0"
-          title="Save note to your account"
-        >
-          <Cloud className="w-4 h-4" />
-          <span>Save Note</span>
-        </button>
 
-        {/* Save Status Indicator */}
-        <div className="an-save" aria-live="polite">
-          {saveStatus === 'saving' ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--an-brass)' }} />
-              <span>Saving…</span>
-            </>
-          ) : (
-            <>
-              <Cloud className="w-4 h-4" style={{ color: 'var(--an-brass)' }} />
-              <span>Saved</span>
-            </>
-          )}
-        </div>
 
-        {/* Action Buttons */}
-        <button className="an-btn" onClick={() => setIsAttachOpen(true)}>
-          <Paperclip className="w-4 h-4" />
-          <span className="lbl">Attach</span>
-        </button>
 
-        {/* Dedicated Attachments Toggle directly next to Attach per user request */}
-        <button
-          className={`an-btn ${isAttachmentsDrawerOpen ? 'primary' : ''}`}
-          onClick={() => setIsAttachmentsDrawerOpen(!isAttachmentsDrawerOpen)}
-          title="Toggle attached companion resources"
-        >
-          <Folders className="w-4 h-4" />
-          <span className="lbl">Attachments ({resources.length})</span>
-        </button>
 
-        {/* Notebook Book Format / Single Page View Toggle */}
-        <button
-          type="button"
-          className={`an-btn ${noteViewMode === 'book' ? 'primary' : ''}`}
-          onClick={() => setNoteViewMode((m) => (m === 'single' ? 'book' : 'single'))}
-          title={
-            noteViewMode === 'book'
-              ? 'Switch to Single Page View'
-              : 'Switch to Notebook Book Spread (2 Pages Side-by-Side)'
-          }
-        >
-          <BookOpen className="w-3.5 h-3.5" />
-          <span className="lbl">{noteViewMode === 'book' ? 'Book Spread' : 'Single Page'}</span>
-        </button>
 
-        {/* Left Thumbnail Pane Toggle */}
-        <button
-          type="button"
-          className={`an-btn ${isThumbnailPaneOpen ? 'primary' : ''}`}
-          onClick={() => setIsThumbnailPaneOpen((p) => !p)}
-          title={isThumbnailPaneOpen ? 'Hide MS Word Page Thumbnails Pane' : 'Show MS Word Page Thumbnails Pane'}
-        >
-          <FileText className="w-3.5 h-3.5" />
-          <span className="lbl">Thumbnails</span>
-        </button>
 
-        {/* Save Edited PDF to Ach1ev/Documents + Cloud Drive */}
-        <button
-          type="button"
-          className="an-btn primary"
-          style={{ padding: '6px 12px', fontSize: 11.5 }}
-          onClick={() => setIsExportModalOpen(true)}
-          title="Export note as PDF or Word document (.doc) with A4 paper format"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span className="lbl">Export / Download</span>
-        </button>
 
-        <button
-          type="button"
-          className="an-btn"
-          style={{ padding: '6px 10px', fontSize: 11.5 }}
-          onClick={() => {
-            const { fileName, blob } = buildNoteHtmlExportBlob();
-            setCloudSaveTarget({
-              title: noteTitle || 'Study Note',
-              fileName,
-              mimeType: 'text/html',
-              blob,
-            });
-          }}
-          title="Upload edited note to Google Drive or Cloud Drive"
-        >
-          <UploadCloud className="w-3.5 h-3.5 text-[#A47C43]" />
-          <span className="lbl">Drive</span>
-        </button>
 
-        {/* Delete Note Option */}
-        <button
-          className="an-btn border-[#7f1d1d]/35 dark:border-[#962d32]/45 text-[#7f1d1d] dark:text-[#b0363b] hover:bg-[#7f1d1d]/10 dark:hover:bg-[#6e171b]/25"
-          onClick={() => setIsDeleteModalOpen(true)}
-          title="Delete current note (Move to Trash)"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-          <span className="lbl">Delete</span>
-        </button>
+
+
 
         <button
           type="button"
@@ -5289,7 +5131,42 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               </>
             )}
 
-            {/* Single Slideable Basic Ribbon + Add Tools + More Tools */}
+            {/* Single Theme Cycle Button (Day -> Sepia -> Night -> Day sequence) placed right above the note's top right corner */}
+            <div className="flex items-center justify-end px-3 py-1.5 bg-[var(--an-card)] border-b border-[var(--an-line)]">
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-lg bg-[var(--an-card)] hover:bg-[var(--an-paper)] border border-[var(--an-line)] text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer text-[var(--an-ink)]"
+                onClick={() => {
+                  const nextCycle = themeCycleState === 'day' ? 'sepia' : themeCycleState === 'sepia' ? 'night' : 'day';
+                  setThemeCycleState(nextCycle);
+                  if (nextCycle === 'day') {
+                    setNoteSurroundMode('light-ribbon');
+                    setPaperColor('white');
+                    showToast('Theme: Day');
+                  } else if (nextCycle === 'sepia') {
+                    setNoteSurroundMode('ribbon');
+                    setPaperColor('sepia');
+                    showToast('Theme: Sepia');
+                  } else {
+                    setNoteSurroundMode('ribbon');
+                    setPaperColor('dark');
+                    showToast('Theme: Night');
+                  }
+                }}
+                title={`Theme Cycle: ${themeCycleState.toUpperCase()} (Day -> Sepia -> Night -> Day)`}
+              >
+                {themeCycleState === 'day' ? (
+                  <Sun className="w-3.5 h-3.5 text-amber-500" />
+                ) : themeCycleState === 'sepia' ? (
+                  <Coffee className="w-3.5 h-3.5 text-[#A47C43]" />
+                ) : (
+                  <Moon className="w-3.5 h-3.5 text-indigo-400" />
+                )}
+                <span>Theme: {themeCycleState.charAt(0).toUpperCase() + themeCycleState.slice(1)}</span>
+              </button>
+            </div>
+
+            {/* Single Slideable Basic Ribbon + Add Tools + More */}
             <div
               className="an-note-ribbon"
               role="toolbar"
@@ -5895,7 +5772,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   onClick={() => setIsToolsOpen(true)}
                 >
                   <MoreHorizontal className="w-3.5 h-3.5" />
-                  <span>More tools</span>
+                  <span>More</span>
                 </button>
 
                 <div className="an-win-controls" role="toolbar" aria-label="Note window controls">
@@ -7815,7 +7692,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         </div>
       )}
 
-      {/* 6. "More tools" Slide-over Drawer & Scrim */}
+      {/* 6. "More" Slide-over Drawer & Scrim */}
       <div
         className={`an-scrim ${isToolsOpen ? 'on' : ''}`}
         onClick={() => setIsToolsOpen(false)}
@@ -7824,11 +7701,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         className={`an-drawer ${isToolsOpen ? 'on' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-label="More tools"
+        aria-label="More"
       >
         <div className="an-dr-h">
           <div style={{ flex: 1 }}>
-            <h3>More tools</h3>
+            <h3>More</h3>
           </div>
           <button
             className="an-icon-btn"
@@ -7849,7 +7726,81 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         </label>
 
         <div className="an-dr-b">
-          {/* Page-to-Page Chain Linker inside More tools */}
+          {/* Quick Actions & Features moved into More */}
+          <div className="an-grp">
+            <span className="eyebrow">Quick Actions &amp; Features</span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => { setIsTemplatePickerOpen(true); setIsToolsOpen(false); }}
+                className="an-ti justify-center"
+                title="Choose from study templates"
+              >
+                <LayoutTemplate className="w-4 h-4 text-[#A47C43]" />
+                <span>Choose Template</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next: NoteSurroundMode = noteSurroundMode === 'dashboard' ? 'ribbon' : noteSurroundMode === 'ribbon' ? 'light-ribbon' : 'dashboard';
+                  setNoteSurroundMode(next);
+                  showToast(next === 'dashboard' ? 'Dashboard view' : next === 'ribbon' ? 'Theme Ribbon' : 'Light Ribbon');
+                }}
+                className="an-ti justify-center"
+                title="Toggle Dashboard / Surround mode"
+              >
+                <Columns2 className="w-4 h-4 text-[#A47C43]" />
+                <span>Dashboard ({noteSurroundMode})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIsThumbnailPaneOpen((p) => !p); setIsToolsOpen(false); }}
+                className="an-ti justify-center"
+                title="Toggle page thumbnails pane"
+              >
+                <FileText className="w-4 h-4 text-[#A47C43]" />
+                <span>Thumbnails</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIsExportModalOpen(true); setIsToolsOpen(false); }}
+                className="an-ti justify-center"
+                title="Export or download as PDF / Word"
+              >
+                <Download className="w-4 h-4 text-[#A47C43]" />
+                <span>Export / Download</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const { fileName, blob } = buildNoteHtmlExportBlob();
+                  setCloudSaveTarget({
+                    title: noteTitle || 'Study Note',
+                    fileName,
+                    mimeType: 'text/html',
+                    blob,
+                  });
+                  setIsToolsOpen(false);
+                }}
+                className="an-ti justify-center"
+                title="Upload edited note to Google Drive or Cloud Drive"
+              >
+                <UploadCloud className="w-4 h-4 text-[#A47C43]" />
+                <span>Upload to Drive</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIsDeleteModalOpen(true); setIsToolsOpen(false); }}
+                className="an-ti justify-center text-red-600 dark:text-red-400 hover:bg-red-500/10"
+                title="Delete current note"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Delete Note</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Page-to-Page Chain Linker inside More */}
           <div className="an-grp">
             <span className="eyebrow flex items-center gap-1.5">
               <Link2 className="w-3.5 h-3.5 text-[#A47C43]" />
