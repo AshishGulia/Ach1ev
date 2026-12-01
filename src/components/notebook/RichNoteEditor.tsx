@@ -190,6 +190,7 @@ const STUDY_VIDEOS: YouTubeStudyVideo[] = [
 interface RichNoteEditorProps {
   notebook?: Notebook;
   onUpdateNotebook: (updated: Notebook) => void;
+  onDeleteNotebook?: (notebookId: string) => void;
   activePageIndex: number;
   onSelectPage: (index: number) => void;
   designEdition?: DashboardPreset;
@@ -4081,6 +4082,7 @@ export const RichNoteEditor: React.FC<RichNoteEditorProps> = (props) => {
     <AtelierCreateNote
       notebook={props.notebook}
       onUpdateNotebook={props.onUpdateNotebook}
+      onDeleteNotebook={props.onDeleteNotebook}
       activePageIndex={props.activePageIndex}
       books={props.books}
       onBack={props.onBack}

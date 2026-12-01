@@ -18,6 +18,10 @@ import {
   INITIAL_BOOKS,
   DEFAULT_ROSTER_EVENTS,
 } from '../../data/mockData';
+import {
+  createDefaultSampleNotebook,
+  DEFAULT_SAMPLE_NOTEBOOK_ID,
+} from '../../data/defaultSampleNote';
 import { Sidebar } from '../common/Sidebar';
 import { WindowsHeader } from '../common/WindowsHeader';
 import { AuthPortal } from '../auth/AuthPortal';
@@ -262,15 +266,54 @@ export const AuthenticatedWorkspace: React.FC = () => {
     return INITIAL_OPTION_SLABS;
   });
 
+  const PURGED_NOTEBOOKS_KEY = 'achiev_purged_notebook_ids_v1';
+  const getPurgedNotebookIds = (): Set<string> => {
+    try {
+      const raw = localStorage.getItem(PURGED_NOTEBOOKS_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return new Set(arr.filter((x) => typeof x === 'string'));
+      }
+    } catch {}
+    return new Set();
+  };
+  const savePurgedNotebookIds = (setIds: Set<string>) => {
+    try {
+      localStorage.setItem(PURGED_NOTEBOOKS_KEY, JSON.stringify(Array.from(setIds)));
+    } catch {}
+  };
+
+  const DEFAULT_SAMPLE_SEEDED_KEY = 'achiev_default_sample_seeded_v1';
+
   const [notebooks, setNotebooks] = useState<Notebook[]>(() => {
     try {
+      const purgedIds = getPurgedNotebookIds();
+      const trashRaw = localStorage.getItem('medden_recycle_bin');
+      const trashedOrigIds = new Set<string>();
+      if (trashRaw) {
+        const trashParsed = JSON.parse(trashRaw);
+        if (Array.isArray(trashParsed)) {
+          trashParsed.forEach((t: any) => {
+            if (t?.originalNotebookId) trashedOrigIds.add(t.originalNotebookId);
+          });
+        }
+      }
+
       const saved = localStorage.getItem('medden_notebooks');
+      let cleaned: Notebook[] = [];
+      let shouldWrite = false;
+
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
           const seedNotebookIds = new Set(['nb-pharma-1', 'nb-pharma-2', 'nb-pharma-3', 'nb-pharma-4']);
-          const cleaned = parsed
-            .filter((nb: any) => !seedNotebookIds.has(nb?.id))
+          cleaned = parsed
+            .filter(
+              (nb: any) =>
+                nb?.id &&
+                !seedNotebookIds.has(nb.id) &&
+                !purgedIds.has(nb.id)
+            )
             .map((nb: any, i: number) => ({
               ...nb,
               id: nb.id || `nb-${Date.now()}-${i}`,
@@ -291,15 +334,39 @@ export const AuthenticatedWorkspace: React.FC = () => {
               activePageIndex: typeof nb.activePageIndex === 'number' ? nb.activePageIndex : 0,
             }));
           if (cleaned.length !== parsed.length) {
-            localStorage.setItem('medden_notebooks', JSON.stringify(cleaned));
+            shouldWrite = true;
           }
-          return cleaned;
         }
       }
+
+      const alreadySeeded = localStorage.getItem(DEFAULT_SAMPLE_SEEDED_KEY) === '1';
+      const hasSampleAlready = cleaned.some(
+        (nb) =>
+          nb.id === DEFAULT_SAMPLE_NOTEBOOK_ID ||
+          nb.id.startsWith('sample-nb-') ||
+          nb.title?.includes('Antimicrobial Stewardship')
+      );
+      const isSampleDeleted =
+        purgedIds.has(DEFAULT_SAMPLE_NOTEBOOK_ID) || trashedOrigIds.has(DEFAULT_SAMPLE_NOTEBOOK_ID);
+
+      if (!alreadySeeded && !hasSampleAlready && !isSampleDeleted) {
+        cleaned = [createDefaultSampleNotebook(), ...cleaned];
+        shouldWrite = true;
+      }
+      if (!alreadySeeded) {
+        localStorage.setItem(DEFAULT_SAMPLE_SEEDED_KEY, '1');
+      }
+      if (shouldWrite) {
+        localStorage.setItem('medden_notebooks', JSON.stringify(cleaned));
+      }
+      return cleaned;
     } catch {}
-    return [];
+    return [createDefaultSampleNotebook()];
   });
   const [activeNotebookId, setActiveNotebookId] = useState<string>(notebooks[0]?.id || '');
+  const notebooksRef = useRef<Notebook[]>(notebooks);
+  notebooksRef.current = notebooks;
+  const recentlyTrashedIdsRef = useRef<Set<string>>(new Set());
 
   const [books, setBooks] = useState<MedicalBook[]>(() => {
     try {
@@ -383,7 +450,13 @@ export const AuthenticatedWorkspace: React.FC = () => {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
           const seedDelIds = new Set(['del-1', 'del-2', 'del-3']);
-          const cleaned = parsed.filter((d: any) => !seedDelIds.has(d?.id));
+          const purgedIds = getPurgedNotebookIds();
+          const cleaned = parsed.filter(
+            (d: any) =>
+              !seedDelIds.has(d?.id) &&
+              !purgedIds.has(d?.id) &&
+              !(d?.originalNotebookId && purgedIds.has(d.originalNotebookId))
+          );
           if (cleaned.length !== parsed.length) {
             localStorage.setItem('medden_recycle_bin', JSON.stringify(cleaned));
           }
@@ -393,6 +466,8 @@ export const AuthenticatedWorkspace: React.FC = () => {
     } catch {}
     return [];
   });
+  const recycleBinItemsRef = useRef<DeletedItem[]>(recycleBinItems);
+  recycleBinItemsRef.current = recycleBinItems;
 
   const [isRosterModalOpen, setIsRosterModalOpen] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
@@ -648,26 +723,87 @@ export const AuthenticatedWorkspace: React.FC = () => {
           );
         }
 
-        if (snap.notebooks.length > 0) {
-          setNotebooks(snap.notebooks);
-          setActiveNotebookId((prevId) =>
-            snap.notebooks.some((n) => n.id === prevId) ? prevId : snap.notebooks[0].id
-          );
-        } else if (seedIfEmpty && notebooks.length > 0) {
-          await pushNotebooksToCloud(userId, notebooks);
+        const purgedIds = getPurgedNotebookIds();
+        const seedNotebookIds = new Set(['nb-pharma-1', 'nb-pharma-2', 'nb-pharma-3', 'nb-pharma-4']);
+        let filteredCloudNotebooks = snap.notebooks.filter(
+          (n) =>
+            !seedNotebookIds.has(n.id) &&
+            !purgedIds.has(n.id) &&
+            !recentlyTrashedIdsRef.current.has(n.id)
+        );
+
+        const cloudTrashIds = new Set(snap.trashedNotebooks.map((tr) => tr.id));
+        const hasCloudSample = filteredCloudNotebooks.some(
+          (n) =>
+            n.id === DEFAULT_SAMPLE_NOTEBOOK_ID ||
+            n.id.startsWith('sample-nb-') ||
+            n.title?.includes('Antimicrobial Stewardship')
+        );
+        const isSampleBlocked =
+          purgedIds.has(DEFAULT_SAMPLE_NOTEBOOK_ID) ||
+          cloudTrashIds.has(DEFAULT_SAMPLE_NOTEBOOK_ID) ||
+          recentlyTrashedIdsRef.current.has(DEFAULT_SAMPLE_NOTEBOOK_ID);
+
+        if (
+          seedIfEmpty &&
+          !hasCloudSample &&
+          !isSampleBlocked &&
+          localStorage.getItem(DEFAULT_SAMPLE_SEEDED_KEY) !== '1'
+        ) {
+          filteredCloudNotebooks = [createDefaultSampleNotebook(), ...filteredCloudNotebooks];
+          localStorage.setItem(DEFAULT_SAMPLE_SEEDED_KEY, '1');
         }
 
-        if (snap.trashedNotebooks.length > 0) {
-          setRecycleBinItems(
-            snap.trashedNotebooks.map((tr) => ({
-              id: `del-${tr.id}`,
-              originalNotebookId: tr.id,
-              title: tr.title,
-              type: 'notebook',
-              subject: tr.subject,
-              deletedAt: tr.deletedAt,
-            }))
+        if (filteredCloudNotebooks.length > 0) {
+          notebooksRef.current = filteredCloudNotebooks;
+          setNotebooks(filteredCloudNotebooks);
+          localStorage.setItem('medden_notebooks', JSON.stringify(filteredCloudNotebooks));
+          setActiveNotebookId((prevId) =>
+            filteredCloudNotebooks.some((n) => n.id === prevId) ? prevId : filteredCloudNotebooks[0].id
           );
+          if (seedIfEmpty && snap.notebooks.length === 0) {
+            await pushNotebooksToCloud(userId, filteredCloudNotebooks);
+          }
+        } else if (!seedIfEmpty) {
+          notebooksRef.current = [];
+          setNotebooks([]);
+          localStorage.setItem('medden_notebooks', JSON.stringify([]));
+          setActiveNotebookId('');
+        } else if (seedIfEmpty && notebooksRef.current.length > 0) {
+          await pushNotebooksToCloud(userId, notebooksRef.current);
+        }
+
+        const filteredCloudTrashed = snap.trashedNotebooks.filter(
+          (tr) => !purgedIds.has(tr.id) && !purgedIds.has(`del-${tr.id}`)
+        );
+        if (filteredCloudTrashed.length > 0) {
+          const mappedTrash: DeletedItem[] = filteredCloudTrashed.map((tr) => ({
+            id: `del-${tr.id}`,
+            originalNotebookId: tr.id,
+            title: tr.title,
+            type: 'notebook',
+            subject: tr.subject,
+            deletedAt: tr.deletedAt,
+          }));
+          recycleBinItemsRef.current = mappedTrash;
+          setRecycleBinItems(mappedTrash);
+          localStorage.setItem('medden_recycle_bin', JSON.stringify(mappedTrash));
+        } else if (!seedIfEmpty) {
+          recycleBinItemsRef.current = [];
+          setRecycleBinItems([]);
+          localStorage.removeItem('medden_recycle_bin');
+        }
+
+        // Ensure any locally purged notebooks that still linger in cloud get cleaned up
+        for (const tr of snap.trashedNotebooks) {
+          if (purgedIds.has(tr.id)) {
+            deleteNotebookPermanentlyInCloud(userId, tr.id).catch(() => {});
+          }
+        }
+        for (const nb of snap.notebooks) {
+          if (purgedIds.has(nb.id)) {
+            deleteNotebookPermanentlyInCloud(userId, nb.id).catch(() => {});
+          }
         }
 
         if (snap.books.length > 0) {
@@ -738,7 +874,11 @@ export const AuthenticatedWorkspace: React.FC = () => {
     const t = window.setTimeout(async () => {
       try {
         setSyncStatus('syncing');
-        await pushNotebooksToCloud(uid, notebooks);
+        const purgedIds = getPurgedNotebookIds();
+        const safeToPush = notebooks.filter(
+          (nb) => !purgedIds.has(nb.id) && !recentlyTrashedIdsRef.current.has(nb.id)
+        );
+        await pushNotebooksToCloud(uid, safeToPush);
         setSyncStatus('synced');
         setLastSyncedAt(new Date().toISOString());
       } catch {
@@ -933,38 +1073,75 @@ export const AuthenticatedWorkspace: React.FC = () => {
     setIsEditingNote(true);
   };
 
-  const handleDeleteNotebook = (id: string) => {
-    const nbToDelete = notebooks.find((nb) => nb.id === id);
-    if (nbToDelete) {
-      const delItem: DeletedItem = {
-        id: `del-${Date.now()}`,
-        originalNotebookId: id,
-        title: nbToDelete.title,
-        type: 'notebook',
-        subject: nbToDelete.subject,
-        deletedAt: new Date().toISOString().split('T')[0],
-      };
+  const handleDeleteNotebooks = (ids: string[]) => {
+    if (!ids || ids.length === 0) return;
+    const idSet = new Set(ids);
+    const current = notebooksRef.current;
+    const toDelete = current.filter((nb) => idSet.has(nb.id));
+    const filtered = current.filter((nb) => !idSet.has(nb.id));
+
+    ids.forEach((id) => recentlyTrashedIdsRef.current.add(id));
+
+    notebooksRef.current = filtered;
+    setNotebooks(filtered);
+    try {
+      localStorage.setItem('medden_notebooks', JSON.stringify(filtered));
+      const folderMapRaw = localStorage.getItem('achiev_notebook_folder_map_v1');
+      if (folderMapRaw) {
+        const folderMap = JSON.parse(folderMapRaw);
+        ids.forEach((id) => delete folderMap[id]);
+        localStorage.setItem('achiev_notebook_folder_map_v1', JSON.stringify(folderMap));
+      }
+    } catch {}
+
+    if (idSet.has(activeNotebookId)) {
+      setActiveNotebookId(filtered[0]?.id || '');
+    }
+
+    if (toDelete.length > 0) {
+      const nowDate = new Date().toISOString().split('T')[0];
+      const nowMs = Date.now();
       setRecycleBinItems((prev) => {
-        const updated = [delItem, ...prev];
+        const existingOrigIds = new Set(prev.map((i) => i.originalNotebookId).filter(Boolean));
+        const newEntries: DeletedItem[] = toDelete
+          .filter((nb) => !existingOrigIds.has(nb.id))
+          .map((nb, idx) => ({
+            id: `del-${nb.id}-${nowMs}-${idx}`,
+            originalNotebookId: nb.id,
+            title: nb.title,
+            type: 'notebook' as const,
+            subject: nb.subject,
+            deletedAt: nowDate,
+          }));
+        const updated = [...newEntries, ...prev];
+        recycleBinItemsRef.current = updated;
         localStorage.setItem('medden_recycle_bin', JSON.stringify(updated));
         return updated;
       });
     }
 
     if (user?.id) {
-      markNotebookTrashedInCloud(user.id, id, true).catch(() => {});
-    }
-
-    const filtered = notebooks.filter((nb) => nb.id !== id);
-    setNotebooks(filtered);
-    if (activeNotebookId === id) {
-      setActiveNotebookId(filtered[0]?.id || '');
+      ids.forEach((id) => {
+        markNotebookTrashedInCloud(user.id, id, true).catch(() => {});
+      });
     }
   };
 
+  const handleDeleteNotebook = (id: string) => {
+    handleDeleteNotebooks([id]);
+  };
+
   const handleRestoreRecycleItem = (item: DeletedItem) => {
+    if (item.originalNotebookId) {
+      recentlyTrashedIdsRef.current.delete(item.originalNotebookId);
+      const purgedIds = getPurgedNotebookIds();
+      if (purgedIds.delete(item.originalNotebookId)) {
+        savePurgedNotebookIds(purgedIds);
+      }
+    }
     setRecycleBinItems((prev) => {
       const updated = prev.filter((i) => i.id !== item.id);
+      recycleBinItemsRef.current = updated;
       localStorage.setItem('medden_recycle_bin', JSON.stringify(updated));
       return updated;
     });
@@ -996,7 +1173,10 @@ export const AuthenticatedWorkspace: React.FC = () => {
           },
         ],
       };
-      setNotebooks((prev) => [restoredNb, ...prev]);
+      const updatedNbs = [restoredNb, ...notebooksRef.current.filter((n) => n.id !== restoredId)];
+      notebooksRef.current = updatedNbs;
+      setNotebooks(updatedNbs);
+      localStorage.setItem('medden_notebooks', JSON.stringify(updatedNbs));
       if (user?.id && item.originalNotebookId) {
         markNotebookTrashedInCloud(user.id, item.originalNotebookId, false).catch(() => {});
       }
@@ -1004,21 +1184,63 @@ export const AuthenticatedWorkspace: React.FC = () => {
   };
 
   const handlePermanentDeleteRecycleItem = (id: string) => {
-    const target = recycleBinItems.find((i) => i.id === id);
+    const target = recycleBinItemsRef.current.find((i) => i.id === id);
+    const purgedIds = getPurgedNotebookIds();
+    purgedIds.add(id);
+    if (target?.originalNotebookId) {
+      purgedIds.add(target.originalNotebookId);
+      recentlyTrashedIdsRef.current.add(target.originalNotebookId);
+      const remainingNbs = notebooksRef.current.filter((n) => n.id !== target.originalNotebookId);
+      if (remainingNbs.length !== notebooksRef.current.length) {
+        notebooksRef.current = remainingNbs;
+        setNotebooks(remainingNbs);
+        localStorage.setItem('medden_notebooks', JSON.stringify(remainingNbs));
+      }
+    }
+    savePurgedNotebookIds(purgedIds);
+
     if (user?.id && target?.originalNotebookId) {
       deleteNotebookPermanentlyInCloud(user.id, target.originalNotebookId).catch(() => {});
     }
     setRecycleBinItems((prev) => {
       const updated = prev.filter((i) => i.id !== id);
+      recycleBinItemsRef.current = updated;
       localStorage.setItem('medden_recycle_bin', JSON.stringify(updated));
       return updated;
     });
   };
 
   const handleEmptyRecycleBin = () => {
+    const currentTrash = recycleBinItemsRef.current;
+    const purgedIds = getPurgedNotebookIds();
+    const origIds: string[] = [];
+    for (const item of currentTrash) {
+      purgedIds.add(item.id);
+      if (item.originalNotebookId) {
+        purgedIds.add(item.originalNotebookId);
+        recentlyTrashedIdsRef.current.add(item.originalNotebookId);
+        origIds.push(item.originalNotebookId);
+      }
+    }
+    savePurgedNotebookIds(purgedIds);
+
+    if (origIds.length > 0) {
+      const origSet = new Set(origIds);
+      const remainingNbs = notebooksRef.current.filter((n) => !origSet.has(n.id));
+      if (remainingNbs.length !== notebooksRef.current.length) {
+        notebooksRef.current = remainingNbs;
+        setNotebooks(remainingNbs);
+        localStorage.setItem('medden_notebooks', JSON.stringify(remainingNbs));
+      }
+    }
+
     if (user?.id) {
       emptyTrashedNotebooksInCloud(user.id).catch(() => {});
+      origIds.forEach((origId) => {
+        deleteNotebookPermanentlyInCloud(user.id, origId).catch(() => {});
+      });
     }
+    recycleBinItemsRef.current = [];
     setRecycleBinItems([]);
     localStorage.removeItem('medden_recycle_bin');
   };
@@ -1484,6 +1706,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
                           <RichNoteEditor
                             notebook={activeNotebook}
                             onUpdateNotebook={handleUpdateNotebook}
+                            onDeleteNotebook={handleDeleteNotebook}
                             activePageIndex={activeNotebook?.activePageIndex || 0}
                             onSelectPage={(idx) => activeNotebook && handleUpdateNotebook({ ...activeNotebook, activePageIndex: idx })}
                             books={books}
@@ -1553,6 +1776,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
                           localStorage.setItem('medden_notebooks', JSON.stringify(updated));
                         }}
                         onDeleteNotebook={handleDeleteNotebook}
+                        onDeleteNotebooks={handleDeleteNotebooks}
                         onAddBook={handleAddBook}
                         onOpenInRead={(doc) => {
                           try {

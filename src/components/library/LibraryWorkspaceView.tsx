@@ -67,6 +67,7 @@ interface LibraryWorkspaceViewProps {
   onCreateBlankNote: () => void;
   onAddNotebook?: (nb: Notebook) => void;
   onDeleteNotebook?: (notebookId: string) => void;
+  onDeleteNotebooks?: (notebookIds: string[]) => void;
   onAddBook?: (book: MedicalBook) => void;
   onOpenInRead?: (doc: UploadedDocumentRecord) => void;
 }
@@ -102,6 +103,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   onCreateBlankNote,
   onAddNotebook,
   onDeleteNotebook,
+  onDeleteNotebooks,
   onAddBook,
   onOpenInRead,
 }) => {
@@ -129,6 +131,14 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   // Windows File Explorer Multi-Select State
   const [selectedNoteIds, setSelectedNoteIds] = useState<string[]>([]);
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    const validIds = new Set(notebooks.map((n) => n.id));
+    setSelectedNoteIds((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [notebooks]);
 
   // Create folder dialog state
   const [isNewFolderOpen, setIsNewFolderOpen] = useState(false);
@@ -740,12 +750,25 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   };
 
   const handleBulkDeleteNotes = () => {
-    if (!onDeleteNotebook) {
+    if (!onDeleteNotebooks && !onDeleteNotebook) {
       flashBanner('Delete notes from Note Shelf when bulk removal is unavailable.');
       return;
     }
     const items = [...selectedNoteIds];
-    items.forEach((id) => onDeleteNotebook(id));
+    if (items.length === 0) return;
+    if (onDeleteNotebooks) {
+      onDeleteNotebooks(items);
+    } else if (onDeleteNotebook) {
+      items.forEach((id) => onDeleteNotebook(id));
+    }
+    const folderMap = getNotebookFolderMap();
+    items.forEach((id) => {
+      delete folderMap[id];
+    });
+    try {
+      localStorage.setItem('achiev_notebook_folder_map_v1', JSON.stringify(folderMap));
+    } catch {}
+    setNotebookFolderMapState(folderMap);
     setSelectedNoteIds([]);
     flashBanner(`Moved ${items.length} note(s) to Recycle Bin.`);
   };
@@ -867,30 +890,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
             <span>New Folder</span>
           </button>
 
-          {activeTab === 'notes' ? (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddNoteTab('shelf');
-                  setIsAddNoteModalOpen(true);
-                }}
-                className="themed-soft-pill px-3 py-1.5 rounded-xl border border-[#A47C43]/35 bg-[#A47C43]/12 hover:bg-[#A47C43]/22 text-[#735222] dark:text-[#e6c38d] text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
-                title="Add note from 3D Shelf or Recent Files into this folder"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Note</span>
-              </button>
-              <button
-                type="button"
-                onClick={onCreateBlankNote}
-                className="themed-accent-btn px-3 py-1.5 rounded-xl bg-[#8f5f2c] hover:bg-[#734a1f] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Note</span>
-              </button>
-            </div>
-          ) : (
+          {activeTab === 'files' && (
             <>
               <input
                 ref={fileInputRef}
@@ -937,6 +937,15 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
             {activeSelectionCount} {activeTab === 'notes' ? 'note(s)' : 'file(s)'} selected
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
+            {activeTab === 'notes' && (
+              <button
+                type="button"
+                onClick={toggleSelectAllNotes}
+                className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-[#1a110b] border border-stone-300 dark:border-[#3d281b] font-semibold text-stone-800 dark:text-stone-100 cursor-pointer flex items-center gap-1.5"
+              >
+                {allNotesSelected ? 'Deselect All' : 'Select All'}
+              </button>
+            )}
             <button
               type="button"
               onClick={activeTab === 'notes' ? handleBulkShareNotes : handleBulkShareFiles}
@@ -1232,6 +1241,12 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                             onClick={() => {
                               if (onDeleteNotebook) {
                                 onDeleteNotebook(nb.id);
+                                const folderMap = getNotebookFolderMap();
+                                delete folderMap[nb.id];
+                                try {
+                                  localStorage.setItem('achiev_notebook_folder_map_v1', JSON.stringify(folderMap));
+                                } catch {}
+                                setNotebookFolderMapState(folderMap);
                                 setSelectedNoteIds((prev) => prev.filter((x) => x !== nb.id));
                                 flashBanner(`Moved "${nb.title}" to Recycle Bin.`);
                               } else {

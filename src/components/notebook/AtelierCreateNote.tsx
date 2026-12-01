@@ -99,6 +99,7 @@ import {
 } from 'lucide-react';
 import { Notebook, DesignId, MedicalBook } from '../../types';
 import { AUTO_NOTE_TEMPLATES, AutoNoteTemplate } from '../../data/noteTemplates';
+import { createDefaultSampleNotebook } from '../../data/defaultSampleNote';
 import { getPlanLimits, openSubscriptionUpgradeModal } from '../../utils/subscriptionLimits';
 import { getDrivePreviewUrl } from '../../services/googleDriveService';
 import { SmartDocumentFrame } from '../common/SmartDocumentFrame';
@@ -127,6 +128,7 @@ import {
 export interface AtelierCreateNoteProps {
   notebook?: Notebook;
   onUpdateNotebook?: (updated: Notebook) => void;
+  onDeleteNotebook?: (notebookId: string) => void;
   activePageIndex?: number;
   books?: MedicalBook[];
   onBack?: () => void;
@@ -549,8 +551,10 @@ type NoteSurroundMode = 'dashboard' | 'ribbon' | 'light-ribbon';
 export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   notebook,
   onUpdateNotebook,
+  onDeleteNotebook,
   activePageIndex = 0,
   books = [],
+  onBack,
   activeDesign = '1',
 }) => {
   const { user, googleUser, phoneUser, exitGuestToLogin } = useAuth();
@@ -1103,6 +1107,40 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     showToast(`Applied template: ${tpl.title} (${tpl.fontLabel})`);
   };
 
+  const handleLoadSampleNote = () => {
+    const sampleNotebook = createDefaultSampleNotebook(`sample-nb-${Date.now()}`);
+
+    // Save to library / notebooks list in localStorage
+    try {
+      const stored = localStorage.getItem('medden_notebooks');
+      const list = stored ? JSON.parse(stored) : [];
+      const updatedList = [sampleNotebook, ...list.filter((n: any) => n.id !== sampleNotebook.id)];
+      localStorage.setItem('medden_notebooks', JSON.stringify(updatedList));
+    } catch {}
+
+    // Populate sample resources in Attachments drawer
+    setResources([
+      { id: 'res-yt-1', type: 'youtube', title: 'Aminoglycoside Peak Trough Kinetics & Dosing', meta: 'YouTube · 12:45', vid: 'dQw4w9WgXcQ', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+      { id: 'res-web-1', type: 'web', title: 'CDC Antimicrobial Stewardship Guidelines', meta: 'Web · cdc.gov', url: 'https://www.cdc.gov/antibiotic-use/' },
+      { id: 'res-doc-1', type: 'doc', title: 'Infectious Disease Ward Protocol v4.pdf', meta: 'PDF · 2.4 MB' },
+      { id: 'res-img-1', type: 'image', title: 'Antibiotic Mechanism & PBP Binding.png', meta: 'Image · 1920x1080' },
+    ]);
+
+    if (onUpdateNotebook) {
+      onUpdateNotebook(sampleNotebook);
+    }
+    setNoteTitle(sampleNotebook.title);
+    if (sheetTitleRef.current) sheetTitleRef.current.textContent = sampleNotebook.title;
+    setCurrentActivePageIndex(0);
+    if (editorRef.current) {
+      editorRef.current.innerHTML = sampleNotebook.pages[0].contentHtml;
+      ensureTableDragHandles();
+    }
+    setIsTemplatePickerOpen(false);
+    setIsToolsOpen(false);
+    showToast('Loaded Sample Note in Library, added pictures & attachments!');
+  };
+
   // Selected Attached/Inline Image toolbar state (Lock Position + Move + Width + Delete)
   const [selectedImgEl, setSelectedImgEl] = useState<HTMLImageElement | null>(null);
   const [selectedImgRect, setSelectedImgRect] = useState<{ left: number; top: number } | null>(null);
@@ -1295,6 +1333,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
   // Attached Resources
   const [resources, setResources] = useState<AttachedResource[]>(INITIAL_RESOURCES);
+
+  useEffect(() => {
+    if (notebook?.id?.startsWith('sample-nb-')) {
+      setResources((prev) =>
+        prev.length > 0
+          ? prev
+          : [
+              { id: 'res-yt-1', type: 'youtube', title: 'Aminoglycoside Peak Trough Kinetics & Dosing', meta: 'YouTube · 12:45', vid: 'dQw4w9WgXcQ', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+              { id: 'res-web-1', type: 'web', title: 'CDC Antimicrobial Stewardship Guidelines', meta: 'Web · cdc.gov', url: 'https://www.cdc.gov/antibiotic-use/' },
+              { id: 'res-doc-1', type: 'doc', title: 'Infectious Disease Ward Protocol v4.pdf', meta: 'PDF · 2.4 MB' },
+              { id: 'res-img-1', type: 'image', title: 'Antibiotic Mechanism & PBP Binding.png', meta: 'Image · 1920x1080' },
+            ]
+      );
+    }
+  }, [notebook?.id]);
 
   // Floating Videos & Responsive Non-Overlap Bounds
   const [videoWindows, setVideoWindows] = useState<VideoWindowState[]>([]);
@@ -1499,11 +1552,22 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   // Delete Note State & Handler
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const handleDeleteCurrentNote = () => {
-    if (editorRef.current) {
-      editorRef.current.innerHTML = '<p>Note moved to trash. Click here to begin writing new clinical notes...</p>';
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
     }
-    setNoteTitle('Untitled Medical Note');
+    const targetId = notebook?.id;
     setIsDeleteModalOpen(false);
+    if (targetId && onDeleteNotebook) {
+      onDeleteNotebook(targetId);
+      showToast('Note deleted and moved to Trash');
+      if (onBack) onBack();
+      return;
+    }
+    if (editorRef.current) {
+      editorRef.current.innerHTML = '<p><br></p>';
+    }
+    setNoteTitle('Untitled Clinical Note');
     showToast('Note deleted successfully and moved to trash');
   };
 
@@ -1949,6 +2013,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
   // Debounced auto-save
   const saveTimeoutRef = useRef<any>(null);
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
+  }, []);
   const triggerSave = useCallback(() => {
     setSaveStatus('saving');
     updateCounts();
@@ -4730,8 +4799,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             );
           })}
 
-          {/* Minimized or Closed Note */}
-          {(isNoteMinimized || isNoteClosed) && (
+          {/* Minimized Note */}
+          {isNoteMinimized && (
             <button
               className="an-dock-pill note"
               onClick={() => {
@@ -7750,6 +7819,15 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                onClick={handleLoadSampleNote}
+                className="an-ti justify-center bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold col-span-2"
+                title="Load interactive sample pharmacology note"
+              >
+                <Sparkles className="w-4 h-4 text-amber-400" />
+                <span>Load Interactive Sample Note</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => { setIsTemplatePickerOpen(true); setIsToolsOpen(false); }}
                 className="an-ti justify-center"
                 title="Choose from study templates"
@@ -8561,14 +8639,24 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   Handwriting, Sans-Serif &amp; Serif notes preloaded with Ach1ev benefits, embedded diagrams, timestamped YouTube links &amp; stacked text boxes.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsTemplatePickerOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
-                aria-label="Close templates"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleLoadSampleNote}
+                  className="px-3 py-1.5 rounded-lg bg-[#A47C43] text-white font-bold text-xs shadow hover:bg-[#8e6834] flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>✨ Load Sample Note</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsTemplatePickerOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                  aria-label="Close templates"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 custom-scrollbar">
