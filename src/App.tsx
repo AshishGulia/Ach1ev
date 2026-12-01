@@ -13,11 +13,34 @@ const AuthenticatedWorkspace = lazy(() =>
     default: m.AuthenticatedWorkspace,
   }))
 );
+const PenStudio = lazy(() =>
+  import('./components/PenStudio').then((m) => ({
+    default: m.PenStudio,
+  }))
+);
+const PdfWorkspace = lazy(() =>
+  import('./components/PdfWorkspace').then((m) => ({
+    default: m.PdfWorkspace,
+  }))
+);
 const PrivacyPolicyModal = lazy(() =>
   import('./components/common/PrivacyPolicyModal').then((m) => ({
     default: m.PrivacyPolicyModal,
   }))
 );
+
+type StandaloneToolView = 'pen-studio' | 'pdf-workspace' | null;
+
+const detectStandaloneToolView = (): StandaloneToolView => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get('view') || window.location.hash.replace(/^#\/?/, '');
+    if (v === 'pen-studio') return 'pen-studio';
+    if (v === 'pdf-workspace') return 'pdf-workspace';
+  } catch {}
+  return null;
+};
 
 export default function App() {
   const {
@@ -30,6 +53,7 @@ export default function App() {
   } = useAuth();
 
   const [isPrivacyPolicyOpen, setIsPrivacyPolicyOpen] = useState<boolean>(false);
+  const [standaloneView, setStandaloneView] = useState<StandaloneToolView>(detectStandaloneToolView);
   const isInsideDashboard = Boolean(user || googleUser || phoneUser || isGuestMode) && !authLoading;
 
   useEffect(() => {
@@ -51,14 +75,38 @@ export default function App() {
       } catch {}
       enterGuestMode();
     };
+    const handleOpenPenStudio = () => {
+      if (!isInsideDashboard) setStandaloneView('pen-studio');
+    };
+    const handleOpenPdfWorkspace = () => {
+      if (!isInsideDashboard) setStandaloneView('pdf-workspace');
+    };
 
     window.addEventListener('achiev_open_privacy_policy', handleOpenPrivacy);
     window.addEventListener('achiev_skip_create_note', handleSkipOnLogin);
+    window.addEventListener('achiev_open_pen_studio', handleOpenPenStudio);
+    window.addEventListener('achiev_open_pdf_workspace', handleOpenPdfWorkspace);
     return () => {
       window.removeEventListener('achiev_open_privacy_policy', handleOpenPrivacy);
       window.removeEventListener('achiev_skip_create_note', handleSkipOnLogin);
+      window.removeEventListener('achiev_open_pen_studio', handleOpenPenStudio);
+      window.removeEventListener('achiev_open_pdf_workspace', handleOpenPdfWorkspace);
     };
   }, [enterGuestMode, isInsideDashboard]);
+
+  const clearStandaloneView = () => {
+    setStandaloneView(null);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('view')) {
+        url.searchParams.delete('view');
+        window.history.replaceState({}, '', url.toString());
+      }
+      if (window.location.hash === '#pen-studio' || window.location.hash === '#pdf-workspace') {
+        window.history.replaceState({}, '', url.pathname + url.search);
+      }
+    } catch {}
+  };
 
   if (authLoading) {
     return (
@@ -85,7 +133,31 @@ export default function App() {
 
   return (
     <>
-      {!isInsideDashboard ? (
+      {standaloneView === 'pen-studio' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-screen w-screen flex items-center justify-center text-xs font-mono opacity-70">
+              Loading Pen Studio...
+            </div>
+          }
+        >
+          <div className="h-[100dvh] w-screen overflow-hidden flex flex-col">
+            <PenStudio onBack={clearStandaloneView} />
+          </div>
+        </Suspense>
+      ) : standaloneView === 'pdf-workspace' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-screen w-screen flex items-center justify-center text-xs font-mono opacity-70">
+              Loading PDF Workspace...
+            </div>
+          }
+        >
+          <div className="h-[100dvh] w-screen overflow-hidden flex flex-col">
+            <PdfWorkspace onBack={clearStandaloneView} className="w-full h-full" />
+          </div>
+        </Suspense>
+      ) : !isInsideDashboard ? (
         <AuthPortal isDarkMode={true} />
       ) : (
         <Suspense

@@ -110,6 +110,19 @@ import {
 } from '../common/RoundColorColumnsPicker';
 import { saveFileToAch1evDeviceFolder } from '../../utils/deviceStorage';
 import { CloudDriveSaveModal, CloudDriveTargetFile } from '../common/CloudDriveSaveModal';
+import {
+  PenStudioToolbar,
+  PenStrokeSvgDefs,
+  PenStrokeSvgRenderer,
+  PenModeId,
+  PenStudioStroke,
+  PEN_MODES,
+} from '../PenStudio';
+import {
+  PdfWorkspace,
+  PdfWorkspaceClipPayload,
+  PdfWorkspaceTextPayload,
+} from '../PdfWorkspace';
 
 export interface AtelierCreateNoteProps {
   notebook?: Notebook;
@@ -1313,13 +1326,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   const [isDictating, setIsDictating] = useState<boolean>(false);
   const recognitionRef = useRef<any>(null);
 
-  // Pencil / Tablet Stylus auto-detect + Turn Off Pencil (Typing Only) + Ink Strokes
-  interface InkStrokeItem {
-    id: string;
-    points: Array<[number, number]>;
-    color: string;
-    width: number;
-  }
+  // Pencil / Tablet Stylus auto-detect + Turn Off Pencil (Typing Only) + PenStudio Ink Strokes
+  type InkStrokeItem = PenStudioStroke;
   interface VectorScreenshotCard {
     id: string;
     title: string;
@@ -1345,6 +1353,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     } catch {}
     return true; // Default Draw button ON
   });
+  const [penMode, setPenMode] = useState<PenModeId>('pen');
+  const [penWidth, setPenWidth] = useState<number>(2.6);
   const [isEraserActive, setIsEraserActive] = useState<boolean>(false);
   const [eraserMode, setEraserMode] = useState<'object' | 'part'>('part');
   const [isEraserMenuOpen, setIsEraserMenuOpen] = useState<boolean>(false);
@@ -1376,6 +1386,12 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       return [];
     }
   });
+  const [inkUndoStack, setInkUndoStack] = useState<InkStrokeItem[][]>([]);
+  const [inkRedoStack, setInkRedoStack] = useState<InkStrokeItem[][]>([]);
+  const sheetInkStrokesRef = useRef<InkStrokeItem[]>(sheetInkStrokes);
+  useEffect(() => {
+    sheetInkStrokesRef.current = sheetInkStrokes;
+  }, [sheetInkStrokes]);
   const [liveSheetStroke, setLiveSheetStroke] = useState<InkStrokeItem | null>(null);
   const sheetRef = useRef<HTMLElement | null>(null);
 
@@ -1425,12 +1441,16 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     try {
       const rawInk = localStorage.getItem(inkStorageKey);
       setSheetInkStrokes(rawInk ? JSON.parse(rawInk) : []);
+      setInkUndoStack([]);
+      setInkRedoStack([]);
       const rawSnaps = localStorage.getItem(snapsStorageKey);
       setPaperVectorSnaps(rawSnaps ? JSON.parse(rawSnaps) : []);
       const rawVoice = localStorage.getItem(voiceStorageKey);
       setVoiceNotes(rawVoice ? JSON.parse(rawVoice) : []);
     } catch {
       setSheetInkStrokes([]);
+      setInkUndoStack([]);
+      setInkRedoStack([]);
       setPaperVectorSnaps([]);
       setVoiceNotes([]);
     }
@@ -3836,6 +3856,34 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     return changed ? next : strokes;
   };
 
+  const handleInkUndo = useCallback(() => {
+    setInkUndoStack((prevStack) => {
+      if (prevStack.length === 0) return prevStack;
+      const previous = prevStack[prevStack.length - 1];
+      setInkRedoStack((r) => [...r, sheetInkStrokesRef.current]);
+      setSheetInkStrokes(previous);
+      return prevStack.slice(0, -1);
+    });
+  }, []);
+
+  const handleInkRedo = useCallback(() => {
+    setInkRedoStack((prevRedo) => {
+      if (prevRedo.length === 0) return prevRedo;
+      const next = prevRedo[prevRedo.length - 1];
+      setInkUndoStack((u) => [...u, sheetInkStrokesRef.current]);
+      setSheetInkStrokes(next);
+      return prevRedo.slice(0, -1);
+    });
+  }, []);
+
+  const handleClearSheetInk = useCallback(() => {
+    if (sheetInkStrokesRef.current.length === 0) return;
+    setInkUndoStack((prev) => [...prev.slice(-49), sheetInkStrokesRef.current]);
+    setInkRedoStack([]);
+    setSheetInkStrokes([]);
+    showToast('Ink cleared from page');
+  }, [showToast]);
+
   // Sheet & Screenshot SVG Stylus / Pencil Stroke Capture & Eraser
   const startSheetInkDraw = (e: React.PointerEvent<Element>) => {
     const sheetEl = sheetRef.current;
@@ -3844,6 +3892,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     if (isEraserActive) {
       e.preventDefault();
       e.stopPropagation();
+      const beforeErase = sheetInkStrokesRef.current;
+      setInkUndoStack((prev) => [...prev.slice(-49), beforeErase]);
+      setInkRedoStack([]);
       const rect = sheetEl.getBoundingClientRect();
       const radius = eraserModeRef.current === 'object' ? 24 : 16;
       const eraseAt = (ev: PointerEvent) => {
@@ -3874,11 +3925,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       Math.max(0, Math.round((ev.clientX - rect.left) * 10) / 10),
       Math.max(0, Math.round((ev.clientY - rect.top) * 10) / 10),
     ];
+    const modeDef = PEN_MODES.find((m) => m.id === penMode);
     let currentStroke: InkStrokeItem = {
       id: `ink-${Date.now()}`,
       points: [toPoint(e.nativeEvent)],
       color: activeInkColor,
-      width: isStylus ? 2.4 : 2.8,
+      width: penWidth,
+      mode: penMode,
+      opacity: modeDef?.defaultOpacity ?? 1,
     };
     setLiveSheetStroke(currentStroke);
 
@@ -3891,6 +3945,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       if (currentStroke.points.length >= 2) {
+        setInkUndoStack((prev) => [...prev.slice(-49), sheetInkStrokesRef.current]);
+        setInkRedoStack([]);
         setSheetInkStrokes((prev) => [...prev, currentStroke]);
       }
       setLiveSheetStroke(null);
@@ -3939,11 +3995,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     if (!isStylus && !isPencilManualDraw) return;
     e.preventDefault();
     e.stopPropagation();
+    const modeDef = PEN_MODES.find((m) => m.id === penMode);
     let stroke: InkStrokeItem = {
       id: `sink-${Date.now()}`,
       points: [toPt(e.nativeEvent)],
       color: activeInkColor,
-      width: 2.5,
+      width: penWidth,
+      mode: penMode,
+      opacity: modeDef?.defaultOpacity ?? 1,
     };
     setLiveSnapStroke({ snapId: snap.id, stroke });
     const onMove = (ev: PointerEvent) => {
@@ -4375,13 +4434,48 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     }
 
     if (doc.type === 'pdf' && doc.url) {
+      const handlePdfClipToPaper = (clip: PdfWorkspaceClipPayload) => {
+        const card: VectorScreenshotCard = {
+          id: clip.id,
+          title: clip.title,
+          svgDataUrl: clip.dataUrl,
+          width: clip.width || 720,
+          height: clip.height || 480,
+          strokes: [],
+        };
+        setPaperVectorSnaps((prev) => [...prev, card]);
+        triggerSave();
+        showToast(
+          clip.clipType === 'pen-boundary'
+            ? 'Pen-clipped PDF area added to paper — draw notes right on top!'
+            : 'PDF screenshot added to paper!'
+        );
+      };
+
+      const handlePdfExtractTextToNote = (payload: PdfWorkspaceTextPayload) => {
+        const esc = (s: string) =>
+          s
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+        const html = `<div class="callout"><span class="ci">${esc(payload.title)} · P.${payload.pageNumber}</span><div>${esc(payload.text).replace(/\n/g, '<br/>')}</div><button class="callout-del-btn" contenteditable="false" title="Delete excerpt">✕</button></div><p><br></p>`;
+        insertHtmlAtCursor(html);
+        triggerSave();
+        showToast(`Extracted PDF text (P.${payload.pageNumber}) inserted into note`);
+      };
+
       return (
-        <div className="an-file-view">
-          <SmartDocumentFrame
+        <div className="an-file-view flex-col w-full h-full">
+          <PdfWorkspace
             docId={doc.id}
             srcUrl={doc.url}
             title={doc.title}
-            className="w-full h-full border-0"
+            zoom={zoom}
+            searchQuery={searchQuery}
+            compact
+            onScreenshotToNote={handlePdfClipToPaper}
+            onPenClipToNote={handlePdfClipToPaper}
+            onExtractTextToNote={handlePdfExtractTextToNote}
           />
         </div>
       );
@@ -5206,6 +5300,35 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Integrated PenStudio Ribbon Controls: 8 Pen Modes, Color Palette Column, Width Spectrum & Ink Undo/Redo */}
+              <PenStudioToolbar
+                activeMode={penMode}
+                onSelectMode={(nextMode) => {
+                  setPenMode(nextMode);
+                  showToast(`Pen Studio: ${PEN_MODES.find((m) => m.id === nextMode)?.label || nextMode}`);
+                }}
+                activeColor={activeInkColor}
+                onSelectColor={(col) => setActiveInkColor(col)}
+                strokeWidth={penWidth}
+                onChangeWidth={(w) => setPenWidth(w)}
+                isDrawingActive={!isPencilDisabled && isPencilManualDraw}
+                onActivateDrawing={() => {
+                  setIsPencilManualDraw(true);
+                  setIsPencilDisabled(false);
+                  setIsEraserActive(false);
+                  try {
+                    localStorage.setItem('achiev_note_draw_mode_v2', 'true');
+                  } catch {}
+                }}
+                isEraserActive={isEraserActive}
+                canUndo={inkUndoStack.length > 0}
+                canRedo={inkRedoStack.length > 0}
+                onUndo={handleInkUndo}
+                onRedo={handleInkRedo}
+                onClearInk={handleClearSheetInk}
+                onOpenFullStudio={() => window.dispatchEvent(new CustomEvent('achiev_open_pen_studio'))}
+              />
 
               <button
                 type="button"
@@ -6544,7 +6667,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   onBlur={saveRange}
                 />
 
-                {/* Vector SVG Ink Layer over Note Paper (Auto-detects tablet stylus unless Turn Off Pencil is clicked) */}
+                {/* Vector SVG Ink Layer over Note Paper (PenStudio 8 Modes + Auto-detects tablet stylus) */}
                 {(sheetInkStrokes.length > 0 || liveSheetStroke || isEraserActive || (!isPencilDisabled && isPencilManualDraw)) && (
                   <svg
                     className="an-sheet-ink-svg"
@@ -6557,22 +6680,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       }
                     }}
                   >
-                    {[...sheetInkStrokes, ...(liveSheetStroke ? [liveSheetStroke] : [])].map((st) => {
-                      const d = st.points
-                        .map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt[0].toFixed(1)},${pt[1].toFixed(1)}`)
-                        .join(' ');
-                      return (
-                        <path
-                          key={st.id}
-                          d={d}
-                          fill="none"
-                          stroke={st.color}
-                          strokeWidth={st.width}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      );
-                    })}
+                    <PenStrokeSvgDefs prefix="an-sheet" />
+                    <PenStrokeSvgRenderer
+                      prefix="an-sheet"
+                      strokes={[...sheetInkStrokes, ...(liveSheetStroke ? [liveSheetStroke] : [])]}
+                    />
                   </svg>
                 )}
 
@@ -6655,25 +6767,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                               }
                             }}
                           >
-                            {[
-                              ...snap.strokes,
-                              ...(liveSnapStroke?.snapId === snap.id ? [liveSnapStroke.stroke] : []),
-                            ].map((st) => {
-                              const d = st.points
-                                .map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt[0].toFixed(1)},${pt[1].toFixed(1)}`)
-                                .join(' ');
-                              return (
-                                <path
-                                  key={st.id}
-                                  d={d}
-                                  fill="none"
-                                  stroke={st.color}
-                                  strokeWidth={st.width}
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              );
-                            })}
+                            <PenStrokeSvgDefs prefix={`an-snap-${snap.id}`} />
+                            <PenStrokeSvgRenderer
+                              prefix={`an-snap-${snap.id}`}
+                              strokes={[
+                                ...snap.strokes,
+                                ...(liveSnapStroke?.snapId === snap.id ? [liveSnapStroke.stroke] : []),
+                              ]}
+                            />
                           </svg>
                         </div>
                       </div>

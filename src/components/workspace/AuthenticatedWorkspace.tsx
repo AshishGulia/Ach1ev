@@ -74,6 +74,8 @@ const AskGeminiModal = lazy(() => import('../common/AskGeminiModal').then((m) =>
 const ReadStudioView = lazy(() => import('../reader/ReadStudioView').then((m) => ({ default: m.ReadStudioView })));
 const TalkToDeveloperModal = lazy(() => import('../developer/TalkToDeveloperModal').then((m) => ({ default: m.TalkToDeveloperModal })));
 const SubscriptionModal = lazy(() => import('../subscription/SubscriptionModal').then((m) => ({ default: m.SubscriptionModal })));
+const PenStudio = lazy(() => import('../PenStudio').then((m) => ({ default: m.PenStudio })));
+const PdfWorkspace = lazy(() => import('../PdfWorkspace').then((m) => ({ default: m.PdfWorkspace })));
 
 export const AuthenticatedWorkspace: React.FC = () => {
   const {
@@ -98,8 +100,12 @@ export const AuthenticatedWorkspace: React.FC = () => {
   }, []);
 
   const [activeView, setActiveView] = useState<
-    'home' | 'read' | 'notebooks' | 'library' | 'my-library' | 'roster' | 'recycle-bin' | 'mnemonics' | 'leisure' | 'community' | 'make-note' | 'talk-to-dev' | 'settings'
+    'home' | 'read' | 'notebooks' | 'library' | 'my-library' | 'roster' | 'recycle-bin' | 'mnemonics' | 'leisure' | 'community' | 'make-note' | 'talk-to-dev' | 'settings' | 'pen-studio' | 'pdf-workspace'
   >('home');
+  const previousViewRef = useRef<{
+    view: 'home' | 'read' | 'notebooks' | 'library' | 'my-library' | 'roster' | 'recycle-bin' | 'mnemonics' | 'leisure' | 'community' | 'make-note' | 'talk-to-dev' | 'settings';
+    editing: boolean;
+  }>({ view: 'home', editing: false });
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('profile');
   const [isEditingNote, setIsEditingNote] = useState<boolean>(false);
 
@@ -109,6 +115,27 @@ export const AuthenticatedWorkspace: React.FC = () => {
       setIsEditingNote(true);
     }
   }, [isGuestOnly, activeView]);
+
+  useEffect(() => {
+    const openPenStudio = () => {
+      if (activeView !== 'pen-studio' && activeView !== 'pdf-workspace') {
+        previousViewRef.current = { view: activeView, editing: isEditingNote };
+      }
+      setActiveView('pen-studio');
+    };
+    const openPdfWorkspace = () => {
+      if (activeView !== 'pen-studio' && activeView !== 'pdf-workspace') {
+        previousViewRef.current = { view: activeView, editing: isEditingNote };
+      }
+      setActiveView('pdf-workspace');
+    };
+    window.addEventListener('achiev_open_pen_studio', openPenStudio);
+    window.addEventListener('achiev_open_pdf_workspace', openPdfWorkspace);
+    return () => {
+      window.removeEventListener('achiev_open_pen_studio', openPenStudio);
+      window.removeEventListener('achiev_open_pdf_workspace', openPdfWorkspace);
+    };
+  }, [activeView, isEditingNote]);
 
   const [customWallpaperUri, setCustomWallpaperUri] = useState<string>(() => {
     try {
@@ -997,12 +1024,23 @@ export const AuthenticatedWorkspace: React.FC = () => {
   };
 
   const handleSnipToActiveNote = (snippet: SnippetScreenshot) => {
+    const safeTitle = (snippet.sourceBookTitle || 'Snipped Excerpt')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const safeCaption = (snippet.caption || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br/>');
+
     const snippetHtml = `
       <div style="margin: 12px 0; border: 1px solid #1e222d; border-radius: 6px; overflow: hidden; background: #0f1118;">
         <div style="background: #171b26; padding: 4px 8px; font-size: 11px; font-weight: bold; color: #94a3b8;">
-          📸 ${snippet.sourceBookTitle || 'Snipped Excerpt'}
+          📸 ${safeTitle}
         </div>
-        ${snippet.dataUrl ? `<img src="${snippet.dataUrl}" style="width: 100%; max-height: 280px; object-fit: contain; display: block;" alt="Snippet" />` : `<div style="padding: 8px 10px; font-size: 12px; color: #e2e8f0;">${snippet.caption || ''}</div>`}
+        ${snippet.dataUrl ? `<img src="${snippet.dataUrl}" style="width: 100%; max-height: 280px; object-fit: contain; display: block;" alt="Snippet" />` : ''}
+        ${safeCaption ? `<div style="padding: 8px 10px; font-size: 12px; color: #e2e8f0; line-height: 1.45;">${safeCaption}</div>` : ''}
       </div>
       <p><br/></p>
     `;
@@ -1212,7 +1250,13 @@ export const AuthenticatedWorkspace: React.FC = () => {
         isDarkMode={isDarkMode}
         isGuestOnly={isGuestOnly}
         activeDesign={activeDesign}
-        activeView={isEditingNote || activeView === 'make-note' ? 'make-note' : activeView}
+        activeView={
+          isEditingNote || activeView === 'make-note' || activeView === 'pen-studio'
+            ? 'make-note'
+            : activeView === 'pdf-workspace'
+              ? 'read'
+              : activeView
+        }
         isSettingsActive={activeView === 'settings' || isSettingsOpen}
         onNavigate={(view) => {
           if (isGuestOnly && (view === 'settings' || view === 'recycle-bin')) {
@@ -1254,7 +1298,13 @@ export const AuthenticatedWorkspace: React.FC = () => {
         <WindowsHeader
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-          activeView={activeView}
+          activeView={
+            activeView === 'pen-studio'
+              ? 'make-note'
+              : activeView === 'pdf-workspace'
+                ? 'read'
+                : activeView
+          }
           currentSubject={currentSubject}
           isDarkMode={isDarkMode}
           onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
@@ -1603,6 +1653,80 @@ export const AuthenticatedWorkspace: React.FC = () => {
                           onResetSession={handleResetSession}
                           activeDesign={activeDesign}
                           onSelectDesign={handleSelectDesign}
+                        />
+                      </div>
+                    )}
+
+                    {activeView === 'pen-studio' && (
+                      <div className="flex-1 h-full w-full overflow-hidden flex flex-col">
+                        <PenStudio
+                          onExportToNote={(dataUrl) => {
+                            handleSnipToActiveNote({
+                              id: `pen-sketch-${Date.now()}`,
+                              dataUrl,
+                              sourceBookTitle: 'Pen Studio Sketch',
+                              pageNumber: 1,
+                              timestamp: new Date().toLocaleTimeString(),
+                            });
+                            setActiveView('notebooks');
+                            setIsEditingNote(true);
+                            setToastMessage('Pen Studio sketch added to your active note');
+                            setTimeout(() => setToastMessage(null), 2600);
+                          }}
+                          onBack={() => {
+                            const prev = previousViewRef.current;
+                            setIsEditingNote(prev.editing);
+                            setActiveView(prev.view);
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {activeView === 'pdf-workspace' && (
+                      <div className="flex-1 h-full w-full overflow-hidden flex flex-col">
+                        <PdfWorkspace
+                          className="w-full h-full"
+                          onScreenshotToNote={(payload) => {
+                            handleSnipToActiveNote({
+                              id: payload.id,
+                              dataUrl: payload.dataUrl,
+                              sourceBookTitle: `${payload.title} · Page ${payload.pageNumber} (Screenshot)`,
+                              pageNumber: payload.pageNumber,
+                              timestamp: new Date().toLocaleTimeString(),
+                              caption: payload.extractedText,
+                            });
+                            setToastMessage('PDF screenshot added to active note');
+                            setTimeout(() => setToastMessage(null), 2500);
+                          }}
+                          onPenClipToNote={(payload) => {
+                            handleSnipToActiveNote({
+                              id: payload.id,
+                              dataUrl: payload.dataUrl,
+                              sourceBookTitle: `${payload.title} · Page ${payload.pageNumber} (Pen Clip)`,
+                              pageNumber: payload.pageNumber,
+                              timestamp: new Date().toLocaleTimeString(),
+                              caption: payload.extractedText,
+                            });
+                            setToastMessage('PDF pen-boundary clip added to active note');
+                            setTimeout(() => setToastMessage(null), 2500);
+                          }}
+                          onExtractTextToNote={(payload) => {
+                            handleSnipToActiveNote({
+                              id: `pdf-text-${Date.now()}`,
+                              dataUrl: '',
+                              sourceBookTitle: `${payload.title} · Page ${payload.pageNumber}`,
+                              pageNumber: payload.pageNumber,
+                              timestamp: new Date().toLocaleTimeString(),
+                              caption: payload.text,
+                            });
+                            setToastMessage('Extracted PDF text added to active note');
+                            setTimeout(() => setToastMessage(null), 2500);
+                          }}
+                          onBack={() => {
+                            const prev = previousViewRef.current;
+                            setIsEditingNote(prev.editing);
+                            setActiveView(prev.view);
+                          }}
                         />
                       </div>
                     )}

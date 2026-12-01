@@ -17,7 +17,11 @@ import {
   touchUploadedDocument,
   UploadedDocumentRecord,
 } from '../../services/uploadedFilesStore';
-import { SmartDocumentFrame } from '../common/SmartDocumentFrame';
+import {
+  PdfWorkspace,
+  PdfWorkspaceClipPayload,
+  PdfWorkspaceTextPayload,
+} from '../PdfWorkspace';
 import {
   BookOpen,
   BookOpenText,
@@ -832,6 +836,50 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
     setSelectionPos(null);
   };
 
+  const handlePdfClipToNote = useCallback(
+    (payload: PdfWorkspaceClipPayload) => {
+      const snippet: SnippetScreenshot = {
+        id: payload.id || `pdf-clip-${Date.now()}`,
+        dataUrl: payload.dataUrl,
+        sourceBookTitle: `${payload.title} · Page ${payload.pageNumber} (${payload.clipType === 'pen-boundary' ? 'Pen Clip' : 'Screenshot'})`,
+        pageNumber: payload.pageNumber,
+        timestamp: new Date().toLocaleTimeString(),
+        caption: payload.extractedText || undefined,
+      };
+      if (onSnipToNote) {
+        onSnipToNote(snippet);
+      }
+      setCopyToast(
+        payload.clipType === 'pen-boundary'
+          ? 'Pen-boundary clip sent to Active Note!'
+          : 'PDF screenshot sent to Active Note!'
+      );
+      setTimeout(() => setCopyToast(null), 2800);
+    },
+    [onSnipToNote]
+  );
+
+  const handlePdfTextToNote = useCallback(
+    (payload: PdfWorkspaceTextPayload) => {
+      const snippet: SnippetScreenshot = {
+        id: `pdf-text-${Date.now()}`,
+        dataUrl: '',
+        sourceBookTitle: `${payload.title} · Page ${payload.pageNumber}`,
+        pageNumber: payload.pageNumber,
+        timestamp: new Date().toLocaleTimeString(),
+        caption: payload.text,
+      };
+      if (onSnipToNote) {
+        onSnipToNote(snippet);
+      } else {
+        navigator.clipboard?.writeText(payload.text).catch(() => {});
+      }
+      setCopyToast('Extracted PDF text sent to Active Note!');
+      setTimeout(() => setCopyToast(null), 2800);
+    },
+    [onSnipToNote]
+  );
+
   const buildActiveDocPayload = async (
     target?: { title: string; pdfUrl?: string; driveFileId?: string; docId?: string; html?: string }
   ): Promise<CloudDriveTargetFile> => {
@@ -1512,14 +1560,16 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                   </div>
 
                   {(currentAttachedDoc.driveFileId || extractDriveFileId(currentAttachedDoc.pdfUrl) || currentAttachedDoc.pdfUrl) && (
-                    <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] bg-black/90 h-[76vh]">
-                      <SmartDocumentFrame
+                    <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[76vh] flex flex-col">
+                      <PdfWorkspace
                         docId={currentAttachedDoc.id}
                         driveFileId={currentAttachedDoc.driveFileId}
                         srcUrl={currentAttachedDoc.pdfUrl}
                         title={currentAttachedDoc.title}
-                        className="w-full h-full border-0"
-                        allow="autoplay"
+                        onScreenshotToNote={handlePdfClipToNote}
+                        onPenClipToNote={handlePdfClipToNote}
+                        onExtractTextToNote={handlePdfTextToNote}
+                        className="w-full h-full"
                       />
                     </div>
                   )}
@@ -1702,14 +1752,16 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
 
                       {/* HTML Content or Drive/Local PDF */}
                       {(mainBook.driveFileId || mainBook.pdfFileUrl) && (
-                        <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] bg-black/90 h-[76vh]">
-                          <SmartDocumentFrame
+                        <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[76vh] flex flex-col">
+                          <PdfWorkspace
                             docId={mainBook.id}
                             driveFileId={mainBook.driveFileId}
                             srcUrl={mainBook.pdfFileUrl}
                             title={mainBook.title}
-                            className="w-full h-full border-0"
-                            allow="autoplay"
+                            onScreenshotToNote={handlePdfClipToNote}
+                            onPenClipToNote={handlePdfClipToNote}
+                            onExtractTextToNote={handlePdfTextToNote}
+                            className="w-full h-full"
                           />
                         </div>
                       )}
@@ -1760,14 +1812,16 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                         </div>
 
                         {(currentAttachedDoc.driveFileId || currentAttachedDoc.pdfUrl) && (
-                          <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] bg-black/90 h-[76vh]">
-                            <SmartDocumentFrame
+                          <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[76vh] flex flex-col">
+                            <PdfWorkspace
                               docId={currentAttachedDoc.id}
                               driveFileId={currentAttachedDoc.driveFileId}
                               srcUrl={currentAttachedDoc.pdfUrl}
                               title={currentAttachedDoc.title}
-                              className="w-full h-full border-0"
-                              allow="autoplay"
+                              onScreenshotToNote={handlePdfClipToNote}
+                              onPenClipToNote={handlePdfClipToNote}
+                              onExtractTextToNote={handlePdfTextToNote}
+                              className="w-full h-full"
                             />
                           </div>
                         )}
