@@ -40,6 +40,9 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
   const [eraserMode, setEraserMode] = useState<'object' | 'pixel'>('object');
   const [color, setColor] = useState<string>('#1e3a8a'); // medical navy blue
   const [strokeWidth, setStrokeWidth] = useState<number>(2.5);
+  const [eraserWidth, setEraserWidth] = useState<number>(16);
+  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
+  const [isHovering, setIsHovering] = useState(false);
   const [strokes, setStrokes] = useState<InkStroke[]>(initialStrokes);
   const [undoStack, setUndoStack] = useState<InkStroke[][]>([]);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -218,7 +221,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
   };
 
   const eraseNear = (x: number, y: number) => {
-    const threshold = strokeWidth * 6;
+    const threshold = eraserWidth;
     if (eraserMode === 'object') {
       // Remove entire stroke object if any point is within threshold
       const filtered = strokes.filter((st) => {
@@ -379,33 +382,49 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
             <span className="text-[10px] font-mono">Eraser</span>
           </button>
           {tool === 'eraser' && (
-            <div className="flex items-center gap-1 ml-0.5 border-l border-[#382518] pl-1">
-              <button
-                type="button"
-                aria-pressed={eraserMode === 'object'}
-                onClick={() => setEraserMode('object')}
-                className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono transition-colors ${
-                  eraserMode === 'object'
-                    ? 'bg-red-500/25 text-red-200 border border-red-400/50 font-bold'
-                    : 'text-stone-300 hover:bg-[#2b1e15]'
-                }`}
-                title="Erase whole drawn object"
-              >
-                Object
-              </button>
-              <button
-                type="button"
-                aria-pressed={eraserMode === 'pixel'}
-                onClick={() => setEraserMode('pixel')}
-                className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono transition-colors ${
-                  eraserMode === 'pixel'
-                    ? 'bg-red-500/25 text-red-200 border border-red-400/50 font-bold'
-                    : 'text-stone-300 hover:bg-[#2b1e15]'
-                }`}
-                title="Erase only where cursor touches"
-              >
-                Touch
-              </button>
+            <div className="flex items-center gap-1.5 ml-0.5 border-l border-[#382518] pl-1 flex-wrap">
+              <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  aria-pressed={eraserMode === 'object'}
+                  onClick={() => setEraserMode('object')}
+                  className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono transition-colors ${
+                    eraserMode === 'object'
+                      ? 'bg-red-500/25 text-red-200 border border-red-400/50 font-bold'
+                      : 'text-stone-300 hover:bg-[#2b1e15]'
+                  }`}
+                  title="Erase whole drawn object"
+                >
+                  Object
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={eraserMode === 'pixel'}
+                  onClick={() => setEraserMode('pixel')}
+                  className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono transition-colors ${
+                    eraserMode === 'pixel'
+                      ? 'bg-red-500/25 text-red-200 border border-red-400/50 font-bold'
+                      : 'text-stone-300 hover:bg-[#2b1e15]'
+                  }`}
+                  title="Erase only where cursor touches"
+                >
+                  Touch
+                </button>
+              </div>
+              <div className="flex items-center gap-1 pl-1 border-l border-[#382518]">
+                <span className="text-[9px] font-mono text-stone-400">Size:</span>
+                <input
+                  type="range"
+                  min={8}
+                  max={48}
+                  step={2}
+                  value={eraserWidth}
+                  onChange={(e) => setEraserWidth(Number(e.target.value))}
+                  className="w-16 accent-red-500 cursor-pointer"
+                  title={`Eraser Width: ${eraserWidth}px`}
+                />
+                <span className="text-[9px] font-mono text-red-300 w-5">{eraserWidth}</span>
+              </div>
             </div>
           )}
         </div>
@@ -476,12 +495,60 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
       {/* Drawing Canvas overlay */}
       <canvas
         ref={canvasRef}
+        onPointerEnter={() => setIsHovering(true)}
+        onPointerLeave={() => {
+          setIsHovering(false);
+          setCursorPos(null);
+          handlePointerUp();
+        }}
         onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
+        onPointerMove={(e) => {
+          const canvas = canvasRef.current;
+          if (canvas) {
+            const rect = canvas.getBoundingClientRect();
+            setCursorPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+          }
+          handlePointerMove(e);
+        }}
         onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        className="absolute inset-0 z-20 touch-none cursor-crosshair"
+        className="absolute inset-0 z-20 touch-none cursor-none"
       />
+
+      {/* Live Scaled Cursor Indicator (Dot for pen, Box for eraser) */}
+      {isHovering && cursorPos && (
+        <div
+          className="absolute pointer-events-none z-30"
+          style={{
+            left: cursorPos.x,
+            top: cursorPos.y,
+            transform: 'translate(-50%, -50%)',
+          }}
+        >
+          {tool === 'eraser' ? (
+            <div
+              style={{
+                width: `${eraserWidth}px`,
+                height: `${eraserWidth}px`,
+                border: '1.5px solid rgba(239, 68, 68, 0.95)',
+                backgroundColor: 'rgba(239, 68, 68, 0.22)',
+                borderRadius: '3px',
+                boxShadow: '0 0 6px rgba(0,0,0,0.3)',
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: `${Math.max(5, strokeWidth * (tool === 'highlighter' ? 3.5 : 1.3))}px`,
+                height: `${Math.max(5, strokeWidth * (tool === 'highlighter' ? 3.5 : 1.3))}px`,
+                backgroundColor: color,
+                borderRadius: '50%',
+                border: '1.5px solid rgba(255, 255, 255, 0.95)',
+                boxShadow: '0 0 4px rgba(0,0,0,0.4)',
+              }}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 };
