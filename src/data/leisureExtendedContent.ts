@@ -146,6 +146,16 @@ export interface WorldPlace {
   description: string;
   mindfulnessInsight: string;
   image: string;
+  greeting: string;
+  greetingPhonetic: string;
+  etiquette: string;
+  craftTitle: string;
+  craftStory: string;
+  quizQuestion: string;
+  quizOptions: string[];
+  quizCorrectIndex: number;
+  quizExplanation: string;
+  mapPin: { x: number; y: number };
 }
 
 export const WORLD_PLACES: WorldPlace[] = [
@@ -158,6 +168,20 @@ export const WORLD_PLACES: WorldPlace[] = [
     description: 'The world\'s largest salt flat spanning over 10,000 sq km at 3,656m altitude. After rainfall, a paper-thin layer of water transforms the crust into an infinite mirror reflecting clouds and celestial stars.',
     mindfulnessInsight: 'Dissolves horizon and perspective. Reminds us of the clarity that emerges when mental turbulence is completely stilled.',
     image: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80',
+    greeting: '¡Hola!',
+    greetingPhonetic: 'OH-lah',
+    etiquette: 'Always ask permission before photographing local indigenous artisans, and accept coca tea graciously if offered in high-altitude communities.',
+    craftTitle: 'Andean Salt Carving & Quinoa Heritage',
+    craftStory: 'Generations of salt harvesters carve intricate miniature houses and llamas from hexagonal salt blocks, symbolizing enduring shelter against the high Andean winds.',
+    quizQuestion: 'When entering an Andean home in rural Bolivia, what customary gesture is traditionally observed?',
+    quizOptions: [
+      'Greeting the household elders first with a respectful bow',
+      'Removing your shoes at the threshold',
+      'Clapping three times to announce your peaceful arrival'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'Showing deference to elders and matriarchs is paramount across Andean communal hospitality.',
+    mapPin: { x: 28, y: 66 },
   },
   {
     id: 'kyoto-sagano',
@@ -168,6 +192,20 @@ export const WORLD_PLACES: WorldPlace[] = [
     description: 'A secluded pathway flanked by soaring moso bamboo culms. The Japanese Ministry of the Environment designated the sound of the wind rustling through these trunks as one of the "100 Soundscapes of Japan".',
     mindfulnessInsight: 'Bamboo bends with the strongest storm gale without snapping. The ultimate metaphor for psychological resilience in medical training.',
     image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=80',
+    greeting: 'Konnichiwa',
+    greetingPhonetic: 'Kon-nee-chee-wa',
+    etiquette: 'Bow slightly when greeting or expressing gratitude; never leave chopsticks stuck vertically upright in a rice bowl.',
+    craftTitle: 'Washi Papermaking & Tea Ceremony',
+    craftStory: 'Handmade mulberry bark paper (washi) has endured for 1,400 years, prized by calligraphers and temple monks for its ethereal translucent texture.',
+    quizQuestion: 'Why is leaving chopsticks standing vertically in rice considered a major social faux pas in Japan?',
+    quizOptions: [
+      'It mimics funerary incense offerings performed at altars',
+      'It dulls the fine bamboo wood tips instantly',
+      'It is considered wasteful of table space'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'Vertical chopsticks resemble incense sticks burned during traditional funeral ceremonies.',
+    mapPin: { x: 83, y: 40 },
   },
   {
     id: 'oeschinensee',
@@ -178,6 +216,20 @@ export const WORLD_PLACES: WorldPlace[] = [
     description: 'A pristine turquoise alpine lake fed by glacial cascades from the Blüemlisalp massif at 1,578m. Framed by limestone spires and fragrant Swiss stone pine forests.',
     mindfulnessInsight: 'Pure cold glacial waters stimulate parasympathetic calm. Deep slow breaths reduce sympathetic tachycardia.',
     image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80',
+    greeting: 'Grüezi',
+    greetingPhonetic: 'Groot-see',
+    etiquette: 'Always greet fellow hikers passing on mountain trails with a polite "Grüezi" or "Bonjour" depending on the canton.',
+    craftTitle: 'Swiss Woodcarving & Alpine Dairy Heritage',
+    craftStory: 'Master woodcarvers immortalize alpine flora and fauna on chalet beams, while copper cauldrons transform raw raw-milk into artisanal Gruyère.',
+    quizQuestion: 'What is the customary social norm when passing strangers on a narrow Swiss alpine footpath?',
+    quizOptions: [
+      'Nodding and offering a cheerful regional greeting',
+      'Maintaining complete silence to respect nature',
+      'Stepping off the trail entirely until they pass'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'A friendly regional greeting fosters camaraderie among hikers navigating challenging terrain.',
+    mapPin: { x: 50, y: 31 },
   },
   {
     id: 'varanasi-ghats',
@@ -188,8 +240,167 @@ export const WORLD_PLACES: WorldPlace[] = [
     description: 'One of the oldest continuously inhabited civilizational cities on Earth. The morning sun illuminating stone steps, ringing temple bells, and timeless Vedic chants along the holy river.',
     mindfulnessInsight: 'Confronts mortality and impermanence directly, giving healthcare professionals deep peace and profound reverence for life.',
     image: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=600&q=80',
+    greeting: 'Namaste',
+    greetingPhonetic: 'Nah-mah-stay',
+    etiquette: 'Remove footwear before entering temples, shrines, or private homes; eat or pass items using your right hand.',
+    craftTitle: 'Banarasi Silk Weaving & Brass Artifacts',
+    craftStory: 'Master weavers intertwine gold and silver metallic threads (zari) into translucent silk sarees, a craft refined across Mughal and ancient royal courts.',
+    quizQuestion: 'What does the traditional greeting "Namaste" signify in Indian philosophical etiquette?',
+    quizOptions: [
+      'I bow to the divine spark within you',
+      'Wishing you safe journeys through the city',
+      'May your household prosper with abundance'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: '"Namaste" translates to honoring the sacred consciousness residing within every human soul.',
+    mapPin: { x: 69, y: 46 },
+  },
+  {
+    id: 'marrakech-medina',
+    name: 'Marrakech Medina & Souks',
+    country: 'Morocco',
+    coordinates: '31.6295° N, 7.9811° W',
+    theme: 'Cultural Capital',
+    description: 'A labyrinthine ancient walled city filled with aromatic spice stalls, lantern artisans, and vibrant terracotta courtyards echoing with centuries of merchant history.',
+    mindfulnessInsight: 'Sensory abundance teaches effortless concentration amidst vibrant external stimuli without sensory overload.',
+    image: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=600&q=80',
+    greeting: 'As-salamu alaykum',
+    greetingPhonetic: 'Ass-sah-lah-moo a-lay-koom',
+    etiquette: 'Accepting freshly poured sweet mint tea when negotiating or visiting is a gesture of mutual respect; always eat with your right hand.',
+    craftTitle: 'Zellige Mosaic Tilework & Leather Tanneries',
+    craftStory: 'Artisans chip tiny geometric glazed terracotta tiles by hand into complex starburst mosaics adorning royal palaces and tranquil fountains.',
+    quizQuestion: 'Why is declining a cup of freshly poured Moroccan mint tea considered impolite in local merchant etiquette?',
+    quizOptions: [
+      'It symbolizes a rejection of peace and hospitality',
+      'It breaks the official mercantile contract',
+      'It insults the quality of the local spring water'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'Mint tea is the supreme universal symbol of hospitality, friendship, and welcoming guests.',
+    mapPin: { x: 42, y: 38 },
+  },
+  {
+    id: 'rio-sugarloaf',
+    name: 'Sugarloaf Mountain & Tijuca',
+    country: 'Brazil',
+    coordinates: '22.9519° S, 43.1651° W',
+    theme: 'Natural Wonder',
+    description: 'A monolithic granite peak rising directly from Guanabara Bay, surrounded by the world\'s largest urban rainforest harboring cascading bromeliads and marmosets.',
+    mindfulnessInsight: 'Expansive ocean views evoke "awe", expanding time perception and reducing physiological stress markers.',
+    image: 'https://images.unsplash.com/photo-1483729558449-99ef09a8c325?auto=format&fit=crop&w=600&q=80',
+    greeting: 'Olá, tudo bem?',
+    greetingPhonetic: 'Oh-LAH, too-doo bain?',
+    etiquette: 'Close physical proximity and warm eye contact are standard in Brazilian conversation; greetings often include a warm embrace or cheek kiss.',
+    craftTitle: 'Samba Percussion & Candomblé Heritage',
+    craftStory: 'Polyrythmic batucada drum ensembles connect communities through infectious syncopated beats rooted in Afro-Brazilian cultural resilience.',
+    quizQuestion: 'What social characteristic defines conversational etiquette in Brazilian culture?',
+    quizOptions: [
+      'Warm physical touch, expressive gestures, and friendly eye contact',
+      'Strictly keeping two arm lengths of physical distance',
+      'Avoiding personal questions until the third meeting'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'Warmth, friendliness, and tactile expression are fundamental pillars of Brazilian social rapport.',
+    mapPin: { x: 38, y: 72 },
+  },
+  {
+    id: 'lofoten-norway',
+    name: 'Lofoten Archipelagic Fjords',
+    country: 'Norway',
+    coordinates: '68.1065° N, 13.5686° E',
+    theme: 'Glacial Wilderness',
+    description: 'Dramatic granite peaks plunging straight into emerald Arctic fjords, dotted with red fisherman cabins (rorbu) under the dancing Northern Lights.',
+    mindfulnessInsight: 'Stillness under Arctic expanses fosters deep introspection and quiet mental clarity.',
+    image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=600&q=80',
+    greeting: 'Hei hei',
+    greetingPhonetic: 'Hay hay',
+    etiquette: 'Egalitarianism ("Janteloven") is deeply valued; boasting is discouraged, and everyone is treated with quiet mutual respect.',
+    craftTitle: 'Viking Shipbuilding & Stockfish Curing',
+    craftStory: 'Ancient Norse timber joining techniques created flexible longships capable of ocean navigation without iron fasteners.',
+    quizQuestion: 'What cultural philosophy underpins Norwegian social interactions and community equality?',
+    quizOptions: [
+      'Janteloven (modesty and social egalitarianism)',
+      'Hierarchical deference to nobility',
+      'Strict competitive individualism'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'Janteloven emphasizes humility, equality, and mutual respect within Scandinavian society.',
+    mapPin: { x: 53, y: 18 },
+  },
+  {
+    id: 'seoul-hanok',
+    name: 'Bukchon Hanok Village',
+    country: 'South Korea',
+    coordinates: '37.5826° N, 126.9831° E',
+    theme: 'Ancient Sanctuary',
+    description: 'A historic neighborhood of hundreds of traditional Joseon-era courtyard houses (hanok) nestled amidst modern Seoul skyscrapers.',
+    mindfulnessInsight: 'Harmonizing ancient architectural timber with natural courtyards bridges historical continuity with modern focus.',
+    image: 'https://images.unsplash.com/photo-1538485399081-0812ed7ef55a?auto=format&fit=crop&w=600&q=80',
+    greeting: 'Annyeonghaseyo',
+    greetingPhonetic: 'An-nyong-ha-se-yo',
+    etiquette: 'Receive objects, credit cards, or gifts with two hands as a sign of respect, and wait for elders to begin dining first.',
+    craftTitle: 'Celadon Ceramics & Dancheong Painting',
+    craftStory: 'Renowned for its jade-green glaze and intricate inlaid lotus motifs, Goryeo celadon represents the pinnacle of East Asian ceramic artistry.',
+    quizQuestion: 'Why is using two hands when handing over a business card or gift customary in South Korea?',
+    quizOptions: [
+      'It demonstrates sincere respect and honor toward the recipient',
+      'It prevents the paper from bending in humid weather',
+      'It is required by municipal civic ordinance'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'Two-handed gestures convey high respect, mindfulness, and acknowledgment of the other person.',
+    mapPin: { x: 86, y: 36 },
+  },
+  {
+    id: 'florence-duomo',
+    name: 'Tuscan Hills & Florence',
+    country: 'Italy',
+    coordinates: '43.7696° N, 11.2558° E',
+    theme: 'Cultural Capital',
+    description: 'The birthplace of the Renaissance, where terracotta domes, marble cloisters, and rolling cypress-lined vineyards inspire timeless artistic contemplation.',
+    mindfulnessInsight: 'Savoring espresso and art without rush restores patience and appreciation for craftsmanship.',
+    image: 'https://images.unsplash.com/photo-1543429776-2782549b5136?auto=format&fit=crop&w=600&q=80',
+    greeting: 'Buongiorno',
+    greetingPhonetic: 'Bwon-JOR-no',
+    etiquette: 'Cappuccino is enjoyed strictly before 11:00 AM; always greet shopkeepers upon entering ("Buongiorno" / "Buonasera").',
+    craftTitle: 'Renaissance Fresco Pigments & Leather',
+    craftStory: 'Painters ground natural earth minerals like lapis lazuli and raw sienna into fresh wet lime plaster, sealing colors for centuries.',
+    quizQuestion: 'According to Italian culinary custom, when is it traditionally considered incorrect to order a cappuccino?',
+    quizOptions: [
+      'After 11:00 AM (as milk-heavy coffee is believed to disrupt digestion)',
+      'During breakfast hours',
+      'When dining with foreign guests'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'Milky coffees are traditionally reserved for morning hours to aid light breakfast digestion.',
+    mapPin: { x: 52, y: 35 },
+  },
+  {
+    id: 'maasai-mara',
+    name: 'Maasai Mara Savanna',
+    country: 'Kenya',
+    coordinates: '1.2921° S, 36.8219° E',
+    theme: 'Natural Wonder',
+    description: 'Vast rolling acacia savannahs home to the great wildlife migration, under breathtaking skies and starlit nights.',
+    mindfulnessInsight: 'Deep connection with wilderness aligns human biological rhythms with natural seasonal cycles.',
+    image: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=600&q=80',
+    greeting: 'Jambo!',
+    greetingPhonetic: 'Jahm-bo',
+    etiquette: 'Elders are greeted first with respectful handshakes; community storytelling and oral tradition hold immense sacred value.',
+    craftTitle: 'Maasai Beadwork & Natural Dyes',
+    craftStory: 'Intricate glass bead collars and bracelets carry deep symbolic meanings denoting age grade, marital status, and clan lineage.',
+    quizQuestion: 'In Maasai community etiquette, how are elders and community leaders greeted?',
+    quizOptions: [
+      'With priority respect and formal welcoming handshakes',
+      'By offering a silent nod from a distance',
+      'By presenting traditional wooden walking sticks'
+    ],
+    quizCorrectIndex: 0,
+    quizExplanation: 'Deference to elders and honoring lineage is central to community harmony and wisdom sharing.',
+    mapPin: { x: 61, y: 60 },
   },
 ];
+
 
 export interface MagazineArticle {
   id: string;

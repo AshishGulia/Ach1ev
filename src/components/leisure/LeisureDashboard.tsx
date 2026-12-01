@@ -2331,6 +2331,38 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
   const [mapPlaceIdx, setMapPlaceIdx] = useState(0);
   const [heritageStopIdx, setHeritageStopIdx] = useState(0);
 
+  // 5-Minute World Culture Explorer State
+  const [worldTourActive, setWorldTourActive] = useState(false);
+  const [worldTimerSeconds, setWorldTimerSeconds] = useState(300);
+  const [worldTimerPaused, setWorldTimerPaused] = useState(false);
+  const [worldFreeExplore, setWorldFreeExplore] = useState(false);
+  const [worldTourQueue, setWorldTourQueue] = useState<number[]>([1, 4, 7]);
+  const [worldCurrentStopIdx, setWorldCurrentStopIdx] = useState(0);
+  const [worldCollectedStamps, setWorldCollectedStamps] = useState<number[]>([]);
+  const [worldStopTab, setWorldStopTab] = useState<'etiquette' | 'craft' | 'quiz'>('etiquette');
+  const [worldQuizSelected, setWorldQuizSelected] = useState<number | null>(null);
+  const [worldTourCompleted, setWorldTourCompleted] = useState(false);
+  const worldTimerRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (worldTourActive && !worldTimerPaused && !worldFreeExplore && !worldTourCompleted) {
+      worldTimerRef.current = setInterval(() => {
+        setWorldTimerSeconds((prev) => {
+          if (prev <= 1) {
+            setWorldTourCompleted(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else {
+      if (worldTimerRef.current) clearInterval(worldTimerRef.current);
+    }
+    return () => {
+      if (worldTimerRef.current) clearInterval(worldTimerRef.current);
+    };
+  }, [worldTourActive, worldTimerPaused, worldFreeExplore, worldTourCompleted]);
+
   // Aesthetic Mind (Art, Fashion, Architecture)
   const [artIdx, setArtIdx] = useState(0);
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
@@ -3136,18 +3168,6 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                     >
                       <PenTool className="w-3 h-3" />
                       <span>Notes</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCommissionTargetWing(wing.id);
-                        setCommissionModalOpen(true);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#18110c] dark:hover:bg-[#251a12] text-[#5c351c] dark:text-[#d4a373] border border-amber-900/20 dark:border-[#3d291c] text-[10px] font-mono uppercase tracking-wider flex items-center gap-1 transition-colors cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3 text-amber-600" />
-                      <span>New slab</span>
                     </button>
 
                     <button
@@ -5007,51 +5027,409 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                 );
               })()}
 
-              {/* CONSOLE R: WORLD MAP SANCTUARIES INTERACTIVE ATLAS */}
+              {/* CONSOLE R: 5-MINUTE WORLD CULTURE EXPLORER & INTERACTIVE MAP */}
               {activeConsoleSlab.consoleId === 'worldmap' && (() => {
-                const place = WORLD_PLACES[mapPlaceIdx % WORLD_PLACES.length];
-                const pins = [
-                  { idx: 0, x: 28, y: 66 }, // Uyuni Bolivia
-                  { idx: 1, x: 83, y: 40 }, // Kyoto Japan
-                  { idx: 2, x: 50, y: 31 }, // Oeschinensee Switzerland
-                  { idx: 3, x: 69, y: 46 }, // Varanasi India
-                ];
+                const formatTimer = (secs: number) => {
+                  const m = Math.floor(secs / 60);
+                  const s = secs % 60;
+                  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                };
+
                 return (
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                    <div className="md:col-span-7 p-4 rounded-3xl bg-[#110c09] border border-[#382518] relative">
-                      <svg viewBox="0 0 100 60" className="w-full h-auto opacity-85">
-                        <rect width="100" height="60" rx="4" fill="#18110c" />
-                        {/* Stylized Continental Massifs */}
-                        <path d="M12,18 L28,15 L30,28 L20,33 L13,26 Z" fill="#3a281a" />
-                        <path d="M23,35 L34,37 L31,55 L24,52 Z" fill="#3a281a" />
-                        <path d="M44,16 L58,15 L60,26 L46,27 Z" fill="#3a281a" />
-                        <path d="M46,28 L57,30 L56,50 L48,48 Z" fill="#3a281a" />
-                        <path d="M59,15 L88,18 L85,38 L66,40 L60,28 Z" fill="#3a281a" />
-                        <path d="M74,42 L86,42 L85,53 L75,52 Z" fill="#3a281a" />
-                        {pins.map((pin) => {
-                          const p = WORLD_PLACES[pin.idx];
-                          const active = mapPlaceIdx === pin.idx;
-                          return (
-                            <g key={p.id} onClick={() => setMapPlaceIdx(pin.idx)} className="cursor-pointer">
-                              {active && <circle cx={pin.x} cy={pin.y * 0.6} r="4.2" fill="#f59e0b" opacity="0.28" />}
-                              <circle cx={pin.x} cy={pin.y * 0.6} r={active ? 2.4 : 1.7} fill={active ? '#f59e0b' : '#c49a62'} stroke="#110c09" strokeWidth="0.6" />
-                              <text x={pin.x} y={pin.y * 0.6 - 3.2} textAnchor="middle" fontSize="2.7" fill="#f5eedc" fontWeight={active ? 'bold' : 'normal'}>
-                                {p.country}
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </svg>
-                    </div>
-                    <div className="md:col-span-5 p-5 rounded-3xl bg-[#1a120d] border border-[#382518] space-y-2.5">
-                      <div className="flex items-center justify-between text-[10px] font-mono text-amber-400">
-                        <span>{place.theme}</span>
-                        <span>{place.coordinates}</span>
+                  <div className="space-y-5">
+                    {/* TOP 5-MINUTE SESSION PACE BAR */}
+                    <div className="p-4 rounded-3xl bg-[#130d09] border border-[#382518] flex flex-wrap items-center justify-between gap-4 shadow-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-[#A47C43]/20 border border-[#A47C43]/40 flex items-center justify-center text-amber-400 font-serif font-bold text-lg">
+                          🗺️
+                        </div>
+                        <div>
+                          <h4 className="font-serif text-base font-bold text-stone-100">5-Minute World Culture Explorer</h4>
+                          <p className="text-xs text-stone-400">
+                            {worldTourActive
+                              ? `Exploring Stop ${worldCurrentStopIdx + 1} of 3 (~75s pace)`
+                              : 'Relaxing global journey across 3 diverse cultural sanctuaries'}
+                          </p>
+                        </div>
                       </div>
-                      <h4 className="font-serif text-lg font-bold text-stone-100">{place.name}</h4>
-                      <p className="text-xs text-stone-300 leading-relaxed">{place.description}</p>
-                      <div className="p-3 rounded-xl bg-[#120c08] border border-[#352317] text-xs text-[#d4aa6e]">
-                        <strong>Mindfulness Reflection:</strong> {place.mindfulnessInsight}
+
+                      <div className="flex items-center gap-3">
+                        {!worldTourActive ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const shuffled = Array.from({ length: WORLD_PLACES.length }, (_, i) => i)
+                                .sort(() => Math.random() - 0.5)
+                                .slice(0, 3);
+                              setWorldTourQueue(shuffled);
+                              setWorldCurrentStopIdx(0);
+                              setWorldCollectedStamps([]);
+                              setWorldTourActive(true);
+                              setWorldTimerSeconds(300);
+                              setWorldTimerPaused(false);
+                              setWorldFreeExplore(false);
+                              setWorldTourCompleted(false);
+                              setWorldStopTab('etiquette');
+                              setWorldQuizSelected(null);
+                            }}
+                            className="px-5 py-2.5 rounded-2xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold shadow-md cursor-pointer flex items-center gap-2 transition-transform hover:scale-105"
+                          >
+                            <span>Start 5-Min Tour (3 Cultures)</span>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <div className="px-3 py-1.5 rounded-xl bg-[#1c120c] border border-[#382518] font-mono text-amber-300 text-xs font-bold">
+                              ⏱️ {formatTimer(worldTimerSeconds)}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setWorldTimerPaused(!worldTimerPaused)}
+                              className="px-3 py-1.5 rounded-xl bg-[#251a12] hover:bg-[#322318] text-stone-200 text-xs font-semibold cursor-pointer"
+                            >
+                              {worldTimerPaused ? 'Resume' : 'Pause'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setWorldFreeExplore(!worldFreeExplore)}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border ${
+                                worldFreeExplore ? 'bg-amber-600/30 border-amber-500 text-amber-200' : 'bg-[#251a12] border-[#382518] text-stone-300'
+                              }`}
+                            >
+                              {worldFreeExplore ? 'Timer Off (Free)' : 'Free Explore'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWorldTourActive(false);
+                                setWorldTourCompleted(false);
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-[#251a12] hover:bg-rose-950/40 text-stone-400 hover:text-rose-200 text-xs font-semibold cursor-pointer"
+                            >
+                              Exit Tour
+                            </button>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-1.5 pl-2 border-l border-[#352317]">
+                          <span className="text-[10px] font-mono text-stone-400">Stamps:</span>
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold">
+                            {worldCollectedStamps.length} / 3
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* SPLIT SCREEN LAYOUT: 65% SVG WORLD MAP + 35% JOURNEY TRACKER / STOP VIEW */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                      {/* LEFT: INTERACTIVE SVG WORLD MAP (65% -> col-span-7) */}
+                      <div className="lg:col-span-7 p-4 rounded-3xl bg-[#110c09] border border-[#382518] relative shadow-xl space-y-3">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-stone-400 px-2">
+                          <span>GLOBAL SANCTUARY ATLAS (Click any region pin)</span>
+                          <span className="text-amber-400">10 Diverse Cultures Available</span>
+                        </div>
+                        <svg viewBox="0 0 100 60" className="w-full h-auto opacity-90 rounded-2xl bg-[#160f0b]">
+                          <rect width="100" height="60" rx="4" fill="#160f0b" />
+                          {/* Stylized Continental Landmasses */}
+                          <path d="M10,15 L32,12 L35,32 L20,38 L10,28 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
+                          <path d="M25,40 L38,42 L33,56 L23,52 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
+                          <path d="M42,14 L60,13 L62,28 L44,30 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
+                          <path d="M45,31 L58,32 L56,54 L46,50 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
+                          <path d="M60,13 L92,15 L88,40 L68,42 L61,28 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
+                          <path d="M73,43 L88,43 L86,55 L74,53 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
+
+                          {/* Animated Flight Path / Connecting lines between tour queue */}
+                          {worldTourActive && worldTourQueue.map((qIdx, qi) => {
+                            if (qi >= worldTourQueue.length - 1) return null;
+                            const p1 = WORLD_PLACES[worldTourQueue[qi]].mapPin;
+                            const p2 = WORLD_PLACES[worldTourQueue[qi + 1]].mapPin;
+                            return (
+                              <line
+                                key={qi}
+                                x1={p1.x}
+                                y1={p1.y * 0.6}
+                                x2={p2.x}
+                                y2={p2.y * 0.6}
+                                stroke="#f59e0b"
+                                strokeWidth="0.8"
+                                strokeDasharray="1.5 1"
+                                opacity="0.75"
+                              />
+                            );
+                          })}
+
+                          {/* All World Place Pins */}
+                          {WORLD_PLACES.map((p, pIdx) => {
+                            const isQueueActive = worldTourActive && !worldTourCompleted && worldTourQueue[worldCurrentStopIdx % worldTourQueue.length] === pIdx;
+                            const isSelectedMap = !worldTourActive && mapPlaceIdx === pIdx;
+                            const isCollected = worldCollectedStamps.includes(pIdx);
+                            const pinColor = isQueueActive ? '#f59e0b' : isCollected ? '#10b981' : isSelectedMap ? '#d4af37' : '#8c6d48';
+
+                            return (
+                              <g
+                                key={p.id}
+                                onClick={() => {
+                                  if (!worldTourActive) setMapPlaceIdx(pIdx);
+                                }}
+                                className="cursor-pointer group"
+                              >
+                                {(isQueueActive || isSelectedMap) && (
+                                  <circle cx={p.mapPin.x} cy={p.mapPin.y * 0.6} r="4.5" fill={pinColor} opacity="0.35" className="animate-pulse" />
+                                )}
+                                <circle
+                                  cx={p.mapPin.x}
+                                  cy={p.mapPin.y * 0.6}
+                                  r={isQueueActive || isSelectedMap ? '2.5' : '1.8'}
+                                  fill={pinColor}
+                                  stroke="#110c09"
+                                  strokeWidth="0.6"
+                                />
+                                <text
+                                  x={p.mapPin.x}
+                                  y={p.mapPin.y * 0.6 - 3.2}
+                                  textAnchor="middle"
+                                  fontSize="2.6"
+                                  fill={isQueueActive ? '#fef3c7' : '#d4d4d4'}
+                                  fontWeight={isQueueActive || isSelectedMap ? 'bold' : 'normal'}
+                                >
+                                  {p.country}
+                                </text>
+                              </g>
+                            );
+                          })}
+                        </svg>
+
+                        {/* Quick selector chips for all 10 places if not in active tour */}
+                        {!worldTourActive && (
+                          <div className="pt-2">
+                            <div className="text-[10px] font-mono text-stone-400 mb-2">SELECT DESTINATION FREELY:</div>
+                            <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                              {WORLD_PLACES.map((wp, wIdx) => (
+                                <button
+                                  key={wp.id}
+                                  type="button"
+                                  onClick={() => setMapPlaceIdx(wIdx)}
+                                  className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
+                                    mapPlaceIdx === wIdx
+                                      ? 'bg-[#A47C43] text-white font-bold shadow'
+                                      : 'bg-[#18110c] text-stone-300 border border-[#352317] hover:border-amber-600/50'
+                                  }`}
+                                >
+                                  {wp.country} · {wp.name.split(' ')[0]}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* RIGHT: CULTURE STOP VIEW OR SESSION FINALE OR MANUAL PLACE VIEW (35% -> col-span-5) */}
+                      <div className="lg:col-span-5 p-5 rounded-3xl bg-[#1a120d] border border-[#382518] space-y-4 shadow-xl">
+                        {worldTourCompleted ? (
+                          /* SESSION COMPLETE PASSPORT CARD */
+                          <div className="space-y-4 text-center py-4">
+                            <div className="w-16 h-16 mx-auto rounded-3xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-3xl shadow-inner">
+                              🛂
+                            </div>
+                            <h3 className="font-serif text-xl font-bold text-stone-100">Passport Journey Complete</h3>
+                            <p className="text-xs text-stone-300 leading-relaxed">
+                              You successfully completed your 5-minute cultural excursion, collecting 3 official global stamps and anchoring mindfulness insights!
+                            </p>
+                            <div className="grid grid-cols-3 gap-2 py-2">
+                              {worldTourQueue.map((qIdx, sIdx) => {
+                                const stPlace = WORLD_PLACES[qIdx];
+                                return (
+                                  <div key={sIdx} className="p-2.5 rounded-2xl bg-[#120c08] border border-[#352317] text-center space-y-1">
+                                    <div className="text-lg">🏛️</div>
+                                    <div className="text-[10px] font-mono font-bold text-amber-300 truncate">{stPlace.country}</div>
+                                    <div className="text-[9px] text-stone-400">Stamp #{sIdx + 1}</div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWorldTourActive(false);
+                                setWorldTourCompleted(false);
+                              }}
+                              className="w-full py-3 rounded-2xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold shadow cursor-pointer"
+                            >
+                              Explore Another Journey
+                            </button>
+                          </div>
+                        ) : worldTourActive ? (
+                          /* ACTIVE TOUR CULTURE STOP VIEW (~75s pace per stop) */
+                          (() => {
+                            const stopPlace = WORLD_PLACES[worldTourQueue[worldCurrentStopIdx % worldTourQueue.length]];
+                            return (
+                              <div className="space-y-4">
+                                <div className="flex items-center justify-between pb-2 border-b border-[#352317]">
+                                  <div>
+                                    <span className="text-[10px] font-mono uppercase text-amber-400">
+                                      Stop {worldCurrentStopIdx + 1} of 3 · {stopPlace.theme}
+                                    </span>
+                                    <h4 className="font-serif text-xl font-bold text-stone-100">{stopPlace.name}</h4>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-xs font-bold">
+                                      {stopPlace.country}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Local Greeting & Phonetic Banner */}
+                                <div className="p-3.5 rounded-2xl bg-[#120c08] border border-[#352317] flex items-center justify-between">
+                                  <div>
+                                    <div className="text-[10px] font-mono text-stone-400">LOCAL GREETING</div>
+                                    <div className="text-sm font-serif font-bold text-amber-200">"{stopPlace.greeting}"</div>
+                                  </div>
+                                  <div className="text-right">
+                                    <div className="text-[10px] font-mono text-stone-400">PRONUNCIATION</div>
+                                    <div className="text-xs font-mono text-stone-300">({stopPlace.greetingPhonetic})</div>
+                                  </div>
+                                </div>
+
+                                {/* Tab navigation for 3 Scannable Micro-Layout Cards */}
+                                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#120c08] border border-[#352317]">
+                                  <button
+                                    type="button"
+                                    onClick={() => setWorldStopTab('etiquette')}
+                                    className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all ${
+                                      worldStopTab === 'etiquette' ? 'bg-[#A47C43] text-white shadow' : 'text-stone-300 hover:text-white'
+                                    }`}
+                                  >
+                                    Etiquette
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setWorldStopTab('craft')}
+                                    className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all ${
+                                      worldStopTab === 'craft' ? 'bg-[#A47C43] text-white shadow' : 'text-stone-300 hover:text-white'
+                                    }`}
+                                  >
+                                    Tradition
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setWorldStopTab('quiz')}
+                                    className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all ${
+                                      worldStopTab === 'quiz' ? 'bg-[#A47C43] text-white shadow' : 'text-stone-300 hover:text-white'
+                                    }`}
+                                  >
+                                    Culture Check
+                                  </button>
+                                </div>
+
+                                {/* Tab Content Body */}
+                                <div className="min-h-[160px] p-4 rounded-2xl bg-[#120c08] border border-[#352317] space-y-3">
+                                  {worldStopTab === 'etiquette' && (
+                                    <div className="space-y-2 animate-fadeIn">
+                                      <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                                        <span>🤝</span> Everyday Etiquette & Social Norm
+                                      </div>
+                                      <p className="text-xs text-stone-300 leading-relaxed">{stopPlace.etiquette}</p>
+                                      <div className="p-2.5 rounded-xl bg-[#1a120d] border border-[#352317] text-[11px] text-[#d4aa6e]">
+                                        <strong>Mindfulness Anchor:</strong> {stopPlace.mindfulnessInsight}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {worldStopTab === 'craft' && (
+                                    <div className="space-y-2 animate-fadeIn">
+                                      <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                                        <span>🎨</span> {stopPlace.craftTitle}
+                                      </div>
+                                      <p className="text-xs text-stone-300 leading-relaxed">{stopPlace.craftStory}</p>
+                                      <div className="text-[11px] italic text-stone-400">
+                                        "{stopPlace.description}"
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {worldStopTab === 'quiz' && (
+                                    <div className="space-y-3 animate-fadeIn">
+                                      <div className="text-xs font-bold text-amber-300">Quick Culture Check Scenario:</div>
+                                      <p className="text-xs font-serif text-stone-200 leading-snug">{stopPlace.quizQuestion}</p>
+                                      <div className="space-y-1.5">
+                                        {stopPlace.quizOptions.map((opt, oIdx) => {
+                                          const isSelected = worldQuizSelected === oIdx;
+                                          const isCorrect = oIdx === stopPlace.quizCorrectIndex;
+                                          let btnStyle = 'bg-[#18110c] border-[#352317] text-stone-300 hover:border-amber-600/50';
+                                          if (worldQuizSelected !== null) {
+                                            if (isCorrect) btnStyle = 'bg-emerald-950/60 border-emerald-500 text-emerald-200 font-bold';
+                                            else if (isSelected) btnStyle = 'bg-rose-950/60 border-rose-500 text-rose-200';
+                                          }
+                                          return (
+                                            <button
+                                              key={oIdx}
+                                              type="button"
+                                              onClick={() => {
+                                                if (worldQuizSelected === null) setWorldQuizSelected(oIdx);
+                                              }}
+                                              className={`w-full p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer ${btnStyle}`}
+                                            >
+                                              {opt}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                      {worldQuizSelected !== null && (
+                                        <div className="p-2.5 rounded-xl bg-[#18110c] border border-amber-600/40 text-[11px] text-amber-200 animate-fadeIn">
+                                          <strong>Cultural Nuance:</strong> {stopPlace.quizExplanation}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Action Button to Collect Stamp & Fly to Next Stop */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const currentPlaceIdx = worldTourQueue[worldCurrentStopIdx % worldTourQueue.length];
+                                    if (!worldCollectedStamps.includes(currentPlaceIdx)) {
+                                      setWorldCollectedStamps([...worldCollectedStamps, currentPlaceIdx]);
+                                    }
+                                    if (worldCurrentStopIdx < 2) {
+                                      setWorldCurrentStopIdx(worldCurrentStopIdx + 1);
+                                      setWorldStopTab('etiquette');
+                                      setWorldQuizSelected(null);
+                                    } else {
+                                      setWorldTourCompleted(true);
+                                    }
+                                  }}
+                                  className="w-full py-3 rounded-2xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold shadow-lg cursor-pointer flex items-center justify-center gap-2 transition-transform hover:scale-102"
+                                >
+                                  <span>🛂 Collect Stamp &amp; Fly to Next Stop</span>
+                                </button>
+                              </div>
+                            );
+                          })()
+                        ) : (
+                          /* MANUAL MAP PLACE INSPECTION */
+                          (() => {
+                            const place = WORLD_PLACES[mapPlaceIdx % WORLD_PLACES.length];
+                            return (
+                              <div className="space-y-3">
+                                <div className="flex items-center justify-between text-[10px] font-mono text-amber-400">
+                                  <span>{place.theme}</span>
+                                  <span>{place.coordinates}</span>
+                                </div>
+                                <h4 className="font-serif text-lg font-bold text-stone-100">{place.name}</h4>
+                                <div className="flex items-center gap-2 text-xs font-serif text-amber-200">
+                                  <span>Greeting: "{place.greeting}"</span>
+                                  <span className="text-[10px] font-mono text-stone-400">({place.greetingPhonetic})</span>
+                                </div>
+                                <p className="text-xs text-stone-300 leading-relaxed">{place.description}</p>
+                                <div className="p-3 rounded-xl bg-[#120c08] border border-[#352317] text-xs text-[#d4aa6e]">
+                                  <strong>Etiquette:</strong> {place.etiquette}
+                                </div>
+                                <div className="p-3 rounded-xl bg-[#120c08] border border-[#352317] text-xs text-stone-300">
+                                  <strong>Tradition &amp; Craft:</strong> {place.craftStory}
+                                </div>
+                              </div>
+                            );
+                          })()
+                        )}
                       </div>
                     </div>
                   </div>
