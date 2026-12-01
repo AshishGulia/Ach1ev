@@ -5169,20 +5169,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             )}
 
             {/* Single Slideable Basic Ribbon + Add Tools + More */}
-            <div
-              className="an-note-ribbon"
-              role="toolbar"
-              aria-label="Note formatting and features"
-              onMouseDown={(e) => {
-                const target = e.target as HTMLElement;
-                if (!target.closest('select, input, textarea')) {
-                  saveRange();
-                  e.preventDefault();
-                } else {
-                  saveRange();
-                }
-              }}
-            >
+            {maximizedWindowId !== 'note' && (
+              <div
+                className="an-note-ribbon"
+                role="toolbar"
+                aria-label="Note formatting and features"
+                onMouseDown={(e) => {
+                  const target = e.target as HTMLElement;
+                  if (!target.closest('select, input, textarea')) {
+                    saveRange();
+                    e.preventDefault();
+                  } else {
+                    saveRange();
+                  }
+                }}
+              >
               {layout !== 'focus' && visiblePanes.length > 0 && maximizedWindowId !== 'note' && (
                 <span
                   className="an-drag-handle"
@@ -5838,6 +5839,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 </div>
               </div>
             </div>
+            )}
 
             {/* Note Sheet + Vertical Category Attachments Ribbon */}
             {(() => {

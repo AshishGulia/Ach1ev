@@ -1194,15 +1194,6 @@ html.dark .atelier-sticky,
 }
 
 /* Responsive adjustments */
-@media (max-width: 1180px) {
-  .atelier-trio {
-    grid-template-columns: 1fr 1fr;
-  }
-  .atelier-trio .atelier-panel:last-child {
-    grid-column: 1 / -1;
-    min-height: 0;
-  }
-}
 
 @media (max-width: 960px) {
   .atelier-main {
@@ -1289,10 +1280,6 @@ html.dark .atelier-sticky,
   .atelier-sticky {
     transform: none;
     margin-top: 4px;
-  }
-  .atelier-trio {
-    grid-template-columns: 1fr;
-    gap: 12px;
   }
   .atelier-panel {
     min-height: 150px;

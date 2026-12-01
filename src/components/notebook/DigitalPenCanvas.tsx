@@ -41,6 +41,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
   const [color, setColor] = useState<string>('#1e3a8a'); // medical navy blue
   const [strokeWidth, setStrokeWidth] = useState<number>(2.5);
   const [eraserWidth, setEraserWidth] = useState<number>(16);
+  const [penOnlyMode, setPenOnlyMode] = useState<boolean>(false);
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
   const [isHovering, setIsHovering] = useState(false);
   const [strokes, setStrokes] = useState<InkStroke[]>(initialStrokes);
@@ -141,6 +142,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
   // Pointer event handlers
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isActive) return;
+    if (penOnlyMode && e.pointerType === 'touch') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -169,6 +171,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawing || !isActive) return;
+    if (penOnlyMode && e.pointerType === 'touch') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -318,7 +321,10 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
               <button
                 key={pType}
                 type="button"
-                onClick={() => setTool(pType)}
+                onClick={() => {
+                  setTool(pType);
+                  if (pType === 'pencil') setColor('#64748b');
+                }}
                 aria-pressed={tool === pType}
                 className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono capitalize transition-colors ${
                   tool === pType
@@ -332,6 +338,21 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
             ))}
           </div>
         </div>
+
+        {/* Digital Pen Only (Palm Rejection) Button */}
+        <button
+          type="button"
+          onClick={() => setPenOnlyMode(!penOnlyMode)}
+          aria-pressed={penOnlyMode}
+          className={`px-2.5 py-1 rounded-xl text-[10px] font-mono flex items-center gap-1.5 transition-colors cursor-pointer ${
+            penOnlyMode
+              ? 'bg-emerald-600 text-white font-bold border border-emerald-400'
+              : 'bg-[#251a12] text-stone-300 hover:text-white border border-[#382518]'
+          }`}
+          title="Digital Pen Only / Palm Rejection (Ignores touch/skin inputs)"
+        >
+          <span>{penOnlyMode ? 'Pen Only: ON' : 'Pen Only'}</span>
+        </button>
 
         {/* Thickness Sub-buttons */}
         <div className="flex items-center gap-0.5 bg-[#251a12] px-2 py-0.5 rounded-xl border border-[#382518]">
