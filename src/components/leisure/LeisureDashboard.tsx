@@ -2862,43 +2862,30 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
         {/* Right Action Bar */}
         <div className="flex items-center gap-2.5">
           {/* Compact Cards Toggle */}
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-stone-100 dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] text-xs text-stone-700 dark:text-stone-300">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] text-xs text-stone-700 dark:text-stone-300">
             <SlidersHorizontal className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
             <span className="text-[11px] hidden sm:inline">Compact</span>
             <button
               type="button"
               onClick={handleToggleCompact}
-              className={`w-7 h-4 rounded-full transition-colors relative cursor-pointer ${
+              className={`w-7 h-4 rounded-md transition-colors relative cursor-pointer ${
                 isCompact ? 'bg-amber-600' : 'bg-stone-300 dark:bg-stone-700'
               }`}
             >
               <div
-                className={`w-3 h-3 rounded-full bg-white transition-transform transform absolute top-0.5 ${
+                className={`w-3 h-3 rounded-xs bg-white transition-transform transform absolute top-0.5 ${
                   isCompact ? 'translate-x-3.5' : 'translate-x-0.5'
                 }`}
               />
             </button>
           </div>
 
-          {/* + Commission a Slab Button */}
-          <button
-            type="button"
-            onClick={() => {
-              setCommissionTargetWing('decompression');
-              setCommissionModalOpen(true);
-            }}
-            className="px-3.5 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-[#1a120d] dark:hover:bg-[#251a12] text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-[#382518] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Commission a slab</span>
-          </button>
-
           {/* Resume Study Notes Button (Primary Bright CTA) */}
           {onBackToStudy && (
             <button
               type="button"
               onClick={onBackToStudy}
-              className="themed-accent-btn px-4 py-1.5 rounded-full bg-[#A47C43] hover:bg-[#8f6730] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+              className="themed-accent-btn px-4 py-1.5 rounded-xl bg-[#A47C43] hover:bg-[#8f6730] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Resume study</span>

@@ -40,6 +40,12 @@ import {
   buildAchievGuideDataUrl,
 } from '../../data/achievSampleDocs';
 import { getPlanLimits, openSubscriptionUpgradeModal } from '../../utils/subscriptionLimits';
+import {
+  getFocusTimerState,
+  getPracticeLogs,
+  getLocalDateKey,
+  GOALS_UPDATED_EVENT,
+} from '../../utils/studyGoalsStore';
 
 export interface TrackerItem {
   id: string;
@@ -577,6 +583,34 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
       localStorage.setItem('medden_atelier_trackers_v3', JSON.stringify(updated));
     } catch {}
   };
+
+  useEffect(() => {
+    const handleGoalsSync = () => {
+      try {
+        const timerState = getFocusTimerState();
+        const mcqLogs = getPracticeLogs('mcq');
+        const todayKey = getLocalDateKey();
+        const todayMcqs = mcqLogs[todayKey]?.completed || 0;
+        const studyHours = Math.round((timerState.elapsedTodaySec / 3600) * 10) / 10;
+
+        setTrackers((prev) =>
+          prev.map((t) => {
+            const nameLower = t.n.toLowerCase();
+            if (nameLower.includes('study hour') || nameLower.includes('study time')) {
+              return { ...t, v: Math.min(t.g, studyHours) };
+            }
+            if (nameLower.includes('qbank') || nameLower.includes('mcq')) {
+              return { ...t, v: Math.min(t.g, todayMcqs) };
+            }
+            return t;
+          })
+        );
+      } catch {}
+    };
+    window.addEventListener(GOALS_UPDATED_EVENT, handleGoalsSync);
+    handleGoalsSync();
+    return () => window.removeEventListener(GOALS_UPDATED_EVENT, handleGoalsSync);
+  }, []);
 
   const handleLogProgress = (index: number) => {
     const updated = [...trackers];
@@ -2175,17 +2209,30 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
               </div>
 
               {/* Action Buttons */}
-              <div className="atelier-d-acts flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  className="atelier-btn"
-                  onClick={() => setIsAddTrackerOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="atelier-btn atelier-btn-ink">
-                  Save Tracker
-                </button>
+              <div className="atelier-d-acts flex items-center justify-between gap-2 pt-2">
+                <div>
+                  {editingTrackerIndex !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setNewTrVal('0')}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 cursor-pointer transition-colors"
+                    >
+                      Reset Progress (0)
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="atelier-btn"
+                    onClick={() => setIsAddTrackerOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="atelier-btn atelier-btn-ink">
+                    Save Tracker
+                  </button>
+                </div>
               </div>
             </form>
           </div>

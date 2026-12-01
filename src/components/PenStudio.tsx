@@ -22,6 +22,17 @@ import {
   SwatchColor,
 } from './common/RoundColorColumnsPicker';
 
+export const PENCIL_GREY_COLUMNS: SwatchColor[][] = [
+  [
+    { color: '#111111', label: 'Graphite 9B' },
+    { color: '#333333', label: 'Graphite 4B' },
+    { color: '#555555', label: 'Graphite 2B' },
+    { color: '#777777', label: 'Graphite HB' },
+    { color: '#999999', label: 'Graphite 2H' },
+    { color: '#bbbbbb', label: 'Graphite 4H' },
+  ],
+];
+
 export type PenModeId =
   | 'pen'
   | 'calligraphy'
@@ -916,7 +927,7 @@ export const PenStudio: React.FC<PenStudioProps> = ({
     flash('SVG downloaded');
   };
 
-  const paletteCols = mode === 'highlighter' ? UNIFIED_HIGHLIGHT_COLUMNS : UNIFIED_COLOR_COLUMNS;
+  const paletteCols = mode === 'pencil' ? PENCIL_GREY_COLUMNS : mode === 'highlighter' ? UNIFIED_HIGHLIGHT_COLUMNS : UNIFIED_COLOR_COLUMNS;
 
   return (
     <div className="flex-1 h-full w-full flex flex-col overflow-hidden bg-[var(--th-bg,#f6efe4)] dark:bg-[#120b07] text-[var(--th-ink,#23160c)] dark:text-[#efe4d4]">
@@ -959,6 +970,9 @@ export const PenStudio: React.FC<PenStudioProps> = ({
                   setIsEraser(false);
                   setMode(m.id);
                   setStrokeWidth(m.defaultWidth);
+                  if (m.id === 'pencil') {
+                    setColor('#555555');
+                  }
                 }}
                 className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   active
@@ -1087,8 +1101,7 @@ export const PenStudio: React.FC<PenStudioProps> = ({
             <svg
               ref={svgRef}
               onPointerDown={handlePointerDown}
-              className="w-full h-full touch-none"
-              style={{ cursor: isEraser ? 'cell' : 'crosshair' }}
+              className={`w-full h-full touch-none pen-cursor-${isEraser ? 'eraser' : mode}`}
             >
               <PenStrokeSvgDefs prefix="penstudio-main" />
               <PenStrokeSvgRenderer

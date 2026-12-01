@@ -5583,18 +5583,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     <ChevronDown className="w-3 h-3" />
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className="an-icon-btn sm"
-                  title="Pen Tool"
-                  onClick={() => {
-                    setIsPencilManualDraw(true);
-                    setIsPencilDisabled(false);
-                    showToast('Pen tool active');
-                  }}
-                >
-                  <PenLine className="w-3.5 h-3.5" />
-                </button>
+
 
                 <span className="an-vsep" />
                 <button type="button" className="an-icon-btn sm" title="Align left" onClick={() => executeCommand('justifyLeft')}>
@@ -6670,10 +6659,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 {/* Vector SVG Ink Layer over Note Paper (PenStudio 8 Modes + Auto-detects tablet stylus) */}
                 {(sheetInkStrokes.length > 0 || liveSheetStroke || isEraserActive || (!isPencilDisabled && isPencilManualDraw)) && (
                   <svg
-                    className="an-sheet-ink-svg"
-                    style={{
-                      cursor: isEraserActive ? 'cell' : undefined,
-                    }}
+                    className={`an-sheet-ink-svg pen-cursor-${isEraserActive ? 'eraser' : penMode}`}
                     onPointerDown={(e) => {
                       if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
                         startSheetInkDraw(e);
