@@ -106,6 +106,10 @@ const PRODUCT_FAQS = [
     q: 'Can I try Create Note immediately before signing up?',
     a: 'Yes. Click "Skip and create note" right below the login form to open a ruled sheet immediately, then sign in anytime to save and sync your notebooks.',
   },
+  {
+    q: 'Looking for Achiev Notes or Achieve Notes? What is Ach1ev?',
+    a: 'Ach1ev (also searched as Achiev Notes or Achieve Notes) is our official study notes workspace at ach1ev.com, offering side-by-side textbooks, picture-to-table AI, and focus tools.',
+  },
 ];
 
 const PLAN_COMPARISON_ROWS: Array<{
@@ -683,7 +687,10 @@ export const ProductDemoShowcase: React.FC = () => {
 
       {/* ═══════════════ 7. QUIET LEGAL & PRIVACY FOOTER ═══════════════ */}
       <footer className="max-w-4xl mx-auto pt-4 border-t border-[#6b3810]/30 flex flex-wrap items-center justify-between gap-3 text-xs text-[#2c1206]">
-        <span className="font-bold">© {new Date().getFullYear()} Achiev — Settle Ideas</span>
+        <div>
+          <span className="font-bold">© {new Date().getFullYear()} Ach1ev (Achiev Notes) — Settle Ideas</span>
+          <span className="opacity-75 ml-2">· Official Achieve Notes workspace at ach1ev.com</span>
+        </div>
         <div className="flex items-center gap-4">
           <button
             type="button"
