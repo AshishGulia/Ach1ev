@@ -1,6 +1,15 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Ach1ev (Achiev Notes)
+[![Live App](https://img.shields.io/badge/Live_App-ach1ev.com-3B2F2F?style=for-the-badge)](https://ach1ev.com)
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Status](https://img.shields.io/badge/Study_and_PDF_Workspace-Active-8A6D3B?style=for-the-badge)
+**Live App:** [ach1ev.com](https://ach1ev.com) 
+<img width="1920" height="892" alt="Screenshot (674)" src="https://github.com/user-attachments/assets/4b539109-7511-4de4-aa07-6c7eec47a14d" />
+
+
+A customisable study notes, PDF clipping & annotation workspace, and focus dashboard built for students and researchers.
+
+
 
 # Run and deploy your AI Studio app
 
