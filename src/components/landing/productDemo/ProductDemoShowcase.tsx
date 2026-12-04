@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Minus,
 } from 'lucide-react';
 import { DEMO_SCENES } from './productDemoData';
 import { LaptopFrame, TabletFrame } from './ProductDemoDevices';
@@ -112,19 +110,6 @@ const PRODUCT_FAQS = [
   },
 ];
 
-const PLAN_COMPARISON_ROWS: Array<{
-  feature: string;
-  free: string | boolean;
-  pro: string | boolean;
-  master: string | boolean;
-}> = [
-  { feature: '3D Bookshelf Almirahs', free: '1 Classic', pro: '3', master: 'All 5' },
-  { feature: 'AI Picture-to-Table Extractor & Schedule Scanner', free: false, pro: false, master: true },
-  { feature: '5 Curated Light/Dark Themes + 10 Abstract Wallpapers', free: 'Default Theme & Wallpaper', pro: 'Default Theme & Wallpaper', master: true },
-  { feature: 'Interactive Clinical Flowcharts & Mind Maps', free: '5', pro: '10', master: 'Unlimited' },
-  { feature: 'Personal Drive Vault for books & files', free: false, pro: false, master: true },
-];
-
 const SHOWCASE_CSS = `
   @keyframes pdsFade {
     from { opacity: 0; transform: translateY(6px); }
@@ -168,20 +153,17 @@ const prefersReducedMotion = () =>
 
 export const ProductDemoShowcase: React.FC = () => {
   const total = DEMO_SCENES.length;
-  const [laptopIdx, setLaptopIdx] = useState(0);
-  const [tabletIdx, setTabletIdx] = useState(1 % total);
+  const [tabletIdx, setTabletIdx] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [failedPhotoIds, setFailedPhotoIds] = useState<Record<string, boolean>>({});
 
-  const laptopScene = DEMO_SCENES[laptopIdx]!;
   const tabletScene = DEMO_SCENES[tabletIdx]!;
   const activePhoto = STUDY_GALLERY_PHOTOS[activePhotoIdx] || STUDY_GALLERY_PHOTOS[0]!;
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
     const id = window.setInterval(() => {
-      setLaptopIdx((i) => (i + 1) % total);
       setTabletIdx((i) => (i + 1) % total);
     }, SCENE_MS);
     return () => window.clearInterval(id);
@@ -195,8 +177,6 @@ export const ProductDemoShowcase: React.FC = () => {
     return () => window.clearTimeout(id);
   }, [activePhotoIdx]);
 
-  const prevLaptop = () => setLaptopIdx((i) => (i - 1 + total) % total);
-  const nextLaptop = () => setLaptopIdx((i) => (i + 1) % total);
   const prevTablet = () => setTabletIdx((i) => (i - 1 + total) % total);
   const nextTablet = () => setTabletIdx((i) => (i + 1) % total);
 
@@ -212,62 +192,25 @@ export const ProductDemoShowcase: React.FC = () => {
     >
       <style>{SHOWCASE_CSS}</style>
 
-      {/* ═══════════════ 0. CONCISE INTRO IN DEEP COCOA ZONE ═══════════════ */}
-      <div className="w-full px-4 sm:px-8 pt-16 sm:pt-24 pb-12 sm:pb-16">
-        <div className="max-w-3xl mx-auto text-center px-3 space-y-3">
-          <h2 className="text-2xl sm:text-4xl font-bold text-[#fffaf0] leading-tight text-balance drop-shadow-[0_2px_12px_rgba(6,2,0,0.85)]">
+      {/* Main Content Container Stretching Smoothly Through the 6× Merge Band */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-16 sm:pt-24 space-y-16 sm:space-y-24">
+
+      {/* ═══════════════ 1. MACBOOK PRO SHOWCASE (SINGLE CLEAN HEADER + SUBTITLE) ═══════════════ */}
+      <div>
+        <div className="max-w-3xl mx-auto text-center px-3 mb-8 sm:mb-10 space-y-3">
+          <h2
+            id="product-demo-heading"
+            className="text-2xl sm:text-4xl font-bold text-[#fffaf0] leading-tight text-balance drop-shadow-[0_2px_12px_rgba(6,2,0,0.85)]"
+          >
             High-End Note Maker &amp; Focus Workspace for Global Students
           </h2>
           <p className="text-sm sm:text-base text-[#f7e5ca] max-w-2xl mx-auto leading-relaxed drop-shadow-[0_1px_6px_rgba(6,2,0,0.8)]">
             One calm desk compiling your notes, textbooks, and lecture videos without heavy bags or distraction.
           </p>
         </div>
-      </div>
 
-      {/* Main Content Container Stretching Smoothly Through the 6× Merge Band */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-16 sm:space-y-24">
-
-      {/* ═══════════════ 1. MACBOOK PRO SHOWCASE (HIGH-CONTRAST IVORY TEXT ON ROASTED COCOA) ═══════════════ */}
-      <div>
-        <div className="max-w-3xl mx-auto px-4 mb-8 text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5d093]/15 border border-[#f5d093]/30 text-[#f5d093] text-xs font-bold uppercase tracking-wider">
-            <span>{laptopScene.section.label}</span>
-            <span>·</span>
-            <span>Slide {laptopIdx + 1} of {total}</span>
-          </div>
-          <h3
-            id="product-demo-heading"
-            className="text-lg sm:text-2xl font-bold text-[#fffaf0] leading-[1.25] text-balance drop-shadow-[0_2px_10px_rgba(10,3,0,0.8)]"
-          >
-            {laptopScene.title}
-          </h3>
-          <p className="text-xs sm:text-sm font-normal text-[#f5e3c6] leading-relaxed max-w-xl mx-auto drop-shadow-[0_1px_6px_rgba(10,3,0,0.7)]">
-            {laptopScene.caption}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] sm:grid-cols-[76px_minmax(0,1fr)_76px] items-stretch">
-          <button
-            type="button"
-            onClick={prevLaptop}
-            aria-label="Previous laptop section preview"
-            className="pds-arrow-col flex items-center justify-center cursor-pointer select-none text-[#f7e1be]/85 hover:text-white drop-shadow-[0_2px_8px_rgba(10,3,0,0.8)]"
-          >
-            <ChevronLeft className="w-9 h-24 sm:w-12 sm:h-32 shrink-0" strokeWidth={1.35} aria-hidden="true" />
-          </button>
-
-          <div className="min-w-0 py-2">
-            <LaptopFrame scene={laptopScene} onSelectSection={setLaptopIdx} />
-          </div>
-
-          <button
-            type="button"
-            onClick={nextLaptop}
-            aria-label="Next laptop section preview"
-            className="pds-arrow-col flex items-center justify-center cursor-pointer select-none text-[#f7e1be]/85 hover:text-white drop-shadow-[0_2px_8px_rgba(10,3,0,0.8)]"
-          >
-            <ChevronRight className="w-9 h-24 sm:w-12 sm:h-32 shrink-0" strokeWidth={1.35} aria-hidden="true" />
-          </button>
+        <div className="min-w-0 py-2">
+          <LaptopFrame />
         </div>
       </div>
 
@@ -360,14 +303,17 @@ export const ProductDemoShowcase: React.FC = () => {
         </div>
       </div>
 
-      {/* ═══════════════ 3. IPAD PRO SHOWCASE (DYNAMIC TEXT WITHOUT BOX WRAPPER) ═══════════════ */}
+      {/* ═══════════════ 3. INTERACTIVE WORKSPACE CAROUSEL (DYNAMICALLY SYNCED TITLE & SUBTITLE) ═══════════════ */}
       <div>
-        <div className="space-y-1.5 text-center mb-6 sm:mb-8 max-w-2xl mx-auto px-3">
+        <div
+          key={tabletScene.section.key}
+          className="space-y-2 text-center mb-6 sm:mb-8 max-w-2xl mx-auto px-3 animate-[pdsFade_320ms_ease-out] motion-reduce:animate-none"
+        >
           <h3 className="text-lg sm:text-2xl font-bold text-[#fffaf0] leading-[1.25] text-balance drop-shadow-[0_2px_10px_rgba(10,3,0,0.85)]">
             {tabletScene.title}
           </h3>
           <p className="text-sm font-medium text-[#f5e3c6] leading-relaxed max-w-xl mx-auto drop-shadow-[0_1px_8px_rgba(10,3,0,0.8)]">
-            {tabletScene.tablet.heading} — {tabletScene.tablet.subheading}
+            {tabletScene.caption}
           </p>
         </div>
 
@@ -475,16 +421,10 @@ export const ProductDemoShowcase: React.FC = () => {
           </div>
 
           <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-[#f8efe2]">
-            <div className="max-w-2xl space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#e5be76]">
-                {activePhoto.eyebrow}
-              </p>
+            <div className="max-w-2xl">
               <h3 className="font-serif text-lg sm:text-2xl font-bold leading-snug">
                 {activePhoto.headline}
               </h3>
-              <p className="text-xs sm:text-[13px] text-[#f3dfc1]/95 leading-relaxed">
-                {activePhoto.description}
-              </p>
             </div>
           </div>
         </div>
