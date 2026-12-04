@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -157,9 +157,33 @@ export const ProductDemoShowcase: React.FC = () => {
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [failedPhotoIds, setFailedPhotoIds] = useState<Record<string, boolean>>({});
+  const [bulletsVisible, setBulletsVisible] = useState(() => prefersReducedMotion());
+  const [showContactEmail, setShowContactEmail] = useState(false);
+  const [showAboutInfo, setShowAboutInfo] = useState(false);
+  const bulletsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const tabletScene = DEMO_SCENES[tabletIdx]!;
   const activePhoto = STUDY_GALLERY_PHOTOS[activePhotoIdx] || STUDY_GALLERY_PHOTOS[0]!;
+
+  useEffect(() => {
+    if (bulletsVisible || typeof IntersectionObserver === 'undefined') {
+      setBulletsVisible(true);
+      return;
+    }
+    const el = bulletsSectionRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setBulletsVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.12 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [bulletsVisible]);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -215,7 +239,7 @@ export const ProductDemoShowcase: React.FC = () => {
       </div>
 
       {/* ═══════════════ 2. CLEAN SCANNABLE HIGHLIGHTS BELOW LAPTOP ═══════════════ */}
-      <div className="max-w-5xl mx-auto py-4 px-2 sm:px-4">
+      <div id="achiev-features-section" ref={bulletsSectionRef} className="max-w-5xl mx-auto py-4 px-2 sm:px-4">
         <div className="text-center space-y-2.5 max-w-2xl mx-auto px-2">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f5d093] drop-shadow-[0_1px_6px_rgba(8,2,0,0.85)]">
             Why Scholars Choose Achiev
@@ -281,11 +305,14 @@ export const ProductDemoShowcase: React.FC = () => {
             <div
               key={item.num}
               className="pt-3.5 border-t border-[#f5d093]/15 flex items-start gap-3"
-              style={{
-                animation: 'pdsPopUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-                animationDelay: `${idx * 0.07}s`,
-                opacity: 0,
-              }}
+              style={
+                bulletsVisible
+                  ? {
+                      animation: 'pdsPopUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both',
+                      animationDelay: `${idx * 0.08}s`,
+                    }
+                  : { opacity: 0, transform: 'translateY(16px) scale(0.98)' }
+              }
             >
               <span className="text-xs font-mono font-bold text-[#f5d093] pt-0.5 shrink-0 tabular-nums drop-shadow-[0_1px_4px_rgba(8,2,0,0.8)]">
                 {item.num}
@@ -616,54 +643,78 @@ export const ProductDemoShowcase: React.FC = () => {
       </div>
 
       {/* ═══════════════ 7. QUIET LEGAL & PRIVACY FOOTER ═══════════════ */}
-      <footer className="max-w-4xl mx-auto pt-6 pb-4 border-t border-[#6b3810]/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#2c1206]">
-        <div>
-          <span className="font-bold">© {new Date().getFullYear()} Ach1ev (Achiev Notes) — Settle Ideas</span>
-          <span className="opacity-75 ml-2">· Official Achieve Notes workspace at ach1ev.com</span>
+      <footer className="max-w-4xl mx-auto pt-6 pb-4 border-t border-[#6b3810]/30 space-y-3 text-xs text-[#2c1206]">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <span className="font-bold">© {new Date().getFullYear()} Ach1ev (Achiev Notes) — Settle Ideas</span>
+            <span className="opacity-75 ml-2">· Official Achieve Notes workspace at ach1ev.com</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4 font-bold text-[#190802]">
+            <button
+              type="button"
+              onClick={() => setShowAboutInfo((prev) => !prev)}
+              className="hover:underline underline-offset-4 cursor-pointer"
+            >
+              About
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById('achiev-features-section')?.scrollIntoView({ behavior: 'smooth' })
+              }
+              className="hover:underline underline-offset-4 cursor-pointer"
+            >
+              Features
+            </button>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="hover:underline underline-offset-4 cursor-pointer"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy'))}
+              className="hover:underline underline-offset-4 cursor-pointer"
+            >
+              Terms of Service
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowContactEmail((prev) => !prev)}
+              className="hover:underline underline-offset-4 cursor-pointer text-[#6b3810]"
+            >
+              Contact Us
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-4 font-bold text-[#190802]">
-          <button
-            type="button"
-            onClick={() => alert('Ach1ev (Achiev Notes) is the premier academic workspace designed for global students and medical scholars to settle ideas, read books side-by-side, and track focus.')}
-            className="hover:underline underline-offset-4 cursor-pointer"
-          >
-            About
-          </button>
-          <button
-            type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="hover:underline underline-offset-4 cursor-pointer"
-          >
-            Features
-          </button>
-          <button
-            type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="hover:underline underline-offset-4 cursor-pointer"
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy'))}
-            className="hover:underline underline-offset-4 cursor-pointer"
-          >
-            Terms of Service
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const el = document.getElementById('contact-email-reveal');
-              if (el) el.classList.toggle('hidden');
-            }}
-            className="hover:underline underline-offset-4 cursor-pointer text-[#6b3810]"
-          >
-            Contact Us
-          </button>
-          <span id="contact-email-reveal" className="hidden text-xs text-[#190802] font-semibold bg-[#f5d093]/30 px-2 py-0.5 rounded">
-            achievtechnologies@gmail.com
-          </span>
-        </div>
+
+        {showContactEmail && (
+          <div className="flex items-center justify-center sm:justify-end">
+            <a
+              href="mailto:achievtechnologies@gmail.com"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#190802] hover:text-[#6b3810] underline underline-offset-4 bg-[#FFF8E8]/85 border border-[#C7A474]/70 px-3 py-1.5 rounded-lg shadow-2xs transition-colors"
+            >
+              <span>achievtechnologies@gmail.com</span>
+            </a>
+          </div>
+        )}
+
+        {showAboutInfo && (
+          <div className="rounded-xl border border-[#C7A474]/70 bg-[#FFFBF4]/90 px-4 py-3 text-xs text-[#2c1206] leading-relaxed flex items-start justify-between gap-3">
+            <p>
+              <strong className="text-[#190802]">Ach1ev (Achiev Notes)</strong> is an academic note-making and focus workspace built for global students and medical scholars to settle ideas, read textbooks side-by-side with ruled notes, organize 3D bookshelf almirahs, and track daily study goals without distraction.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowAboutInfo(false)}
+              className="text-[#6b3810] font-bold hover:underline shrink-0 cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        )}
       </footer>
       </div>
     </section>
