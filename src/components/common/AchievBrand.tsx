@@ -75,16 +75,47 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
         title={title}
       >
         <style>{`
-          @keyframes achievGoldenBling {
-            0%, 100% {
-              transform: scale(0.75) rotate(0deg);
-              opacity: 0.3;
-              filter: drop-shadow(0 0 2px rgba(255, 220, 150, 0.4));
+          @keyframes achiev1SunlightSweep {
+            0% {
+              top: 120%;
+              left: -40%;
+              opacity: 0;
             }
-            50% {
-              transform: scale(1.4) rotate(15deg);
+            1% {
+              opacity: 0.9;
+            }
+            7.5% {
+              top: -50%;
+              left: 45%;
+              opacity: 0.9;
+            }
+            8.2% {
+              top: -50%;
+              left: 45%;
+              opacity: 0;
+            }
+            100% {
+              top: -50%;
+              left: 45%;
+              opacity: 0;
+            }
+          }
+          @keyframes achiev1StarGlint {
+            0%, 6.5% {
+              transform: translate(-50%, -50%) scale(0.15) rotate(0deg);
+              opacity: 0;
+            }
+            9% {
+              transform: translate(-50%, -50%) scale(1.15) rotate(18deg);
               opacity: 1;
-              filter: drop-shadow(0 0 10px rgba(255, 238, 185, 0.98)) drop-shadow(0 0 20px rgba(245, 200, 120, 0.85));
+            }
+            14.5% {
+              transform: translate(-50%, -50%) scale(0.3) rotate(35deg);
+              opacity: 0;
+            }
+            100% {
+              transform: translate(-50%, -50%) scale(0.15) rotate(35deg);
+              opacity: 0;
             }
           }
         `}</style>
@@ -106,26 +137,64 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
             className="w-full h-auto block object-contain bg-transparent select-none"
           />
 
-          {/* Golden bling on the tip of '1' */}
+          {/* Strictly isolated to the '1' in ACH1EV: masked to logo alpha + polygon-clipped to '1' only */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
             style={{
-              top: '24.2%',
-              left: '67.3%',
-              width: '18px',
-              height: '18px',
-              transform: 'translate(-50%, -50%)',
-              zIndex: 10,
+              clipPath:
+                'polygon(62.8% 24.2%, 72.3% 24.2%, 72.3% 63.5%, 63.7% 63.5%, 63.7% 58%, 64.2% 36.2%, 62.8% 35.5%)',
+              WebkitMaskImage: `url(${ACHIEV_LOGIN_LOGO_URL})`,
+              maskImage: `url(${ACHIEV_LOGIN_LOGO_URL})`,
+              WebkitMaskSize: '100% 100%',
+              maskSize: '100% 100%',
+              WebkitMaskRepeat: 'no-repeat',
+              maskRepeat: 'no-repeat',
+              WebkitMaskPosition: 'center',
+              maskPosition: 'center',
+              mixBlendMode: 'screen',
             }}
           >
+            {/* Sunlight Sweep (0% to ~8%) */}
             <div
-              className="w-full h-full rounded-full"
               style={{
-                background: 'radial-gradient(circle, #fffdf2 0%, #ffe18f 45%, rgba(245,190,90,0) 80%)',
-                animation: 'achievGoldenBling 2.2s ease-in-out infinite',
+                position: 'absolute',
+                width: '70%',
+                height: '45%',
+                transform: 'rotate(-25deg)',
+                background:
+                  'linear-gradient(135deg, rgba(255,232,175,0) 0%, rgba(255,232,175,0.45) 45%, rgba(255,245,210,0.55) 50%, rgba(255,232,175,0.25) 55%, rgba(255,232,175,0) 100%)',
+                filter: 'blur(1px)',
+                animation: 'achiev1SunlightSweep 10s ease-in-out infinite',
+                willChange: 'top, left, opacity',
               }}
             />
+
+            {/* 4-Point Star Sparkle at Top Tip (~7% to ~15%) */}
+            <div
+              style={{
+                position: 'absolute',
+                top: '24.8%',
+                left: '67.5%',
+                width: '26px',
+                height: '26px',
+                transform: 'translate(-50%, -50%)',
+                animation: 'achiev1StarGlint 10s ease-in-out infinite',
+                willChange: 'transform, opacity',
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className="w-full h-full text-[#fffbd6]"
+                style={{ filter: 'drop-shadow(0 0 7px rgba(255,230,160,0.98))' }}
+              >
+                <path
+                  d="M12 2C12 8 14 10 22 12C14 14 12 16 12 22C12 16 10 14 2 12C10 10 12 8 12 2Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
           </div>
         </div>
       </div>
