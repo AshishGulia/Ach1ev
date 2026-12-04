@@ -229,14 +229,19 @@ export const ProductDemoShowcase: React.FC = () => {
 
       {/* ═══════════════ 1. MACBOOK PRO SHOWCASE (HIGH-CONTRAST IVORY TEXT ON ROASTED COCOA) ═══════════════ */}
       <div>
-        <div className="space-y-2 text-center mb-6 sm:mb-8">
-          <h2
+        <div className="max-w-3xl mx-auto px-4 mb-8 text-center space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5d093]/15 border border-[#f5d093]/30 text-[#f5d093] text-xs font-bold uppercase tracking-wider">
+            <span>{laptopScene.section.label}</span>
+            <span>·</span>
+            <span>Slide {laptopIdx + 1} of {total}</span>
+          </div>
+          <h3
             id="product-demo-heading"
-            className="text-xl sm:text-3xl font-bold text-[#fffaf0] leading-[1.25] text-balance drop-shadow-[0_2px_12px_rgba(10,3,0,0.75)]"
+            className="text-lg sm:text-2xl font-bold text-[#fffaf0] leading-[1.25] text-balance drop-shadow-[0_2px_10px_rgba(10,3,0,0.8)]"
           >
             {laptopScene.title}
-          </h2>
-          <p className="text-sm font-normal text-[#f5e3c6] leading-relaxed max-w-2xl mx-auto drop-shadow-[0_1px_6px_rgba(10,3,0,0.7)]">
+          </h3>
+          <p className="text-xs sm:text-sm font-normal text-[#f5e3c6] leading-relaxed max-w-xl mx-auto drop-shadow-[0_1px_6px_rgba(10,3,0,0.7)]">
             {laptopScene.caption}
           </p>
         </div>
