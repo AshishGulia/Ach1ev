@@ -41,7 +41,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
     featureLabel: 'Dual PDF + Lined Notes',
     environment: 'Oak Library Alcove',
     headline: 'Read Harrison beside lined handwriting or serif notes with your lecture pinned in the corner.',
-    description: 'Zero tab-switching—highlight textbooks on the left while capturing recall pearls and docked video timestamps on the right.',
+    description: '',
   },
   {
     id: 'shelf-flowcharts',
@@ -51,7 +51,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
     featureLabel: '3D Shelf & Flowcharts',
     environment: 'Evening Mahogany Study',
     headline: 'Carry up to 5 backlit 3D bookshelf almirahs paired with interactive multi-level clinical flowcharts.',
-    description: 'Pull books off tactile shelves straight into split-screen reading and map pathology cascades cleanly.',
+    description: '',
   },
   {
     id: 'tables-library',
@@ -61,7 +61,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
     featureLabel: 'Tables & Recent Files',
     environment: 'Morning Nordic Loft',
     headline: 'Turn textbook photographs into editable tables and browse every PDF or note in one scrollable vault.',
-    description: 'Organize class rosters, schedules, DOCX handouts, and subject folders with instant multi-select download, move, and share.',
+    description: '',
   },
   {
     id: 'focus-timers',
@@ -71,7 +71,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
     featureLabel: 'Trackers & Eye Wellness',
     environment: 'Café Reading Armchair',
     headline: 'Track study hours, MCQs, 20-20-20 eye rest breaks, and peaceful rain soundscapes without leaving focus.',
-    description: 'Stay fresh through marathon revision blocks with gentle ocular rest alerts and 15-minute leisure resets.',
+    description: '',
   },
   {
     id: 'group-study',
@@ -81,7 +81,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
     featureLabel: 'Collaborative Revision',
     environment: 'Espresso Study Table',
     headline: 'When notes, flowcharts, and reference books open together—every group discussion moves twice as fast.',
-    description: 'Compare shared mnemonic decks, revise high-yield tables together, and sync progress seamlessly across Mac, Windows, and iPad.',
+    description: '',
   },
 ];
 
@@ -118,15 +118,11 @@ const PLAN_COMPARISON_ROWS: Array<{
   pro: string | boolean;
   master: string | boolean;
 }> = [
-  { feature: 'Cockpit Dashboard, Habit Trackers & Eye Rest Timer', free: true, pro: true, master: true },
-  { feature: 'Side-by-Side PDF, DOCX & EPUB Reader + Book-Beside-Notes', free: true, pro: true, master: true },
-  { feature: 'Ruled, Dotted & Custom Sepia Paper Studio', free: true, pro: true, master: true },
-  { feature: '3D Bookshelf Almirahs', free: '1 Classic', pro: 'All 5 Designs', master: 'All 5 + Unlimited Backlight' },
-  { feature: 'AI Picture-to-Table Extractor & Schedule Scanner', free: false, pro: true, master: true },
-  { feature: '5 Curated Light/Dark Themes + 10 Abstract Wallpapers', free: 'Standard', pro: true, master: true },
-  { feature: 'Interactive Clinical Flowcharts & Mind Maps', free: 'Starter', pro: 'Full Builder', master: 'Multi-Level Unlimited' },
-  { feature: 'Personal Google Drive Vault & Cross-Platform Import', free: false, pro: 'Basic Sync', master: 'Unlimited Vault + Hotline' },
-  { feature: 'Academic Membership Pricing', free: '₹0 Forever', pro: '₹100/mo · ₹1,200/yr', master: '₹300/mo · ₹3,600/yr' },
+  { feature: '3D Bookshelf Almirahs', free: '1 Classic', pro: '3', master: 'All 5' },
+  { feature: 'AI Picture-to-Table Extractor & Schedule Scanner', free: false, pro: false, master: true },
+  { feature: '5 Curated Light/Dark Themes + 10 Abstract Wallpapers', free: 'Default Theme & Wallpaper', pro: 'Default Theme & Wallpaper', master: true },
+  { feature: 'Interactive Clinical Flowcharts & Mind Maps', free: '5', pro: '10', master: 'Unlimited' },
+  { feature: 'Personal Drive Vault for books & files', free: false, pro: false, master: true },
 ];
 
 const SHOWCASE_CSS = `
@@ -368,9 +364,6 @@ export const ProductDemoShowcase: React.FC = () => {
       {/* ═══════════════ 3. IPAD PRO SHOWCASE (DYNAMIC TEXT WITHOUT BOX WRAPPER) ═══════════════ */}
       <div>
         <div className="space-y-1.5 text-center mb-6 sm:mb-8 max-w-2xl mx-auto px-3">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#f8dca8] drop-shadow-[0_1px_8px_rgba(10,3,0,0.85)]">
-            Bedside &amp; Companion · iPad Pro View
-          </p>
           <h3 className="text-lg sm:text-2xl font-bold text-[#fffaf0] leading-[1.25] text-balance drop-shadow-[0_2px_10px_rgba(10,3,0,0.85)]">
             {tabletScene.title}
           </h3>
@@ -686,26 +679,46 @@ export const ProductDemoShowcase: React.FC = () => {
       </div>
 
       {/* ═══════════════ 7. QUIET LEGAL & PRIVACY FOOTER ═══════════════ */}
-      <footer className="max-w-4xl mx-auto pt-4 border-t border-[#6b3810]/30 flex flex-wrap items-center justify-between gap-3 text-xs text-[#2c1206]">
+      <footer className="max-w-4xl mx-auto pt-6 pb-4 border-t border-[#6b3810]/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#2c1206]">
         <div>
           <span className="font-bold">© {new Date().getFullYear()} Ach1ev (Achiev Notes) — Settle Ideas</span>
           <span className="opacity-75 ml-2">· Official Achieve Notes workspace at ach1ev.com</span>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4 font-bold text-[#190802]">
+          <button
+            type="button"
+            onClick={() => alert('Ach1ev (Achiev Notes) is the premier academic workspace designed for global students and medical scholars to settle ideas, read books side-by-side, and track focus.')}
+            className="hover:underline underline-offset-4 cursor-pointer"
+          >
+            About
+          </button>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="hover:underline underline-offset-4 cursor-pointer"
+          >
+            Features
+          </button>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="hover:underline underline-offset-4 cursor-pointer"
+          >
+            Sign In
+          </button>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy'))}
-            className="font-bold text-[#190802] hover:underline underline-offset-4 cursor-pointer"
+            className="hover:underline underline-offset-4 cursor-pointer"
           >
-            Privacy Policy
+            Terms of Service
           </button>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('achiev_skip_create_note'))}
-            className="font-bold text-[#190802] hover:underline underline-offset-4 cursor-pointer"
+          <a
+            href="mailto:achievtechnologies@gmail.com"
+            className="hover:underline underline-offset-4 cursor-pointer text-[#6b3810]"
           >
-            Open Studio
-          </button>
+            Contact Us: achievtechnologies@gmail.com
+          </a>
         </div>
       </footer>
       </div>
