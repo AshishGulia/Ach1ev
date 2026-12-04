@@ -75,25 +75,24 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
         title={title}
       >
         <style>{`
-          @keyframes achievOneUpwardShine {
+          @keyframes achievSunlightSweep {
             0% {
-              top: 64%;
+              top: 120%;
               opacity: 0;
             }
-            8% {
-              top: 61%;
-              opacity: 0.95;
+            3% {
+              opacity: 0.85;
             }
-            72% {
-              top: 23%;
-              opacity: 0.95;
+            14% {
+              top: -50%;
+              opacity: 0.85;
             }
-            84% {
-              top: 19%;
+            17% {
+              top: -50%;
               opacity: 0;
             }
             100% {
-              top: 19%;
+              top: -50%;
               opacity: 0;
             }
           }
@@ -137,14 +136,14 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
             <div
               style={{
                 position: 'absolute',
-                left: '58%',
-                width: '18%',
-                height: '25%',
-                transform: 'translateY(-50%) rotate(-22deg)',
+                left: '-20%',
+                right: '-20%',
+                height: '40%',
+                transform: 'rotate(-22deg)',
                 background:
-                  'linear-gradient(135deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.92) 40%, rgba(255,230,130,0.85) 50%, rgba(255,255,255,0.2) 60%, rgba(255,255,255,0) 100%)',
-                filter: 'blur(0.8px)',
-                animation: 'achievOneUpwardShine 7.5s linear infinite',
+                  'linear-gradient(135deg, rgba(255,226,168,0) 0%, rgba(255,226,168,0.38) 40%, rgba(245,200,120,0.42) 50%, rgba(255,226,168,0.22) 60%, rgba(255,226,168,0) 100%)',
+                filter: 'blur(1.2px)',
+                animation: 'achievSunlightSweep 10s ease-in-out infinite',
                 willChange: 'top, opacity',
               }}
             />
