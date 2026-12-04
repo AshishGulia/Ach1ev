@@ -81,15 +81,15 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
               left: -40%;
               opacity: 0;
             }
-            1% {
-              opacity: 0.9;
+            1.5% {
+              opacity: 0.85;
             }
-            7.5% {
+            14% {
               top: -50%;
               left: 45%;
-              opacity: 0.9;
+              opacity: 0.85;
             }
-            8.2% {
+            16% {
               top: -50%;
               left: 45%;
               opacity: 0;
@@ -101,15 +101,15 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
             }
           }
           @keyframes achiev1StarGlint {
-            0%, 6.5% {
+            0%, 12% {
               transform: translate(-50%, -50%) scale(0.15) rotate(0deg);
               opacity: 0;
             }
-            9% {
-              transform: translate(-50%, -50%) scale(1.15) rotate(18deg);
+            16% {
+              transform: translate(-50%, -50%) scale(1.2) rotate(18deg);
               opacity: 1;
             }
-            14.5% {
+            26% {
               transform: translate(-50%, -50%) scale(0.3) rotate(35deg);
               opacity: 0;
             }
@@ -155,7 +155,7 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
               mixBlendMode: 'screen',
             }}
           >
-            {/* Sunlight Sweep (0% to ~8%) */}
+            {/* Sunlight Sweep (slower, every 5s) */}
             <div
               style={{
                 position: 'absolute',
@@ -164,13 +164,13 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
                 transform: 'rotate(-25deg)',
                 background:
                   'linear-gradient(135deg, rgba(255,232,175,0) 0%, rgba(255,232,175,0.45) 45%, rgba(255,245,210,0.55) 50%, rgba(255,232,175,0.25) 55%, rgba(255,232,175,0) 100%)',
-                filter: 'blur(1px)',
-                animation: 'achiev1SunlightSweep 10s ease-in-out infinite',
+                filter: 'blur(1.2px)',
+                animation: 'achiev1SunlightSweep 5s ease-in-out infinite',
                 willChange: 'top, left, opacity',
               }}
             />
 
-            {/* 4-Point Star Sparkle at Top Tip (~7% to ~15%) */}
+            {/* 4-Point Star Sparkle at Top Tip (slower, every 5s) */}
             <div
               style={{
                 position: 'absolute',
@@ -179,7 +179,7 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
                 width: '26px',
                 height: '26px',
                 transform: 'translate(-50%, -50%)',
-                animation: 'achiev1StarGlint 10s ease-in-out infinite',
+                animation: 'achiev1StarGlint 5s ease-in-out infinite',
                 willChange: 'transform, opacity',
               }}
             >
