@@ -314,8 +314,66 @@ html.dark .atelier-root {
 
 .atelier-tr-h .atelier-eyebrow {
   color: var(--at-ink);
-  opacity: .8;
+  opacity: .95;
   font-size: 10px;
+  font-weight: 700;
+}
+
+/* High Contrast Tracker Colors & Contrast for Light & Dark Themes */
+:not(.dark) .atelier-tracker .atelier-tr-val {
+  color: #0f172a !important;
+  font-weight: 800;
+}
+.dark .atelier-tracker .atelier-tr-val,
+.theme-1-dark .atelier-tracker .atelier-tr-val {
+  color: #fef3c7 !important;
+  font-weight: 800;
+}
+:not(.dark) .atelier-tracker .atelier-eyebrow {
+  color: #1e293b !important;
+  font-weight: 700;
+  opacity: 0.95;
+}
+.dark .atelier-tracker .atelier-eyebrow,
+.theme-1-dark .atelier-tracker .atelier-eyebrow {
+  color: #fbbf24 !important;
+  opacity: 0.95;
+}
+:not(.dark) .atelier-tracker .atelier-tr-sub {
+  color: #334155 !important;
+  font-weight: 600;
+}
+.dark .atelier-tracker .atelier-tr-sub,
+.theme-1-dark .atelier-tracker .atelier-tr-sub {
+  color: #e2e8f0 !important;
+}
+:not(.dark) .atelier-v-bars i {
+  background: #cbd5e1;
+}
+:not(.dark) .atelier-v-bars i.on {
+  background: #1e293b !important;
+}
+.dark .atelier-v-bars i,
+.theme-1-dark .atelier-v-bars i {
+  background: #382518;
+}
+.dark .atelier-v-bars i.on,
+.theme-1-dark .atelier-v-bars i.on {
+  background: #fbbf24 !important;
+}
+:not(.dark) .atelier-v-dots i {
+  background: #cbd5e1;
+}
+:not(.dark) .atelier-v-dots i.on {
+  background: #1e293b !important;
+}
+.dark .atelier-v-dots i,
+.theme-1-dark .atelier-v-dots i {
+  background: #382518;
+}
+.dark .atelier-v-dots i.on,
+.theme-1-dark .atelier-v-dots i.on {
+  background: #fbbf24 !important;
 }
 
 .atelier-tr-del {

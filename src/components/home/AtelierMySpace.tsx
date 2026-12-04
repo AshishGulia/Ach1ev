@@ -1,6 +1,6 @@
 import './atelier.css';
 import React, { useState, useEffect } from 'react';
-import { SubjectCourse, StudyTask, UserProfile, RosterEvent, DesignId, MedicalBook, Notebook } from '../../types';
+import { SubjectCourse, StudyTask, UserProfile, RosterEvent, DesignId, MedicalBook, Notebook, DeveloperSuggestion } from '../../types';
 import {
   Search,
   Settings,
@@ -39,7 +39,7 @@ import {
   ACHIEV_FEATURES_GUIDE_PAGES,
   buildAchievGuideDataUrl,
 } from '../../data/achievSampleDocs';
-import { getPlanLimits, openSubscriptionUpgradeModal } from '../../utils/subscriptionLimits';
+import { getPlanLimits, openSubscriptionUpgradeModal, isCurrentUserOwner } from '../../utils/subscriptionLimits';
 import {
   getFocusTimerState,
   getPracticeLogs,

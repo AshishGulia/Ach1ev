@@ -25,6 +25,7 @@ import {
 import { Sidebar } from '../common/Sidebar';
 import { WindowsHeader } from '../common/WindowsHeader';
 import { AuthPortal } from '../auth/AuthPortal';
+import { TalkToDeveloperModal } from '../developer/TalkToDeveloperModal';
 import type { SettingsTabId } from '../settings/SettingsModal';
 import type { DeletedItem } from '../recycle/RecycleBinView';
 import {
@@ -76,7 +77,6 @@ const MnemonicDashboard = lazy(() => import('../mnemonics/MnemonicDashboard').th
 const LeisureDashboard = lazy(() => import('../leisure/LeisureDashboard').then((m) => ({ default: m.LeisureDashboard })));
 const AskGeminiModal = lazy(() => import('../common/AskGeminiModal').then((m) => ({ default: m.AskGeminiModal })));
 const ReadStudioView = lazy(() => import('../reader/ReadStudioView').then((m) => ({ default: m.ReadStudioView })));
-const TalkToDeveloperModal = lazy(() => import('../developer/TalkToDeveloperModal').then((m) => ({ default: m.TalkToDeveloperModal })));
 const SubscriptionModal = lazy(() => import('../subscription/SubscriptionModal').then((m) => ({ default: m.SubscriptionModal })));
 const PenStudio = lazy(() => import('../PenStudio').then((m) => ({ default: m.PenStudio })));
 const PdfWorkspace = lazy(() => import('../PdfWorkspace').then((m) => ({ default: m.PdfWorkspace })));

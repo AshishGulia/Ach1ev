@@ -1462,8 +1462,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {[
                     {
                       id: 'wp-1',
-                      title: 'Sunrise',
-                      path: '/assets/aistudio/ahmetyuksek-sunrise-mountains-9821308_1920_result_fe248584.webp',
+                      title: 'Summit',
+                      path: '/src/assets/images/wallpaper_1_1796397904985.jpg',
                     },
                     {
                       id: 'wp-2',
@@ -1482,8 +1482,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     },
                     {
                       id: 'wp-5',
-                      title: 'Galaxy',
-                      path: '/assets/aistudio/wallpaperswide.com-milky-way-galactic-core-across-the-night-sky-wallpaper-2560x1440_result_6dffa9c5.webp',
+                      title: 'Sunrise',
+                      path: '/assets/aistudio/ahmetyuksek-sunrise-mountains-9821308_1920_result_fe248584.webp',
                     },
                     {
                       id: 'wp-6',

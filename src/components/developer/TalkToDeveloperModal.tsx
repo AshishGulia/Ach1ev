@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { DeveloperSuggestion } from '../../types';
 import { INITIAL_DEVELOPER_SUGGESTIONS } from '../../data/subscriptionData';
+import { isCurrentUserOwner } from '../../utils/subscriptionLimits';
 import {
   MessageSquare,
   Sparkles,
@@ -107,6 +108,12 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
     setTimeout(() => setSubmittedFeedback(false), 3000);
   };
 
+  const isOwner = isCurrentUserOwner();
+  const rawSuggestions = isOwner
+    ? suggestions
+    : suggestions.filter((s) => s.studentName === studentName || s.studentName === 'User');
+  const displayedSuggestions = [...rawSuggestions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
   const panel = (
       <div className={
         isWorkspaceView
@@ -138,7 +145,7 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5 text-amber-500" />
-                <span>Developer Chat ({suggestions.length})</span>
+                <span>Developer Chat ({displayedSuggestions.length})</span>
               </button>
 
               <button
@@ -205,7 +212,7 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5" />
-                <span>Developer Chat ({suggestions.length})</span>
+                <span>Developer Chat ({displayedSuggestions.length})</span>
               </button>
 
               <button
@@ -407,15 +414,23 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
                 Live feedback stream between you and the development team:
               </p>
 
-              {suggestions.length === 0 && (
-                <div className="p-8 rounded-2xl border border-dashed border-stone-300 dark:border-[#382518] text-center space-y-2">
-                  <MessageSquare className="w-8 h-8 mx-auto text-[#A47C43]/60" />
-                  <p className="text-xs font-semibold text-stone-700 dark:text-stone-200">No developer chat messages yet</p>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Submit a suggestion with a picture or video to start a feedback thread.</p>
+              {isOwner && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-2">
+                  <span>👑 Owner Developer Inbox (All user feedback comments sorted date-wise, newest first)</span>
                 </div>
               )}
 
-              {suggestions.map((sug) => (
+              {displayedSuggestions.length === 0 && (
+                <div className="p-8 rounded-2xl border border-dashed border-stone-300 dark:border-[#382518] text-center space-y-2">
+                  <MessageSquare className="w-8 h-8 mx-auto text-[#A47C43]/60" />
+                  <p className="text-xs font-semibold text-stone-700 dark:text-stone-200">No developer chat messages yet</p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                    {isOwner ? 'No user feedback submissions yet.' : 'Your submitted feedback and replies from developer will appear here.'}
+                  </p>
+                </div>
+              )}
+
+              {displayedSuggestions.map((sug) => (
                 <div
                   key={sug.id}
                   className="themed-glass-card p-4 rounded-xl bg-stone-50 dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-3"
@@ -430,6 +445,11 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
                           {sug.title}
                         </h4>
                       </div>
+                      {isOwner && (
+                        <div className="text-[10px] text-amber-700 dark:text-amber-400 font-mono mt-1">
+                          By: <strong>{sug.studentName || 'Student'}</strong> · {new Date(sug.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                        </div>
+                      )}
                       <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-1">
                         "{sug.suggestion}"
                       </p>
