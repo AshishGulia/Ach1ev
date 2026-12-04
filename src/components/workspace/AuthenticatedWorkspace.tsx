@@ -1429,15 +1429,12 @@ export const AuthenticatedWorkspace: React.FC = () => {
   const activeThemeMeta = getThemeMeta(activeDesign);
   const themeWallpaperUri = isDarkMode ? activeThemeMeta.darkWallpaperUri : activeThemeMeta.lightWallpaperUri;
   const appWallpaperUri = customWallpaperUri || themeWallpaperUri;
+  // Exact Theme 1 parity: 0.96 in light mode, 0.92 in dark mode across all Themes 1–5
   const appWallpaperOpacity = customWallpaperUri
     ? customWallpaperOpacity
-    : activeDesign === '1' && !isDarkMode
-      ? 0.96
-      : activeDesign === '5' && isDarkMode
-        ? 0.14
-        : isDarkMode
-          ? 0.92
-          : 0.9;
+    : isDarkMode
+      ? 0.92
+      : 0.96;
 
   return (
     <div
@@ -1460,7 +1457,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
             backgroundPosition: 'center center',
             backgroundRepeat: 'no-repeat',
             opacity: appWallpaperOpacity,
-            filter: !customWallpaperUri && activeDesign === '5' && isDarkMode ? 'brightness(0.45) contrast(1.18)' : undefined,
+            filter: undefined,
           }}
         />
       )}

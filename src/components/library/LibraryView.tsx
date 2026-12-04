@@ -2470,33 +2470,33 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
         const shellClass = isHeritage
           ? isDarkMode
-            ? 'bg-[#18110c] border border-[#4b3322] text-[#efe4d4]'
-            : 'bg-[#fbf9f5] border border-amber-900/30 text-stone-800'
-          : `border ${activeDesign === '4' ? 'backdrop-blur-xl' : ''}`;
+            ? 'bg-[#18110c]/92 backdrop-blur-md border border-[#4b3322] text-[#efe4d4]'
+            : 'bg-[#fbf9f5]/92 backdrop-blur-md border border-amber-900/30 text-stone-800'
+          : 'border backdrop-blur-md';
 
         const shellStyle: React.CSSProperties | undefined = isHeritage
           ? undefined
-          : { backgroundColor: solidShellBg, borderColor: 'var(--th-border)', color: 'var(--th-ink)' };
+          : { backgroundColor: 'color-mix(in srgb, var(--th-surface) 88%, transparent)', borderColor: 'var(--th-border)', color: 'var(--th-ink)' };
 
         const headerClass = isHeritage
           ? isDarkMode
-            ? 'bg-[#140e0a] border-[#382518]'
-            : 'bg-stone-50/95 border-stone-200'
+            ? 'bg-[#140e0a]/90 border-[#382518]'
+            : 'bg-stone-50/90 border-stone-200'
           : 'themed-glass-bar';
 
         const headerStyle: React.CSSProperties | undefined = isHeritage
           ? undefined
-          : { backgroundColor: 'var(--th-header)', borderColor: 'var(--th-border)', color: 'var(--th-ink)' };
+          : { backgroundColor: 'color-mix(in srgb, var(--th-header) 85%, transparent)', borderColor: 'var(--th-border)', color: 'var(--th-ink)' };
 
         const bodyBg = isHeritage
           ? isDarkMode
-            ? 'bg-[#110c09]'
+            ? 'bg-[#110c09]/80'
             : 'bg-stone-50/60'
           : '';
 
         const bodyStyle: React.CSSProperties | undefined = isHeritage
           ? undefined
-          : { backgroundColor: solidShellBg, color: 'var(--th-ink)' };
+          : { backgroundColor: 'color-mix(in srgb, var(--th-surface) 82%, transparent)', color: 'var(--th-ink)' };
 
         // Combine curated & workspace books cleanly by subject
         const combinedBooksMap = new Map<string, any>();

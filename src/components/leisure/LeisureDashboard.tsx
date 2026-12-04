@@ -2296,10 +2296,26 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
   const [vocabSelectedOpt, setVocabSelectedOpt] = useState<number | null>(null);
   const [vocabScore, setVocabScore] = useState(0);
 
-  // Interactive 8x8 Chess Tactical Puzzles
+  // Interactive Tournament Chess Board & Tactical Studies
+  const INITIAL_CHESS_SETUP: Record<string, string> = {
+    a8: '♜', b8: '♞', c8: '♝', d8: '♛', e8: '♚', f8: '♝', g8: '♞', h8: '♜',
+    a7: '♟', b7: '♟', c7: '♟', d7: '♟', e7: '♟', f7: '♟', g7: '♟', h7: '♟',
+    a2: '♙', b2: '♙', c2: '♙', d2: '♙', e2: '♙', f2: '♙', g2: '♙', h2: '♙',
+    a1: '♖', b1: '♘', c1: '♗', d1: '♕', e1: '♔', f1: '♗', g1: '♘', h1: '♖',
+  };
+  const [chessMode, setChessMode] = useState<'sandbox' | 'puzzle'>('sandbox');
+  const [chessFlipped, setChessFlipped] = useState(false);
+  const [chessTurn, setChessTurn] = useState<'w' | 'b'>('w');
+  const [chessHistory, setChessHistory] = useState<string[]>([]);
+  const [chessCapturedWhite, setChessCapturedWhite] = useState<string[]>([]);
+  const [chessCapturedBlack, setChessCapturedBlack] = useState<string[]>([]);
+  const [sandboxBoard, setSandboxBoard] = useState<Record<string, string>>(INITIAL_CHESS_SETUP);
+  const [sandboxSelectedSq, setSandboxSelectedSq] = useState<string | null>(null);
   const [chessPuzzleIdx, setChessPuzzleIdx] = useState(0);
   const [chessSelectedSq, setChessSelectedSq] = useState<string | null>(null);
   const [chessStatus, setChessStatus] = useState<'idle' | 'solved' | 'wrong'>('idle');
+  const [mapContinentFilter, setMapContinentFilter] = useState<'ALL' | 'Americas' | 'Europe' | 'Africa' | 'Asia' | 'Oceania'>('ALL');
+  const [artLightbox, setArtLightbox] = useState<boolean>(false);
 
   // Language Bytes Flashcards & Poetry Haiku
   const [langFilter, setLangFilter] = useState<'ALL' | 'ER Spanish' | 'Latin/Greek Roots'>('ALL');
@@ -4638,128 +4654,410 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                 );
               })()}
 
-              {/* CONSOLE K: INTERACTIVE 8x8 TACTICAL CHESS PUZZLES */}
+              {/* CONSOLE K: INTERACTIVE AUTHENTIC TOURNAMENT CHESS INTERFACE */}
               {activeConsoleSlab.consoleId === 'chess' && (() => {
                 const puzzles = [
                   {
                     title: 'Royal Knight Fork (White to Move)',
-                    clue: 'Select the White Knight and leap to fork Black King & Rook simultaneously.',
+                    clue: 'Select the White Knight on e4 and leap to fork Black King & Rook simultaneously.',
                     pieces: { e4: '♘', e8: '♚', g8: '♜', c8: '♝', d2: '♙', g1: '♔' } as Record<string, string>,
                     fromSq: 'e4',
                     targetSq: 'f6',
-                    explanation: 'Nf6+! delivers check to the King on e8 while attacking the Rook on g8.',
+                    explanation: 'Nf6+! delivers check to the King on e8 while winning the Rook on g8.',
                   },
                   {
                     title: 'Back-Rank Checkmate in 1 (White to Move)',
-                    clue: 'Select the White Rook and sweep to the 8th rank for checkmate.',
+                    clue: 'Select the White Rook on d1 and sweep to the 8th rank for decisive checkmate.',
                     pieces: { d1: '♖', g8: '♚', f7: '♟', g7: '♟', h7: '♟', g1: '♔' } as Record<string, string>,
                     fromSq: 'd1',
                     targetSq: 'd8',
-                    explanation: 'Rd8#! Black King is trapped behind its own pawns on f7-h7.',
+                    explanation: 'Rd8#! Black King has no escape luft behind pawns on f7-h7.',
                   },
                   {
-                    title: 'Queen Diagonal Battery Mate (White to Move)',
-                    clue: 'Select the White Queen on f3 and strike f7 protected by the Bishop on c4.',
+                    title: 'Scholar’s Queen Battery Mate (White to Move)',
+                    clue: 'Select the White Queen on f3 and deliver checkmate on f7 supported by Bishop on c4.',
                     pieces: { f3: '♕', c4: '♗', e8: '♚', d8: '♛', f7: '♟', e1: '♔' } as Record<string, string>,
                     fromSq: 'f3',
                     targetSq: 'f7',
-                    explanation: 'Qxf7#! Supported by the Bishop on c4 (Scholar’s tactical pattern).',
+                    explanation: 'Qxf7#! Protected by the Bishop on c4, King cannot capture.',
+                  },
+                  {
+                    title: 'Smothered Mate Pattern (White to Move)',
+                    clue: 'Select White Knight on e5 and leap into f7 to execute classic smothered mate.',
+                    pieces: { e5: '♘', g8: '♜', h8: '♚', g7: '♟', h7: '♟', f7: '♟', g1: '♔' } as Record<string, string>,
+                    fromSq: 'e5',
+                    targetSq: 'f7',
+                    explanation: 'Nf7#! Black King is completely smothered by friendly pawns and rook.',
                   },
                 ];
+
+                const isWhite = (p: string) => ['♔', '♕', '♖', '♗', '♘', '♙'].includes(p);
+                const isBlack = (p: string) => ['♚', '♛', '♜', '♝', '♞', '♟'].includes(p);
+
+                // Files & Ranks according to flip state
+                const defaultFiles = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+                const defaultRanks = ['8', '7', '6', '5', '4', '3', '2', '1'];
+                const displayFiles = chessFlipped ? [...defaultFiles].reverse() : defaultFiles;
+                const displayRanks = chessFlipped ? [...defaultRanks].reverse() : defaultRanks;
+
+                // Handle sandbox board move
+                const handleSandboxSquareClick = (sq: string) => {
+                  const pieceOnSq = sandboxBoard[sq];
+                  if (!sandboxSelectedSq) {
+                    if (pieceOnSq) {
+                      setSandboxSelectedSq(sq);
+                    }
+                  } else if (sandboxSelectedSq === sq) {
+                    setSandboxSelectedSq(null);
+                  } else {
+                    const movingPiece = sandboxBoard[sandboxSelectedSq];
+                    if (!movingPiece) {
+                      setSandboxSelectedSq(null);
+                      return;
+                    }
+                    // If target square has a friendly piece of same color, switch selection
+                    if (pieceOnSq && ((isWhite(movingPiece) && isWhite(pieceOnSq)) || (isBlack(movingPiece) && isBlack(pieceOnSq)))) {
+                      setSandboxSelectedSq(sq);
+                      return;
+                    }
+
+                    // Execute move
+                    const newBoard = { ...sandboxBoard };
+                    delete newBoard[sandboxSelectedSq];
+                    newBoard[sq] = movingPiece;
+
+                    // Capture tracking
+                    if (pieceOnSq) {
+                      if (isBlack(pieceOnSq)) {
+                        setChessCapturedWhite((prev) => [...prev, pieceOnSq]);
+                      } else {
+                        setChessCapturedBlack((prev) => [...prev, pieceOnSq]);
+                      }
+                    }
+
+                    // Notation
+                    const isCapture = !!pieceOnSq;
+                    const pieceSym = ['♙', '♟'].includes(movingPiece) ? '' : movingPiece;
+                    const moveNotation = `${pieceSym}${isCapture ? 'x' : ''}${sq}`;
+                    setChessHistory((prev) => [...prev, moveNotation]);
+
+                    setSandboxBoard(newBoard);
+                    setSandboxSelectedSq(null);
+                    setChessTurn((t) => (t === 'w' ? 'b' : 'w'));
+                  }
+                };
+
+                // Tactical puzzle logic
                 const pz = puzzles[chessPuzzleIdx % puzzles.length];
-                const boardPieces = { ...pz.pieces };
+                const puzzleBoardPieces = { ...pz.pieces };
                 if (chessStatus === 'solved') {
-                  delete boardPieces[pz.fromSq];
-                  boardPieces[pz.targetSq] = pz.pieces[pz.fromSq];
+                  delete puzzleBoardPieces[pz.fromSq];
+                  puzzleBoardPieces[pz.targetSq] = pz.pieces[pz.fromSq];
                 }
-                const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-                const ranks = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
                 return (
-                  <div className="p-6 rounded-3xl bg-[#1a120d] border border-[#382518] grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                    <div className="max-w-[300px] mx-auto w-full aspect-square grid grid-cols-8 border-2 border-[#5c3d24] rounded-xl overflow-hidden shadow-xl">
-                      {ranks.map((r, ri) =>
-                        files.map((f, fi) => {
-                          const sq = f + r;
-                          const isLight = (ri + fi) % 2 === 0;
-                          const piece = boardPieces[sq];
-                          const isSel = chessSelectedSq === sq;
-                          return (
-                            <button
-                              key={sq}
-                              type="button"
-                              onClick={() => {
-                                if (chessStatus === 'solved') return;
-                                if (!chessSelectedSq) {
-                                  if (boardPieces[sq]) setChessSelectedSq(sq);
-                                } else if (chessSelectedSq === sq) {
-                                  setChessSelectedSq(null);
-                                } else {
-                                  if (chessSelectedSq === pz.fromSq && sq === pz.targetSq) {
-                                    setChessStatus('solved');
-                                    setChessSelectedSq(null);
-                                  } else {
-                                    setChessStatus('wrong');
-                                    setChessSelectedSq(null);
-                                  }
-                                }
-                              }}
-                              className={`flex items-center justify-center text-xl sm:text-2xl select-none cursor-pointer transition-all ${
-                                isSel
-                                  ? 'bg-amber-400 text-stone-950'
-                                  : chessStatus === 'solved' && sq === pz.targetSq
-                                  ? 'bg-[#A47C43] text-white'
-                                  : isLight
-                                  ? 'bg-[#e6d5b8] text-stone-900'
-                                  : 'bg-[#7d5533] text-stone-950'
-                              }`}
-                            >
-                              {piece || ''}
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-
-                    <div className="space-y-4">
-                      <div>
-                        <span className="text-[10px] font-mono uppercase text-amber-400">
-                          Tactic {(chessPuzzleIdx % puzzles.length) + 1} / {puzzles.length}
-                        </span>
-                        <h4 className="font-serif text-lg font-bold text-stone-100 mt-1">{pz.title}</h4>
-                        <p className="text-xs text-stone-300 mt-1">{pz.clue}</p>
+                  <div className="p-5 sm:p-6 rounded-3xl bg-[#140e0a] border border-[#382518] space-y-5 shadow-2xl">
+                    {/* Header: Mode Switcher, Turn Indicator & Controls */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#2d1b11]">
+                      <div className="flex items-center gap-2">
+                        <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">
+                          ♟️
+                        </div>
+                        <div>
+                          <h4 className="font-serif text-base font-bold text-stone-100">
+                            Tournament Chess Console
+                          </h4>
+                          <p className="text-[11px] text-stone-400">
+                            FIDE Classical standard coordinates, authentic wood board & tactical studies
+                          </p>
+                        </div>
                       </div>
 
-                      {chessStatus === 'solved' && (
-                        <div className="p-3.5 rounded-xl bg-[#A47C43]/25 border border-[#A47C43] text-xs text-stone-100">
-                          <strong>Check! Brilliant Move:</strong> {pz.explanation}
-                        </div>
-                      )}
-                      {chessStatus === 'wrong' && (
-                        <div className="p-3 rounded-xl bg-[#7f1d1d]/25 border border-[#7f1d1d] text-xs text-rose-200">
-                          Not the strongest tactical reply — click the attacking piece first, then target square!
-                        </div>
-                      )}
-
-                      <div className="flex items-center gap-2">
+                      {/* Mode Switcher Tabs */}
+                      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#0d0906] border border-[#382518]">
                         <button
                           type="button"
-                          onClick={() => { setChessStatus('idle'); setChessSelectedSq(null); }}
-                          className="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold cursor-pointer"
+                          onClick={() => {
+                            setChessMode('sandbox');
+                            setSandboxSelectedSq(null);
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all ${
+                            chessMode === 'sandbox'
+                              ? 'bg-[#A47C43] text-white shadow-md'
+                              : 'text-stone-400 hover:text-stone-200'
+                          }`}
                         >
-                          Reset Board
+                          Free Play (Sandbox)
                         </button>
                         <button
                           type="button"
                           onClick={() => {
-                            setChessPuzzleIdx((i) => i + 1);
+                            setChessMode('puzzle');
                             setChessStatus('idle');
                             setChessSelectedSq(null);
                           }}
-                          className="px-4 py-2 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold cursor-pointer"
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all ${
+                            chessMode === 'puzzle'
+                              ? 'bg-[#A47C43] text-white shadow-md'
+                              : 'text-stone-400 hover:text-stone-200'
+                          }`}
                         >
-                          Next Tactic →
+                          Master Tactics ({puzzles.length})
                         </button>
+                      </div>
+                    </div>
+
+                    {/* Main Chessboard + Information Side Panel */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      {/* Left: Tournament 8x8 Board with Coordinates Border */}
+                      <div className="lg:col-span-7 flex flex-col items-center">
+                        {/* Top Captured Tray (Black's captures / White pieces lost) */}
+                        <div className="w-full max-w-[380px] flex items-center justify-between px-2 py-1 text-xs text-stone-300">
+                          <div className="flex items-center gap-1 min-h-[22px]">
+                            <span className="text-[10px] uppercase font-mono text-stone-400">Black captures:</span>
+                            <div className="flex flex-wrap text-sm gap-0.5">
+                              {chessCapturedBlack.map((c, ci) => (
+                                <span key={ci} className="text-stone-300 drop-shadow">{c}</span>
+                              ))}
+                            </div>
+                          </div>
+                          {chessMode === 'sandbox' && (
+                            <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${chessTurn === 'b' ? 'bg-stone-800 text-amber-300 border border-stone-600' : 'opacity-40'}`}>
+                              Black {chessTurn === 'b' ? '●' : ''}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Tournament Board Container with Rank & File Label Rails */}
+                        <div className="relative p-2.5 sm:p-3 rounded-2xl bg-[#26170d] border-4 border-[#3e2313] shadow-2xl">
+                          {/* Top Files Header (a–h) */}
+                          <div className="grid grid-cols-8 pb-1 px-4 text-center text-[10px] font-mono text-amber-200/70 select-none">
+                            {displayFiles.map((f) => (
+                              <span key={f}>{f}</span>
+                            ))}
+                          </div>
+
+                          <div className="flex items-center">
+                            {/* Left Ranks Rail (8–1) */}
+                            <div className="flex flex-col justify-around pr-1.5 text-[10px] font-mono text-amber-200/70 select-none h-[280px] sm:h-[340px]">
+                              {displayRanks.map((r) => (
+                                <span key={r}>{r}</span>
+                              ))}
+                            </div>
+
+                            {/* 8x8 Grid Squares */}
+                            <div className="w-[280px] sm:w-[340px] h-[280px] sm:h-[340px] grid grid-cols-8 border border-[#52301a] rounded-lg overflow-hidden shadow-inner">
+                              {displayRanks.map((r, ri) =>
+                                displayFiles.map((f, fi) => {
+                                  const sq = f + r;
+                                  const fileIdx = defaultFiles.indexOf(f);
+                                  const rankIdx = defaultRanks.indexOf(r);
+                                  const isLight = (fileIdx + rankIdx) % 2 === 0;
+
+                                  const piece = chessMode === 'sandbox' ? sandboxBoard[sq] : puzzleBoardPieces[sq];
+                                  const isSel = chessMode === 'sandbox' ? sandboxSelectedSq === sq : chessSelectedSq === sq;
+                                  const isSolvedSquare = chessMode === 'puzzle' && chessStatus === 'solved' && sq === pz.targetSq;
+
+                                  return (
+                                    <button
+                                      key={sq}
+                                      type="button"
+                                      onClick={() => {
+                                        if (chessMode === 'sandbox') {
+                                          handleSandboxSquareClick(sq);
+                                        } else {
+                                          if (chessStatus === 'solved') return;
+                                          if (!chessSelectedSq) {
+                                            if (puzzleBoardPieces[sq]) setChessSelectedSq(sq);
+                                          } else if (chessSelectedSq === sq) {
+                                            setChessSelectedSq(null);
+                                          } else {
+                                            if (chessSelectedSq === pz.fromSq && sq === pz.targetSq) {
+                                              setChessStatus('solved');
+                                              setChessSelectedSq(null);
+                                            } else {
+                                              setChessStatus('wrong');
+                                              setChessSelectedSq(null);
+                                            }
+                                          }
+                                        }
+                                      }}
+                                      className={`flex items-center justify-center text-2xl sm:text-3xl select-none cursor-pointer transition-all relative ${
+                                        isSel
+                                          ? 'bg-amber-400 text-stone-950 font-bold ring-2 ring-amber-300 ring-inset z-10 scale-[1.03]'
+                                          : isSolvedSquare
+                                          ? 'bg-[#A47C43] text-white font-bold'
+                                          : isLight
+                                          ? 'bg-[#f0d9b5] text-stone-900 hover:bg-[#fae8c8]'
+                                          : 'bg-[#b58863] text-stone-950 hover:bg-[#c29570]'
+                                      }`}
+                                      title={sq}
+                                    >
+                                      {piece && (
+                                        <span className={`inline-block transition-transform ${isSel ? 'scale-110 drop-shadow-md' : ''}`}>
+                                          {piece}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })
+                              )}
+                            </div>
+
+                            {/* Right Ranks Rail (8–1) */}
+                            <div className="flex flex-col justify-around pl-1.5 text-[10px] font-mono text-amber-200/70 select-none h-[280px] sm:h-[340px]">
+                              {displayRanks.map((r) => (
+                                <span key={r}>{r}</span>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Bottom Files Footer (a–h) */}
+                          <div className="grid grid-cols-8 pt-1 px-4 text-center text-[10px] font-mono text-amber-200/70 select-none">
+                            {displayFiles.map((f) => (
+                              <span key={f}>{f}</span>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Bottom Captured Tray (White's captures / Black pieces lost) */}
+                        <div className="w-full max-w-[380px] flex items-center justify-between px-2 py-1 text-xs text-stone-300 mt-1">
+                          <div className="flex items-center gap-1 min-h-[22px]">
+                            <span className="text-[10px] uppercase font-mono text-stone-400">White captures:</span>
+                            <div className="flex flex-wrap text-sm gap-0.5">
+                              {chessCapturedWhite.map((c, ci) => (
+                                <span key={ci} className="text-amber-200 drop-shadow">{c}</span>
+                              ))}
+                            </div>
+                          </div>
+                          {chessMode === 'sandbox' && (
+                            <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${chessTurn === 'w' ? 'bg-[#A47C43] text-white' : 'opacity-40'}`}>
+                              White {chessTurn === 'w' ? '●' : ''}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Right: Controls, Move History, or Tactical Clues */}
+                      <div className="lg:col-span-5 space-y-4">
+                        {chessMode === 'sandbox' ? (
+                          <div className="p-4 rounded-2xl bg-[#1b130e] border border-[#382518] space-y-4">
+                            <div className="flex items-center justify-between pb-2 border-b border-[#2d1d13]">
+                              <span className="text-xs font-serif font-bold text-stone-200">Match Overview</span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setChessFlipped((f) => !f)}
+                                  className="px-2.5 py-1 rounded-lg bg-[#271b13] hover:bg-[#38261b] text-amber-300 text-[11px] font-mono font-semibold cursor-pointer border border-[#4a3020]"
+                                  title="Flip board perspective"
+                                >
+                                  🔄 Flip ({chessFlipped ? 'Black' : 'White'})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSandboxBoard(INITIAL_CHESS_SETUP);
+                                    setSandboxSelectedSq(null);
+                                    setChessTurn('w');
+                                    setChessHistory([]);
+                                    setChessCapturedWhite([]);
+                                    setChessCapturedBlack([]);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-[#271b13] hover:bg-[#38261b] text-stone-300 text-[11px] font-semibold cursor-pointer border border-[#4a3020]"
+                                >
+                                  Reset
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Turn Indicator Banner */}
+                            <div className="p-3 rounded-xl bg-[#25170e] border border-[#452918] flex items-center justify-between">
+                              <span className="text-xs text-stone-300">Active Player:</span>
+                              <span className="text-xs font-mono font-bold text-amber-300">
+                                {chessTurn === 'w' ? 'White to move ♔' : 'Black to move ♚'}
+                              </span>
+                            </div>
+
+                            {/* Move History Log */}
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-[11px] font-mono text-stone-400">
+                                <span>ALGEBRAIC MOVE NOTATION</span>
+                                <span>{chessHistory.length} Moves</span>
+                              </div>
+                              <div className="h-36 overflow-y-auto p-2 rounded-xl bg-[#100a07] border border-[#2d1b11] font-mono text-xs text-stone-300 space-y-1">
+                                {chessHistory.length === 0 ? (
+                                  <div className="h-full flex items-center justify-center text-stone-500 text-[11px] italic">
+                                    Click any piece to select & move
+                                  </div>
+                                ) : (
+                                  Array.from({ length: Math.ceil(chessHistory.length / 2) }).map((_, movePairIdx) => {
+                                    const wMove = chessHistory[movePairIdx * 2];
+                                    const bMove = chessHistory[movePairIdx * 2 + 1];
+                                    return (
+                                      <div key={movePairIdx} className="grid grid-cols-12 gap-1 py-0.5 border-b border-white/5">
+                                        <span className="col-span-3 text-stone-500">{movePairIdx + 1}.</span>
+                                        <span className="col-span-4 text-amber-200 font-semibold">{wMove || ''}</span>
+                                        <span className="col-span-5 text-stone-300">{bMove || ''}</span>
+                                      </div>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Quick Instructions */}
+                            <p className="text-[11px] text-stone-400 leading-relaxed">
+                              💡 <strong>Tournament Rule:</strong> Select your piece, then click target square to move or capture. Board supports both White and Black perspectives.
+                            </p>
+                          </div>
+                        ) : (
+                          /* Tactical Puzzle Mode */
+                          <div className="p-4 rounded-2xl bg-[#1b130e] border border-[#382518] space-y-4">
+                            <div>
+                              <span className="text-[10px] font-mono uppercase text-amber-400 tracking-wider">
+                                Master Tactic {(chessPuzzleIdx % puzzles.length) + 1} of {puzzles.length}
+                              </span>
+                              <h4 className="font-serif text-lg font-bold text-stone-100 mt-1">{pz.title}</h4>
+                              <p className="text-xs text-stone-300 mt-1 leading-relaxed">{pz.clue}</p>
+                            </div>
+
+                            {chessStatus === 'solved' && (
+                              <div className="p-3.5 rounded-xl bg-[#A47C43]/25 border border-[#A47C43] text-xs text-stone-100 space-y-1 animate-in fade-in">
+                                <div className="font-bold text-amber-300">✓ Brilliant Move! Checkmate / Winning Tactic:</div>
+                                <div>{pz.explanation}</div>
+                              </div>
+                            )}
+                            {chessStatus === 'wrong' && (
+                              <div className="p-3 rounded-xl bg-[#7f1d1d]/30 border border-[#7f1d1d] text-xs text-rose-200 animate-in fade-in">
+                                ✗ Not the strongest reply — click the attacking piece first, then the correct tactical square!
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-2 pt-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChessStatus('idle');
+                                  setChessSelectedSq(null);
+                                }}
+                                className="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold cursor-pointer"
+                              >
+                                Try Again
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChessPuzzleIdx((i) => i + 1);
+                                  setChessStatus('idle');
+                                  setChessSelectedSq(null);
+                                }}
+                                className="px-4 py-2 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold cursor-pointer"
+                              >
+                                Next Tactic →
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -5120,88 +5418,301 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
 
                     {/* SPLIT SCREEN LAYOUT: 65% SVG WORLD MAP + 35% JOURNEY TRACKER / STOP VIEW */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                      {/* LEFT: INTERACTIVE SVG WORLD MAP (65% -> col-span-7) */}
-                      <div className="lg:col-span-7 p-4 rounded-3xl bg-[#110c09] border border-[#382518] relative shadow-xl space-y-3">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-stone-400 px-2">
-                          <span>GLOBAL SANCTUARY ATLAS (Click any region pin)</span>
-                          <span className="text-amber-400">10 Diverse Cultures Available</span>
+                      {/* LEFT: AUTHENTIC GEOGRAPHIC WORLD ATLAS MAP (65% -> col-span-7) */}
+                      <div className="lg:col-span-7 p-4 rounded-3xl bg-[#0f0b08] border border-[#382518] relative shadow-2xl space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-stone-400 px-2">
+                          <span className="flex items-center gap-1.5 text-amber-300 font-bold">
+                            <span>🌐</span> GLOBAL ATLAS &amp; CULTURAL GEOGRAPHY
+                          </span>
+                          <span className="text-stone-400">10 World Cultural Sanctuaries</span>
                         </div>
-                        <svg viewBox="0 0 100 60" className="w-full h-auto opacity-90 rounded-2xl bg-[#160f0b]">
-                          <rect width="100" height="60" rx="4" fill="#160f0b" />
-                          {/* Stylized Continental Landmasses */}
-                          <path d="M10,15 L32,12 L35,32 L20,38 L10,28 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
-                          <path d="M25,40 L38,42 L33,56 L23,52 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
-                          <path d="M42,14 L60,13 L62,28 L44,30 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
-                          <path d="M45,31 L58,32 L56,54 L46,50 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
-                          <path d="M60,13 L92,15 L88,40 L68,42 L61,28 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
-                          <path d="M73,43 L88,43 L86,55 L74,53 Z" fill="#291c13" stroke="#3d281a" strokeWidth="0.5" />
 
-                          {/* Animated Flight Path / Connecting lines between tour queue */}
-                          {worldTourActive && worldTourQueue.map((qIdx, qi) => {
-                            if (qi >= worldTourQueue.length - 1) return null;
-                            const p1 = WORLD_PLACES[worldTourQueue[qi]].mapPin;
-                            const p2 = WORLD_PLACES[worldTourQueue[qi + 1]].mapPin;
-                            return (
+                        {/* Continent Filter Chips */}
+                        <div className="flex flex-wrap items-center gap-1 px-1">
+                          {(['ALL', 'Americas', 'Europe', 'Africa', 'Asia'] as const).map((cont) => (
+                            <button
+                              key={cont}
+                              type="button"
+                              onClick={() => setMapContinentFilter(cont)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium cursor-pointer transition-colors border ${
+                                mapContinentFilter === cont
+                                  ? 'bg-[#A47C43] text-white border-[#A47C43] font-bold shadow-xs'
+                                  : 'bg-[#18110c] text-stone-400 border-[#2e1d13] hover:text-stone-200'
+                              }`}
+                            >
+                              {cont}
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Authentic SVG World Map with Continental Coastlines & Graticules */}
+                        <div className="relative rounded-2xl overflow-hidden border border-[#2d1b11] bg-[#0c121d] shadow-inner">
+                          <svg viewBox="0 0 360 180" className="w-full h-auto select-none">
+                            <defs>
+                              <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#0b1320" />
+                                <stop offset="100%" stopColor="#141c2c" />
+                              </linearGradient>
+                              <radialGradient id="beaconGlow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.8" />
+                                <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+                              </radialGradient>
+                            </defs>
+
+                            {/* Ocean Basin Background */}
+                            <rect width="360" height="180" fill="url(#oceanGrad)" />
+
+                            {/* Latitude & Longitude Graticule Lines */}
+                            {[30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((mx) => (
                               <line
-                                key={qi}
-                                x1={p1.x}
-                                y1={p1.y * 0.6}
-                                x2={p2.x}
-                                y2={p2.y * 0.6}
-                                stroke="#f59e0b"
-                                strokeWidth="0.8"
-                                strokeDasharray="1.5 1"
-                                opacity="0.75"
+                                key={`m-${mx}`}
+                                x1={mx}
+                                y1="0"
+                                x2={mx}
+                                y2="180"
+                                stroke={mx === 180 ? '#3b4b66' : '#1c283c'}
+                                strokeWidth={mx === 180 ? '0.75' : '0.4'}
+                                strokeDasharray={mx === 180 ? '2 1.5' : '1.5 2'}
                               />
-                            );
-                          })}
+                            ))}
 
-                          {/* All World Place Pins */}
-                          {WORLD_PLACES.map((p, pIdx) => {
-                            const isQueueActive = worldTourActive && !worldTourCompleted && worldTourQueue[worldCurrentStopIdx % worldTourQueue.length] === pIdx;
-                            const isSelectedMap = !worldTourActive && mapPlaceIdx === pIdx;
-                            const isCollected = worldCollectedStamps.includes(pIdx);
-                            const pinColor = isQueueActive ? '#f59e0b' : isCollected ? '#10b981' : isSelectedMap ? '#d4af37' : '#8c6d48';
+                            {[30, 60, 90, 120, 150].map((py) => (
+                              <line
+                                key={`p-${py}`}
+                                x1="0"
+                                y1={py}
+                                x2="360"
+                                y2={py}
+                                stroke={py === 90 ? '#A47C43' : '#1c283c'}
+                                strokeWidth={py === 90 ? '0.9' : '0.4'}
+                                strokeDasharray={py === 90 ? '3 1.5' : '1.5 2'}
+                              />
+                            ))}
 
-                            return (
-                              <g
-                                key={p.id}
-                                onClick={() => {
-                                  if (!worldTourActive) setMapPlaceIdx(pIdx);
-                                }}
-                                className="cursor-pointer group"
-                              >
-                                {(isQueueActive || isSelectedMap) && (
-                                  <circle cx={p.mapPin.x} cy={p.mapPin.y * 0.6} r="4.5" fill={pinColor} opacity="0.35" className="animate-pulse" />
-                                )}
-                                <circle
-                                  cx={p.mapPin.x}
-                                  cy={p.mapPin.y * 0.6}
-                                  r={isQueueActive || isSelectedMap ? '2.5' : '1.8'}
-                                  fill={pinColor}
-                                  stroke="#110c09"
-                                  strokeWidth="0.6"
-                                />
-                                <text
-                                  x={p.mapPin.x}
-                                  y={p.mapPin.y * 0.6 - 3.2}
-                                  textAnchor="middle"
-                                  fontSize="2.6"
-                                  fill={isQueueActive ? '#fef3c7' : '#d4d4d4'}
-                                  fontWeight={isQueueActive || isSelectedMap ? 'bold' : 'normal'}
-                                >
-                                  {p.country}
-                                </text>
-                              </g>
-                            );
-                          })}
-                        </svg>
+                            <line x1="0" y1="66.5" x2="360" y2="66.5" stroke="#2c3a50" strokeWidth="0.4" strokeDasharray="1 3" />
+                            <line x1="0" y1="113.5" x2="360" y2="113.5" stroke="#2c3a50" strokeWidth="0.4" strokeDasharray="1 3" />
+
+                            <text x="4" y="88" fill="#d97706" fontSize="4" fontStyle="italic" opacity="0.8">0° Equator</text>
+                            <text x="182" y="10" fill="#64748b" fontSize="4" opacity="0.7">0° Greenwich</text>
+
+                            {/* North America & Greenland */}
+                            <path
+                              d="M 22,22 Q 40,14 78,16 Q 98,12 110,24 Q 120,38 96,48 Q 84,58 78,80 Q 72,92 68,80 Q 56,66 40,64 Q 24,54 20,38 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.8"
+                            />
+                            <path
+                              d="M 112,12 Q 132,10 134,22 Q 122,28 114,20 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.8"
+                            />
+
+                            {/* South America */}
+                            <path
+                              d="M 78,88 Q 98,90 114,106 Q 110,132 98,154 Q 86,160 84,146 Q 74,120 78,98 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.8"
+                            />
+
+                            {/* Europe & British Isles */}
+                            <path
+                              d="M 158,34 Q 174,18 190,24 Q 194,38 184,54 Q 168,56 162,48 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.8"
+                            />
+                            <path
+                              d="M 150,36 Q 156,34 154,46 Q 148,44 150,36 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.6"
+                            />
+
+                            {/* Africa & Madagascar */}
+                            <path
+                              d="M 158,58 Q 188,56 204,74 Q 198,104 184,134 Q 168,134 158,108 Q 148,88 154,72 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.8"
+                            />
+                            <path
+                              d="M 208,108 Q 214,106 212,124 Q 206,120 208,108 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.6"
+                            />
+
+                            {/* Asia & Eurasia */}
+                            <path
+                              d="M 188,24 Q 248,16 308,24 Q 324,44 304,64 Q 284,74 268,94 Q 254,84 244,64 Q 208,58 194,44 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.8"
+                            />
+                            <path
+                              d="M 244,66 Q 260,64 262,88 Q 248,96 244,76 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.8"
+                            />
+                            <path
+                              d="M 314,46 Q 320,44 318,60 Q 312,56 314,46 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.6"
+                            />
+                            <path
+                              d="M 268,94 Q 294,94 284,114 Q 264,108 268,94 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.6"
+                            />
+
+                            {/* Australia & New Zealand */}
+                            <path
+                              d="M 288,116 Q 324,114 318,144 Q 294,148 284,134 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.8"
+                            />
+                            <path
+                              d="M 334,134 Q 338,130 336,148 Q 330,146 334,134 Z"
+                              fill="#281d16"
+                              stroke="#4a3526"
+                              strokeWidth="0.6"
+                            />
+
+                            {/* Antarctica */}
+                            <path
+                              d="M 40,172 Q 180,166 320,172 Q 250,179 110,179 Z"
+                              fill="#201712"
+                              stroke="#3a271c"
+                              strokeWidth="0.6"
+                            />
+
+                            {/* Compass Rose */}
+                            <g transform="translate(26, 150)" opacity="0.65">
+                              <circle cx="0" cy="0" r="10" fill="none" stroke="#A47C43" strokeWidth="0.5" strokeDasharray="1 1" />
+                              <polygon points="0,-10 2.5,-2 0,0 -2.5,-2" fill="#f59e0b" />
+                              <polygon points="0,10 2.5,2 0,0 -2.5,2" fill="#8c6d48" />
+                              <polygon points="10,0 2,2.5 0,0 2,-2.5" fill="#8c6d48" />
+                              <polygon points="-10,0 -2,2.5 0,0 -2,-2.5" fill="#8c6d48" />
+                              <text x="0" y="-12" textAnchor="middle" fontSize="3.5" fill="#fef3c7" fontWeight="bold">N</text>
+                            </g>
+
+                            {/* Accurate Geographic Coordinates for Cultural Sanctuaries */}
+                            {(() => {
+                              const geoPins: Record<string, { x: number; y: number; cont: string }> = {
+                                'salar-de-uyuni': { x: 96, y: 124, cont: 'Americas' },
+                                'kyoto-sagano': { x: 317, y: 54, cont: 'Asia' },
+                                'oeschinensee': { x: 174, y: 46, cont: 'Europe' },
+                                'kashi-ghats': { x: 254, y: 74, cont: 'Asia' },
+                                'marrakech-medina': { x: 160, y: 66, cont: 'Africa' },
+                                'sugarloaf-rio': { x: 108, y: 130, cont: 'Americas' },
+                                'lofoten-fjords': { x: 180, y: 26, cont: 'Europe' },
+                                'bukchon-hanok': { x: 306, y: 54, cont: 'Asia' },
+                                'tuscany-florence': { x: 177, y: 52, cont: 'Europe' },
+                                'maasai-mara': { x: 194, y: 92, cont: 'Africa' },
+                              };
+
+                              const flightLines = worldTourActive && worldTourQueue.map((qIdx, qi) => {
+                                if (qi >= worldTourQueue.length - 1) return null;
+                                const p1Id = WORLD_PLACES[worldTourQueue[qi]].id;
+                                const p2Id = WORLD_PLACES[worldTourQueue[qi + 1]].id;
+                                const p1 = geoPins[p1Id] || { x: 180, y: 90 };
+                                const p2 = geoPins[p2Id] || { x: 180, y: 90 };
+                                return (
+                                  <line
+                                    key={qi}
+                                    x1={p1.x}
+                                    y1={p1.y}
+                                    x2={p2.x}
+                                    y2={p2.y}
+                                    stroke="#f59e0b"
+                                    strokeWidth="1.2"
+                                    strokeDasharray="3 2"
+                                    opacity="0.85"
+                                  />
+                                );
+                              });
+
+                              return (
+                                <>
+                                  {flightLines}
+                                  {WORLD_PLACES.map((p, pIdx) => {
+                                    const pinGeo = geoPins[p.id] || { x: 180, y: 90, cont: 'ALL' };
+                                    if (mapContinentFilter !== 'ALL' && pinGeo.cont !== mapContinentFilter) {
+                                      return null;
+                                    }
+
+                                    const isQueueActive = worldTourActive && !worldTourCompleted && worldTourQueue[worldCurrentStopIdx % worldTourQueue.length] === pIdx;
+                                    const isSelectedMap = !worldTourActive && mapPlaceIdx === pIdx;
+                                    const isCollected = worldCollectedStamps.includes(pIdx);
+                                    const pinColor = isQueueActive ? '#f59e0b' : isCollected ? '#10b981' : isSelectedMap ? '#facc15' : '#c29d66';
+
+                                    return (
+                                      <g
+                                        key={p.id}
+                                        onClick={() => {
+                                          if (!worldTourActive) setMapPlaceIdx(pIdx);
+                                        }}
+                                        className="cursor-pointer group"
+                                      >
+                                        {(isQueueActive || isSelectedMap) && (
+                                          <circle cx={pinGeo.x} cy={pinGeo.y} r="8" fill="url(#beaconGlow)" className="animate-pulse" />
+                                        )}
+                                        <circle
+                                          cx={pinGeo.x}
+                                          cy={pinGeo.y}
+                                          r={isQueueActive || isSelectedMap ? '3.8' : '2.5'}
+                                          fill={pinColor}
+                                          stroke="#0b1320"
+                                          strokeWidth="1"
+                                        />
+                                        <text
+                                          x={pinGeo.x}
+                                          y={pinGeo.y - 5}
+                                          textAnchor="middle"
+                                          fontSize="4"
+                                          fill={isQueueActive || isSelectedMap ? '#fef3c7' : '#e2e8f0'}
+                                          fontWeight={isQueueActive || isSelectedMap ? 'bold' : 'normal'}
+                                          className="select-none pointer-events-none drop-shadow"
+                                        >
+                                          {p.country}
+                                        </text>
+                                      </g>
+                                    );
+                                  })}
+                                </>
+                              );
+                            })()}
+                          </svg>
+                        </div>
+
+                        {/* Geographic Coordinates & Biome HUD Bar */}
+                        {(() => {
+                          const activePlace = WORLD_PLACES[worldTourActive ? worldTourQueue[worldCurrentStopIdx % worldTourQueue.length] : mapPlaceIdx % WORLD_PLACES.length];
+                          return (
+                            <div className="p-2.5 rounded-xl bg-[#140e0a] border border-[#2d1b11] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                              <div className="flex items-center gap-2">
+                                <span className="text-amber-400 font-bold">{activePlace.country}:</span>
+                                <span className="text-stone-300">{activePlace.coordinates}</span>
+                              </div>
+                              <div className="flex items-center gap-2 text-stone-400">
+                                <span>Theme: <strong className="text-amber-200">{activePlace.theme}</strong></span>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         {/* Quick selector chips for all 10 places if not in active tour */}
                         {!worldTourActive && (
-                          <div className="pt-2">
-                            <div className="text-[10px] font-mono text-stone-400 mb-2">SELECT DESTINATION FREELY:</div>
-                            <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                          <div className="pt-1">
+                            <div className="text-[10px] font-mono text-stone-400 mb-1.5">SELECT DESTINATION FREELY:</div>
+                            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
                               {WORLD_PLACES.map((wp, wIdx) => (
                                 <button
                                   key={wp.id}
@@ -5405,26 +5916,42 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                             );
                           })()
                         ) : (
-                          /* MANUAL MAP PLACE INSPECTION */
+                          /* MANUAL MAP PLACE INSPECTION WITH REAL SANCTUARY PHOTOGRAPHY */
                           (() => {
                             const place = WORLD_PLACES[mapPlaceIdx % WORLD_PLACES.length];
                             return (
-                              <div className="space-y-3">
+                              <div className="space-y-3.5">
                                 <div className="flex items-center justify-between text-[10px] font-mono text-amber-400">
-                                  <span>{place.theme}</span>
+                                  <span className="font-bold tracking-wider">{place.theme}</span>
                                   <span>{place.coordinates}</span>
                                 </div>
-                                <h4 className="font-serif text-lg font-bold text-stone-100">{place.name}</h4>
-                                <div className="flex items-center gap-2 text-xs font-serif text-amber-200">
-                                  <span>Greeting: "{place.greeting}"</span>
+                                <h4 className="font-serif text-xl font-bold text-stone-100">{place.name} ({place.country})</h4>
+
+                                {/* Real Photograph of the Cultural Sanctuary */}
+                                <div className="relative h-44 rounded-2xl overflow-hidden border border-[#3e2719] shadow-md group">
+                                  <img
+                                    src={place.image}
+                                    alt={place.name}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                    loading="lazy"
+                                  />
+                                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-white">
+                                    <span className="font-serif font-bold text-amber-200 drop-shadow">{place.name}</span>
+                                    <span className="text-[10px] font-mono opacity-80">{place.country}</span>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between text-xs font-serif text-amber-200 p-2.5 rounded-xl bg-[#120c08] border border-[#352317]">
+                                  <span>Greeting: <strong>"{place.greeting}"</strong></span>
                                   <span className="text-[10px] font-mono text-stone-400">({place.greetingPhonetic})</span>
                                 </div>
                                 <p className="text-xs text-stone-300 leading-relaxed">{place.description}</p>
                                 <div className="p-3 rounded-xl bg-[#120c08] border border-[#352317] text-xs text-[#d4aa6e]">
-                                  <strong>Etiquette:</strong> {place.etiquette}
+                                  <strong>Cultural Etiquette:</strong> {place.etiquette}
                                 </div>
                                 <div className="p-3 rounded-xl bg-[#120c08] border border-[#352317] text-xs text-stone-300">
-                                  <strong>Tradition &amp; Craft:</strong> {place.craftStory}
+                                  <strong>Heritage &amp; Craft:</strong> {place.craftStory}
                                 </div>
                               </div>
                             );
@@ -5465,58 +5992,188 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                 );
               })()}
 
-              {/* CONSOLE T: MASTERPIECE ART & CLICK-TO-COPY COLOR PALETTES */}
+              {/* CONSOLE T: AUTHENTIC MASTERPIECE ART GALLERIES & MUSEUM PROVENANCE */}
               {activeConsoleSlab.consoleId === 'art' && (() => {
                 const piece = ART_PIECES[artIdx % ART_PIECES.length];
-                const palettes = [
-                  ['#5E4534', '#A47C43', '#D9B99B', '#2C221E', '#F3EDE2'],
-                  ['#1E1B18', '#7C5832', '#C69F68', '#52341D', '#EADBC8'],
-                  ['#2B4C7E', '#608BC1', '#A6C8E0', '#B399D4', '#E8E2F2'],
+                const pigments = piece.palette || [
+                  { name: 'Umber Ground', hex: '#5E4534' },
+                  { name: 'Gold Ochre', hex: '#A47C43' },
+                  { name: 'Parchment', hex: '#D9B99B' },
+                  { name: 'Charcoal Glaze', hex: '#2C221E' },
+                  { name: 'Lead White', hex: '#F3EDE2' },
                 ];
-                const colors = palettes[artIdx % palettes.length];
+
                 return (
-                  <div className="p-6 rounded-3xl bg-[#1a120d] border border-[#382518] space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex gap-1.5">
-                        {ART_PIECES.map((ap, idx) => (
-                          <button
-                            key={ap.id}
-                            type="button"
-                            onClick={() => setArtIdx(idx)}
-                            className={`px-3 py-1 rounded-full text-xs cursor-pointer ${artIdx === idx ? 'bg-[#A47C43] text-white font-bold' : 'bg-[#120c08] text-stone-300 border border-[#382518]'}`}
-                          >
-                            {ap.artist.split(' ').pop()}
-                          </button>
-                        ))}
+                  <div className="space-y-5">
+                    {/* Museum Gallery Wall Exhibition Frame */}
+                    <div className="p-6 rounded-3xl bg-[#140e0a] border border-[#382518] shadow-2xl space-y-5">
+                      {/* Top Masterpiece Selector Pills */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#2d1b11]">
+                        <div className="flex flex-wrap gap-1.5">
+                          {ART_PIECES.map((ap, idx) => (
+                            <button
+                              key={ap.id}
+                              type="button"
+                              onClick={() => setArtIdx(idx)}
+                              className={`px-3 py-1.5 rounded-full text-xs cursor-pointer transition-all border ${
+                                artIdx === idx
+                                  ? 'bg-[#A47C43] text-white border-[#A47C43] font-bold shadow-md'
+                                  : 'bg-[#18110c] text-stone-300 border-[#352317] hover:border-amber-600/50'
+                              }`}
+                            >
+                              {ap.title.split('(')[0].trim()} · {ap.artist.split(' ').pop()}
+                            </button>
+                          ))}
+                        </div>
+                        {copiedHex && (
+                          <span className="text-xs font-mono font-bold text-amber-300 animate-pulse">
+                            ✓ Copied {copiedHex}
+                          </span>
+                        )}
                       </div>
-                      {copiedHex && <span className="text-xs font-mono text-amber-300">Copied {copiedHex}</span>}
-                    </div>
-                    <h4 className="font-serif text-lg font-bold text-stone-100">{piece.title} ({piece.year})</h4>
-                    <div className="text-xs font-mono text-stone-400">{piece.medium}</div>
-                    <p className="text-xs text-stone-300 leading-relaxed">{piece.anatomicalBreakdown}</p>
-                    <div className="p-3 rounded-xl bg-[#120c08] border border-[#352317] text-xs text-[#d4aa6e]">
-                      <strong>Curator’s Secret:</strong> {piece.artisticSecret}
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-mono text-stone-400 mb-2">MASTER PALETTE (Click hex to copy):</div>
-                      <div className="flex gap-2">
-                        {colors.map((hex) => (
-                          <button
-                            key={hex}
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard?.writeText(hex).catch(() => {});
-                              setCopiedHex(hex);
-                              setTimeout(() => setCopiedHex(null), 1500);
-                            }}
-                            className="flex-1 h-12 rounded-xl border border-white/15 flex items-end justify-center pb-1 text-[9px] font-mono text-white shadow-inner cursor-pointer hover:scale-105 transition-transform"
-                            style={{ backgroundColor: hex }}
+
+                      {/* Split Exhibition: Left Masterpiece in Museum Frame + Right Provenance & Insights */}
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        {/* Left: Masterpiece in Museum Gallery Wall Frame */}
+                        <div className="lg:col-span-6 flex flex-col items-center">
+                          {/* Museum Wall Archival Frame */}
+                          <div
+                            onClick={() => setArtLightbox(true)}
+                            className="group relative cursor-pointer p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-[#2b190f] via-[#1a0f09] to-[#0d0704] border-4 border-[#52331c] shadow-[0_20px_50px_rgba(0,0,0,0.85)] max-w-md w-full transition-transform hover:scale-[1.01]"
+                            title="Click to view full-resolution museum inspect"
                           >
-                            {hex}
-                          </button>
-                        ))}
+                            {/* Inner Archival White Bevel Mount */}
+                            <div className="p-3 sm:p-4 rounded-xl bg-[#f8f5ee] shadow-inner">
+                              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg shadow-md bg-stone-900">
+                                <img
+                                  src={piece.image}
+                                  alt={piece.title}
+                                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                  loading="lazy"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-3">
+                                  <span className="px-3 py-1 rounded-full bg-black/75 text-amber-200 text-xs font-mono font-semibold backdrop-blur-xs border border-white/20">
+                                    🔍 Click for Fullscreen Lightbox
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Museum Brass Plaque */}
+                            <div className="mt-2.5 px-3 py-1.5 rounded-lg bg-[#22140b] border border-[#4a2e19] text-center shadow-xs">
+                              <div className="font-serif text-xs font-bold text-amber-200">{piece.title}</div>
+                              <div className="text-[10px] font-mono text-stone-400">
+                                {piece.artist} ({piece.year})
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="text-[10px] font-mono text-stone-500 mt-2">
+                            🏛️ Permanent Collection: {piece.museum}
+                          </div>
+                        </div>
+
+                        {/* Right: Curatorial Breakdown, Provenance & Pigments */}
+                        <div className="lg:col-span-6 space-y-4">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-mono font-bold uppercase">
+                                {piece.movement}
+                              </span>
+                              <span className="text-[11px] font-mono text-stone-400">{piece.year}</span>
+                            </div>
+                            <h4 className="font-serif text-2xl font-bold text-stone-100 mt-1">{piece.title}</h4>
+                            <div className="text-xs font-medium text-amber-200/90 font-serif">{piece.artist}</div>
+                            <div className="text-[11px] font-mono text-stone-400 mt-0.5">{piece.medium}</div>
+                          </div>
+
+                          {/* Curatorial & Anatomical/Optics Breakdown */}
+                          <div className="p-3.5 rounded-2xl bg-[#120c08] border border-[#352317] space-y-1">
+                            <div className="text-[10px] font-mono text-amber-400 uppercase font-bold">Curatorial Analysis</div>
+                            <p className="text-xs text-stone-300 leading-relaxed">{piece.anatomicalBreakdown}</p>
+                          </div>
+
+                          {/* Curator’s Secret Plaque */}
+                          <div className="p-3.5 rounded-2xl bg-[#1c120c] border border-amber-600/35 text-xs text-[#d4aa6e] space-y-1">
+                            <strong className="text-amber-300">Curator’s Technical Secret: </strong>
+                            <span>{piece.artisticSecret}</span>
+                          </div>
+
+                          {/* Master Pigment Palette */}
+                          <div className="space-y-1.5 pt-1">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-stone-400">
+                              <span>EXTRACTED MASTER PIGMENTS (Click to copy hex):</span>
+                              <span className="text-amber-400">5 Pigments</span>
+                            </div>
+                            <div className="grid grid-cols-5 gap-1.5">
+                              {pigments.map((pigm) => (
+                                <button
+                                  key={pigm.name}
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(pigm.hex).catch(() => {});
+                                    setCopiedHex(pigm.hex);
+                                    setTimeout(() => setCopiedHex(null), 1500);
+                                  }}
+                                  className="group flex flex-col items-center gap-1 p-1 rounded-xl bg-[#120c08] border border-[#352317] hover:border-amber-500/50 transition-all cursor-pointer"
+                                  title={`Copy ${pigm.name} (${pigm.hex})`}
+                                >
+                                  <div
+                                    className="w-full h-8 rounded-lg border border-white/10 shadow-inner group-hover:scale-105 transition-transform"
+                                    style={{ backgroundColor: pigm.hex }}
+                                  />
+                                  <span className="text-[9px] font-mono font-bold text-stone-300 truncate w-full text-center">
+                                    {pigm.hex}
+                                  </span>
+                                  <span className="text-[8px] text-stone-400 truncate w-full text-center">
+                                    {pigm.name.split(' ')[0]}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
+
+                    {/* Museum Fullscreen Lightbox Modal */}
+                    {artLightbox && (
+                      <div
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in fade-in duration-200"
+                        onClick={() => setArtLightbox(false)}
+                      >
+                        <div
+                          className="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center bg-[#140e0a] border border-[#4a2e19] rounded-3xl p-4 sm:p-6 overflow-hidden shadow-2xl"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="w-full flex items-center justify-between pb-3 border-b border-[#352317]">
+                            <div>
+                              <h3 className="font-serif text-lg font-bold text-stone-100">{piece.title}</h3>
+                              <p className="text-xs font-mono text-stone-400">{piece.artist} · {piece.museum}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setArtLightbox(false)}
+                              className="px-3 py-1.5 rounded-xl bg-[#251a12] hover:bg-[#38261b] text-stone-200 text-xs font-semibold cursor-pointer border border-[#4a2e19]"
+                            >
+                              Close ✕
+                            </button>
+                          </div>
+
+                          <div className="relative my-4 flex-1 max-h-[65vh] w-full flex items-center justify-center overflow-hidden rounded-2xl bg-black">
+                            <img
+                              src={piece.image}
+                              alt={piece.title}
+                              className="max-h-[62vh] max-w-full object-contain rounded-lg shadow-2xl"
+                            />
+                          </div>
+
+                          <div className="w-full text-center text-xs text-amber-200 font-serif">
+                            {piece.medium} · {piece.year} · {piece.movement}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })()}
