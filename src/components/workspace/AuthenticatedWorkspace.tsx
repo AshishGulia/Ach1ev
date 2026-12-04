@@ -29,11 +29,14 @@ import { TalkToDeveloperModal } from '../developer/TalkToDeveloperModal';
 import type { SettingsTabId } from '../settings/SettingsModal';
 import type { DeletedItem } from '../recycle/RecycleBinView';
 import {
+  getFriendSubscriptionRecord,
   getOwnerSubscriptionRecord,
   getPlanLimits,
   getStoredSubscription,
   isCurrentUserOwner,
+  isFriendAccessEmail,
   openSubscriptionUpgradeModal,
+  refreshFriendAccessStatus,
   saveUserSubscription,
   syncActiveUserEmail,
   type UpgradeBannerDetail,
@@ -196,12 +199,21 @@ export const AuthenticatedWorkspace: React.FC = () => {
     const authEmail = user?.email || googleUser?.email || userProfile.email || null;
     syncActiveUserEmail(authEmail);
     const owner = isCurrentUserOwner(authEmail);
+    const friendEntry = !owner ? isFriendAccessEmail(authEmail) : null;
+    if (authEmail && !owner) {
+      void refreshFriendAccessStatus(authEmail);
+    }
     if (authEmail || owner) {
       setUserProfile((prev) => {
         const nextEmail = authEmail || prev.email;
+        const fallbackStored = getStoredSubscription(nextEmail);
         const nextSub = owner
           ? getOwnerSubscriptionRecord(nextEmail || undefined)
-          : prev.subscription || getStoredSubscription() || undefined;
+          : friendEntry
+          ? getFriendSubscriptionRecord(nextEmail, friendEntry)
+          : prev.subscription?.transactionId?.startsWith('FRIEND-')
+          ? fallbackStored || undefined
+          : prev.subscription || fallbackStored || undefined;
         if (
           prev.email === nextEmail &&
           prev.subscription?.transactionId === nextSub?.transactionId &&
@@ -212,7 +224,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
         const updated: UserProfile = {
           ...prev,
           ...(nextEmail ? { email: nextEmail } : {}),
-          ...(nextSub ? { subscription: nextSub } : {}),
+          subscription: nextSub,
         };
         try {
           localStorage.setItem('medden_user_profile', JSON.stringify(updated));
@@ -225,10 +237,13 @@ export const AuthenticatedWorkspace: React.FC = () => {
   useEffect(() => {
     const handleTierUpdated = (ev: Event) => {
       const detail = (ev as CustomEvent<{ tierId?: string; subscription?: any }>)?.detail;
-      const nextSub = detail?.subscription || getStoredSubscription();
-      if (!nextSub) return;
+      const activeEmail = user?.email || googleUser?.email || userProfile.email || null;
+      const nextSub = detail?.subscription || getStoredSubscription(activeEmail);
       setUserProfile((prev) => {
-        const updated: UserProfile = { ...prev, subscription: nextSub };
+        if (!nextSub && !prev.subscription?.transactionId?.startsWith('FRIEND-')) {
+          return prev;
+        }
+        const updated: UserProfile = { ...prev, subscription: nextSub || undefined };
         try {
           localStorage.setItem('medden_user_profile', JSON.stringify(updated));
         } catch {}
@@ -237,7 +252,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
     };
     window.addEventListener('achiev_tier_updated', handleTierUpdated);
     return () => window.removeEventListener('achiev_tier_updated', handleTierUpdated);
-  }, []);
+  }, [user?.email, googleUser?.email, userProfile.email]);
 
   const currentSubjectRef = useRef<SubjectCourse>(currentSubject);
   currentSubjectRef.current = currentSubject;
@@ -683,15 +698,19 @@ export const AuthenticatedWorkspace: React.FC = () => {
 
         isApplyingRemoteRef.current = true;
 
+        const resolvedCloudEmail = user?.email || googleUser?.email || snap.profile?.email;
         const cloudSub = await fetchUserSubscriptionFromCloud(
           userId,
-          user?.email || googleUser?.email || snap.profile?.email
+          resolvedCloudEmail
         );
-        const owner = isCurrentUserOwner(user?.email || googleUser?.email || snap.profile?.email);
+        const owner = isCurrentUserOwner(resolvedCloudEmail);
+        const friendEntry = !owner ? await refreshFriendAccessStatus(resolvedCloudEmail) : null;
         const resolvedSub = owner
           ? getOwnerSubscriptionRecord(user?.email || googleUser?.email || undefined)
-          : cloudSub || getStoredSubscription() || undefined;
-        if (cloudSub && !owner) {
+          : friendEntry
+          ? getFriendSubscriptionRecord(resolvedCloudEmail, friendEntry)
+          : cloudSub || getStoredSubscription(resolvedCloudEmail) || undefined;
+        if (cloudSub && !owner && !friendEntry) {
           saveUserSubscription(cloudSub, { dispatchEvent: false });
         }
 

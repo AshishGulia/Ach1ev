@@ -237,6 +237,14 @@ export interface UserProfile {
   subscription?: UserSubscriptionRecord;
 }
 
+export interface OwnerFriendEntry {
+  id: string;
+  name: string;
+  date: string;
+  email: string;
+  updatedAt?: string;
+}
+
 export type DesignId = '1' | '2' | '3' | '4' | '5';
 
 export interface DesignMeta {

@@ -22,9 +22,12 @@ import { persistSubscriptionToAuthProfile } from '../../services/supabaseSyncSer
 import {
   buildSubscriptionRecord,
   getActivePlanId,
+  getFriendSubscriptionRecord,
   getOwnerSubscriptionRecord,
   getStoredSubscription,
   isCurrentUserOwner,
+  isFriendAccessEmail,
+  refreshFriendAccessStatus,
   saveUserSubscription,
   UpgradeBannerDetail,
 } from '../../utils/subscriptionLimits';
@@ -82,11 +85,16 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     user?.phone || phoneUser?.phone || userProfile?.phone || '';
 
   const isOwner = isCurrentUserOwner(resolvedAuthEmail);
+  const friendAccess = !isOwner ? isFriendAccessEmail(resolvedAuthEmail) : null;
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
   const [activeTier, setActiveTier] = useState<string>(() => getActivePlanId(resolvedAuthEmail) || currentTierId);
   const [activeSubRecord, setActiveSubRecord] = useState<UserSubscriptionRecord | null>(() =>
-    userProfile?.subscription || getStoredSubscription()
+    isOwner
+      ? getOwnerSubscriptionRecord(resolvedAuthEmail || undefined)
+      : friendAccess
+      ? getFriendSubscriptionRecord(resolvedAuthEmail, friendAccess)
+      : userProfile?.subscription || getStoredSubscription(resolvedAuthEmail)
   );
   const [upgradedFeedback, setUpgradedFeedback] = useState<string | null>(null);
   const [bannerDetail, setBannerDetail] = useState<UpgradeBannerDetail | null>(upgradeBanner);
@@ -131,11 +139,17 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    if (!isOwner && resolvedAuthEmail) {
+      void refreshFriendAccessStatus(resolvedAuthEmail);
+    }
+    const currentFriend = !isOwner ? isFriendAccessEmail(resolvedAuthEmail) : null;
     setActiveTier(getActivePlanId(resolvedAuthEmail));
     setActiveSubRecord(
       isOwner
         ? getOwnerSubscriptionRecord(resolvedAuthEmail || undefined)
-        : userProfile?.subscription || getStoredSubscription()
+        : currentFriend
+        ? getFriendSubscriptionRecord(resolvedAuthEmail, currentFriend)
+        : userProfile?.subscription || getStoredSubscription(resolvedAuthEmail)
     );
   }, [isOpen, isOwner, resolvedAuthEmail, userProfile?.subscription]);
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { UserProfile, BreakTimerConfig, DesignId, AppLanguage, SidebarSettings } from '../../types';
+import type { UserProfile, BreakTimerConfig, DesignId, AppLanguage, SidebarSettings, OwnerFriendEntry } from '../../types';
 import {
   INDIAN_LANGUAGES,
   WORLD_LANGUAGES,
@@ -20,11 +20,19 @@ import {
 import { persistSubscriptionToAuthProfile } from '../../services/supabaseSyncService';
 import {
   buildSubscriptionRecord,
+  fetchOwnerFriendsFromServer,
   getActivePlanId,
+  getFriendSubscriptionRecord,
   getOwnerSubscriptionRecord,
   getStoredSubscription,
   isCurrentUserOwner,
+  isFriendAccessEmail,
+  isValidFriendEmail,
+  normalizeEmail,
+  OWNER_FRIENDS_UPDATED_EVENT,
+  readOwnerFriends,
   saveUserSubscription,
+  syncOwnerFriendsToServer,
 } from '../../utils/subscriptionLimits';
 import {
   calculateDiscountedPrice,
@@ -91,6 +99,8 @@ import {
   ExternalLink,
   LogOut,
   Image as ImageIcon,
+  Users,
+  UserPlus,
 } from 'lucide-react';
 
 export type SettingsTabId =
@@ -276,6 +286,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const {
     user,
+    session,
     googleUser,
     phoneUser,
     syncStatus,
@@ -874,10 +885,153 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const activeAccountEmail = user?.email || googleUser?.email || profileForm.email || '';
   const isOwnerAccount = isCurrentUserOwner(activeAccountEmail);
+  const friendAccessEntry = !isOwnerAccount ? isFriendAccessEmail(activeAccountEmail) : null;
   const currentSubscription = isOwnerAccount
     ? getOwnerSubscriptionRecord(activeAccountEmail || undefined)
-    : userProfile.subscription || getStoredSubscription();
+    : friendAccessEntry
+    ? getFriendSubscriptionRecord(activeAccountEmail, friendAccessEntry)
+    : userProfile.subscription || getStoredSubscription(activeAccountEmail);
   const activePlanId = getActivePlanId(activeAccountEmail);
+
+  // Owner-only Friends Access State (Name, Date, Email)
+  const [ownerFriends, setOwnerFriends] = useState<OwnerFriendEntry[]>(() => readOwnerFriends());
+  const [friendsDirty, setFriendsDirty] = useState<boolean>(false);
+  const [showAddFriendForm, setShowAddFriendForm] = useState<boolean>(false);
+  const [newFriendName, setNewFriendName] = useState<string>('');
+  const [newFriendDate, setNewFriendDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [newFriendEmail, setNewFriendEmail] = useState<string>('');
+  const [friendsFeedback, setFriendsFeedback] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
+  const [isSyncingFriends, setIsSyncingFriends] = useState<boolean>(false);
+
+  const getOwnerBearerToken = (): string | null => {
+    const supaTok = session?.access_token;
+    if (supaTok) return supaTok;
+    const gTok = googleUser?.accessToken;
+    if (gTok && !gTok.startsWith('google_fallback_token_') && !gTok.startsWith('local_fallback_token_')) {
+      return gTok;
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    const syncLocal = () => {
+      setOwnerFriends(readOwnerFriends());
+      setFriendsDirty(false);
+    };
+    window.addEventListener(OWNER_FRIENDS_UPDATED_EVENT, syncLocal);
+    return () => window.removeEventListener(OWNER_FRIENDS_UPDATED_EVENT, syncLocal);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !isOwnerAccount) return;
+    const token = getOwnerBearerToken();
+    if (token) {
+      void fetchOwnerFriendsFromServer(token).then((res) => {
+        if (res.friends) {
+          setOwnerFriends(res.friends);
+          setFriendsDirty(false);
+        }
+      });
+    } else {
+      setOwnerFriends(readOwnerFriends());
+    }
+  }, [isOpen, isOwnerAccount, session?.access_token, googleUser?.accessToken]);
+
+  const persistOwnerFriends = async (nextList: OwnerFriendEntry[], successLabel: string) => {
+    setIsSyncingFriends(true);
+    setFriendsFeedback(null);
+    const token = getOwnerBearerToken();
+    const res = await syncOwnerFriendsToServer(nextList, token);
+    setOwnerFriends(res.friends);
+    setFriendsDirty(false);
+    setIsSyncingFriends(false);
+    if (res.synced) {
+      setFriendsFeedback({ type: 'ok', text: `${successLabel} Synced across website & app.` });
+    } else if (res.error) {
+      setFriendsFeedback({ type: 'warn', text: `${successLabel} Saved locally (${res.error}).` });
+    } else {
+      setFriendsFeedback({ type: 'ok', text: `${successLabel} Saved.` });
+    }
+    setTimeout(() => setFriendsFeedback(null), 3500);
+  };
+
+  const handleAddNewFriend = async () => {
+    const cleanEmail = normalizeEmail(newFriendEmail);
+    const cleanName = newFriendName.trim();
+    const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(newFriendDate)
+      ? newFriendDate
+      : new Date().toISOString().split('T')[0];
+
+    if (!cleanEmail || !isValidFriendEmail(cleanEmail)) {
+      setFriendsFeedback({ type: 'err', text: 'Please enter a valid friend email address.' });
+      return;
+    }
+    if (ownerFriends.some((f) => normalizeEmail(f.email) === cleanEmail)) {
+      setFriendsFeedback({ type: 'err', text: `${cleanEmail} is already in your Existing Friends list.` });
+      return;
+    }
+
+    const entry: OwnerFriendEntry = {
+      id: `fr_${Date.now().toString(36)}`,
+      name: cleanName || cleanEmail.split('@')[0],
+      date: cleanDate,
+      email: cleanEmail,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextList = [entry, ...ownerFriends];
+    setNewFriendName('');
+    setNewFriendEmail('');
+    setNewFriendDate(new Date().toISOString().split('T')[0]);
+    setShowAddFriendForm(false);
+    await persistOwnerFriends(nextList, `Added ${entry.name} (${entry.email}).`);
+  };
+
+  const handleUpdateFriendField = (id: string, field: 'name' | 'date' | 'email', value: string) => {
+    setFriendsDirty(true);
+    setOwnerFriends((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleSaveEditedFriends = async () => {
+    const seen = new Set<string>();
+    const validated: OwnerFriendEntry[] = [];
+    for (const row of ownerFriends) {
+      const cleanEmail = normalizeEmail(row.email);
+      if (!cleanEmail || !isValidFriendEmail(cleanEmail)) {
+        setFriendsFeedback({
+          type: 'err',
+          text: `Invalid email address "${row.email}". Fix it before saving.`,
+        });
+        return;
+      }
+      if (seen.has(cleanEmail)) {
+        setFriendsFeedback({
+          type: 'err',
+          text: `Duplicate email "${cleanEmail}" found. Each friend email must be unique.`,
+        });
+        return;
+      }
+      seen.add(cleanEmail);
+      validated.push({
+        ...row,
+        name: row.name.trim() || cleanEmail.split('@')[0],
+        date: /^\d{4}-\d{2}-\d{2}$/.test(row.date) ? row.date : new Date().toISOString().split('T')[0],
+        email: cleanEmail,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    await persistOwnerFriends(validated, 'Updated existing friends list.');
+  };
+
+  const handleRemoveFriend = async (id: string) => {
+    const target = ownerFriends.find((f) => f.id === id);
+    const nextList = ownerFriends.filter((f) => f.id !== id);
+    await persistOwnerFriends(
+      nextList,
+      target ? `Removed ${target.name} (${target.email}).` : 'Friend removed.'
+    );
+  };
 
   const handleSelectFont = (font: FontOption) => {
     setCurrentFont(font.name);
@@ -1462,8 +1616,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {[
                     {
                       id: 'wp-1',
-                      title: 'Summit',
-                      path: '/src/assets/images/wallpaper_1_1796397904985.jpg',
+                      title: 'Beas',
+                      path: '/assets/aistudio/wallpaper_1_beas.webp',
                     },
                     {
                       id: 'wp-2',
@@ -3146,225 +3300,443 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* TAB 4: STUDENT PROFILE (AVATAR UPLOAD + @USERNAME SLAB)                   */}
           {/* ========================================================================= */}
           {activeTab === 'profile' && (
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div className="pb-2 border-b" style={{ borderColor: 'var(--th-border)' }}>
-                <h4 className="text-lg font-bold flex items-center gap-2" style={{ color: 'var(--th-ink)' }}>
-                  <User className="w-4 h-4" style={themeAccentIconStyle} />
-                  <span>Profile</span>
-                </h4>
-              </div>
+            <div className="space-y-6">
+              <form onSubmit={handleSaveProfile} className="space-y-4">
+                <div className="pb-2 border-b" style={{ borderColor: 'var(--th-border)' }}>
+                  <h4 className="text-lg font-bold flex items-center gap-2" style={{ color: 'var(--th-ink)' }}>
+                    <User className="w-4 h-4" style={themeAccentIconStyle} />
+                    <span>Profile</span>
+                  </h4>
+                </div>
 
-              {/* Profile Picture Upload Card */}
-              <div className="p-4 rounded-2xl bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  {profileForm.avatarUrl ? (
-                    <img
-                      src={profileForm.avatarUrl}
-                      alt={profileForm.name}
-                      className="w-16 h-16 rounded-2xl object-cover shadow-sm"
-                      style={{ border: '2px solid color-mix(in srgb, var(--th-accent) 45%, transparent)' }}
-                    />
-                  ) : (
-                    <div
-                      className="w-16 h-16 rounded-2xl font-bold text-xl flex items-center justify-center border"
-                      style={themeAccentSoftBadgeStyle}
-                    >
-                      {(profileForm.name || 'S').slice(0, 2).toUpperCase()}
+                {/* Profile Picture Upload Card */}
+                <div className="p-4 rounded-2xl bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    {profileForm.avatarUrl ? (
+                      <img
+                        src={profileForm.avatarUrl}
+                        alt={profileForm.name}
+                        className="w-16 h-16 rounded-2xl object-cover shadow-sm"
+                        style={{ border: '2px solid color-mix(in srgb, var(--th-accent) 45%, transparent)' }}
+                      />
+                    ) : (
+                      <div
+                        className="w-16 h-16 rounded-2xl font-bold text-xl flex items-center justify-center border"
+                        style={themeAccentSoftBadgeStyle}
+                      >
+                        {(profileForm.name || 'S').slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <div className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                        Profile Photo
+                      </div>
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                        Displayed across Achiever's Hub, chat &amp; your sidebar badge
+                      </p>
                     </div>
-                  )}
-                  <div>
-                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100">
-                      Profile Photo
-                    </div>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                      Displayed across Achiever's Hub, chat &amp; your sidebar badge
-                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label className="themed-accent-btn px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs">
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{profileForm.avatarUrl ? 'Change Photo' : 'Upload Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatarUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {profileForm.avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cleared = { ...profileForm, avatarUrl: undefined };
+                          setProfileForm(cleared);
+                          onUpdateProfile(cleared);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-stone-200 dark:bg-[#251a12] hover:bg-stone-300 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <label className="themed-accent-btn px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs">
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>{profileForm.avatarUrl ? 'Change Photo' : 'Upload Photo'}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleAvatarUpload}
-                      className="hidden"
-                    />
-                  </label>
-                  {profileForm.avatarUrl && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const cleared = { ...profileForm, avatarUrl: undefined };
-                        setProfileForm(cleared);
-                        onUpdateProfile(cleared);
-                      }}
-                      className="px-3 py-1.5 rounded-xl bg-stone-200 dark:bg-[#251a12] hover:bg-stone-300 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Full Name &amp; Credentials:
-                  </label>
-                  <input
-                    type="text"
-                    value={profileForm.name}
-                    onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                    className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
-                  />
-                </div>
-
-                {/* Username Slab for Peer Search */}
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Username (searchable by friends in Achiever's Hub):
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold" style={themeAccentIconStyle}>
-                      @
-                    </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                      Full Name &amp; Credentials:
+                    </label>
                     <input
                       type="text"
-                      value={profileForm.username || ''}
-                      onChange={(e) =>
-                        setProfileForm({
-                          ...profileForm,
-                          username: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''),
-                        })
-                      }
-                      placeholder="your_username"
-                      className="w-full bg-stone-50 dark:bg-[#18110c] pl-7 pr-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs font-mono text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                      value={profileForm.name}
+                      onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  {/* Username Slab for Peer Search */}
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                      Username (searchable by friends in Achiever's Hub):
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold" style={themeAccentIconStyle}>
+                        @
+                      </span>
+                      <input
+                        type="text"
+                        value={profileForm.username || ''}
+                        onChange={(e) =>
+                          setProfileForm({
+                            ...profileForm,
+                            username: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''),
+                          })
+                        }
+                        placeholder="your_username"
+                        className="w-full bg-stone-50 dark:bg-[#18110c] pl-7 pr-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs font-mono text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                      Medical College / Institution:
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.institution}
+                      onChange={(e) => setProfileForm({ ...profileForm, institution: e.target.value })}
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                      Contact Number:
+                    </label>
+                    <input
+                      type="tel"
+                      value={profileForm.phone || ''}
+                      onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                      placeholder="+91 9876543210"
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
                     />
                   </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Medical College / Institution:
-                  </label>
-                  <input
-                    type="text"
-                    value={profileForm.institution}
-                    onChange={(e) => setProfileForm({ ...profileForm, institution: e.target.value })}
-                    className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Contact Number:
-                  </label>
-                  <input
-                    type="tel"
-                    value={profileForm.phone || ''}
-                    onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                    placeholder="+91 9876543210"
-                    className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Year / Clinical Stage:
-                  </label>
-                  <input
-                    type="text"
-                    value={profileForm.currentYear}
-                    onChange={(e) => setProfileForm({ ...profileForm, currentYear: e.target.value })}
-                    className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Specialty Target:
-                  </label>
-                  <input
-                    type="text"
-                    value={profileForm.specialityGoal}
-                    onChange={(e) => setProfileForm({ ...profileForm, specialityGoal: e.target.value })}
-                    className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
-                  />
-                </div>
-              </div>
-
-              {/* Attached Subscription Type & Duration Card on User Profile */}
-              <div className="p-4 rounded-2xl bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100">
-                    <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span>Attached Subscription &amp; Duration</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                      Year / Clinical Stage:
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.currentYear}
+                      onChange={(e) => setProfileForm({ ...profileForm, currentYear: e.target.value })}
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                    />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                      Specialty Target:
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.specialityGoal}
+                      onChange={(e) => setProfileForm({ ...profileForm, specialityGoal: e.target.value })}
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Attached Subscription Type & Duration Card on User Profile */}
+                <div className="p-4 rounded-2xl bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100">
+                      <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <span>Attached Subscription &amp; Duration</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_subscription'))}
+                      className="px-2.5 py-1 rounded-lg bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 dark:text-amber-300 text-[11px] font-bold cursor-pointer"
+                    >
+                      Manage Plan
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] pt-1">
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#352317]">
+                      <div className="text-stone-500 dark:text-stone-400">Plan &amp; Type</div>
+                      <div className="font-bold text-stone-900 dark:text-stone-100 mt-0.5">
+                        {isOwnerAccount
+                          ? 'Master Ultimate (Full Access)'
+                          : friendAccessEntry
+                          ? 'Master Ultimate (Full Version · Friend Pass)'
+                          : `${currentSubscription?.planName || 'Free Scholar Plan'} (${
+                              currentSubscription?.billingCycle === 'annual'
+                                ? 'Annual'
+                                : currentSubscription?.billingCycle === 'monthly'
+                                ? 'Monthly'
+                                : 'Free'
+                            })`}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#352317]">
+                      <div className="text-stone-500 dark:text-stone-400">Duration &amp; Validity</div>
+                      <div className="font-bold text-stone-900 dark:text-stone-100 mt-0.5">
+                        {isOwnerAccount
+                          ? 'Lifetime Unrestricted'
+                          : friendAccessEntry
+                          ? `Full Access · Added ${friendAccessEntry.date}`
+                          : currentSubscription?.expiresAt
+                          ? `${currentSubscription.durationDays || 30} Days · Until ${new Date(
+                              currentSubscription.expiresAt
+                            ).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}`
+                          : 'Forever Free Core'}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#352317]">
+                      <div className="text-stone-500 dark:text-stone-400">Attached Account</div>
+                      <div className="font-bold text-stone-900 dark:text-stone-100 mt-0.5 truncate">
+                        {currentSubscription?.attachedEmail || activeAccountEmail || profileForm.name || 'Active Profile'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-3">
                   <button
-                    type="button"
-                    onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_subscription'))}
-                    className="px-2.5 py-1 rounded-lg bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 dark:text-amber-300 text-[11px] font-bold cursor-pointer"
+                    type="submit"
+                    className="themed-accent-btn px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                   >
-                    Manage Plan
+                    {savedFeedback && <Check className="w-3.5 h-3.5" />}
+                    <span>{savedFeedback ? 'Saved!' : 'Save Profile'}</span>
                   </button>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] pt-1">
-                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#352317]">
-                    <div className="text-stone-500 dark:text-stone-400">Plan &amp; Type</div>
-                    <div className="font-bold text-stone-900 dark:text-stone-100 mt-0.5">
-                      {isOwnerAccount
-                        ? 'Master Ultimate (Full Access)'
-                        : `${currentSubscription?.planName || 'Free Scholar Plan'} (${
-                            currentSubscription?.billingCycle === 'annual'
-                              ? 'Annual'
-                              : currentSubscription?.billingCycle === 'monthly'
-                              ? 'Monthly'
-                              : 'Free'
-                          })`}
+              </form>
+
+              {/* OWNER-ONLY SECTION: Friends Name & ID (Full Subscription Access) */}
+              {isOwnerAccount && (
+                <div className="p-4 sm:p-5 rounded-2xl border border-amber-500/35 bg-amber-50/45 dark:bg-[#19110b] space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-[#352317]">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+                        <h5 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                          Friends Name &amp; ID
+                        </h5>
+                        <span className="px-2 py-0.5 rounded-md bg-amber-600/15 text-amber-900 dark:text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                          Owner Only
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-1">
+                        Emails added below automatically unlock Full Version Subscription Mode (Master Ultimate) on both the website and app.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {friendsDirty && (
+                        <button
+                          type="button"
+                          onClick={handleSaveEditedFriends}
+                          disabled={isSyncingFriends}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>{isSyncingFriends ? 'Saving...' : 'Save Changes'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddFriendForm((v) => !v);
+                          setFriendsFeedback(null);
+                        }}
+                        className="themed-accent-btn px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                        style={{ background: sb.activeBtnBg, color: sb.activeBtnText }}
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>Add New Friend</span>
+                      </button>
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#352317]">
-                    <div className="text-stone-500 dark:text-stone-400">Duration &amp; Validity</div>
-                    <div className="font-bold text-stone-900 dark:text-stone-100 mt-0.5">
-                      {isOwnerAccount
-                        ? 'Lifetime Unrestricted'
-                        : currentSubscription?.expiresAt
-                        ? `${currentSubscription.durationDays || 30} Days · Until ${new Date(
-                            currentSubscription.expiresAt
-                          ).toLocaleDateString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                          })}`
-                        : 'Forever Free Core'}
+
+                  {friendsFeedback && (
+                    <div
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                        friendsFeedback.type === 'err'
+                          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                          : friendsFeedback.type === 'warn'
+                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+                          : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
+                      }`}
+                    >
+                      {friendsFeedback.type === 'ok' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>{friendsFeedback.text}</span>
                     </div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#352317]">
-                    <div className="text-stone-500 dark:text-stone-400">Attached Account</div>
-                    <div className="font-bold text-stone-900 dark:text-stone-100 mt-0.5 truncate">
-                      {currentSubscription?.attachedEmail || activeAccountEmail || profileForm.name || 'Active Profile'}
+                  )}
+
+                  {/* Add New Friend Inline Builder */}
+                  {showAddFriendForm && (
+                    <div className="p-3.5 rounded-xl bg-white dark:bg-[#120c08] border border-amber-500/35 space-y-3">
+                      <div className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                        New Friend Details
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">
+                            Name
+                          </label>
+                          <input
+                            type="text"
+                            value={newFriendName}
+                            onChange={(e) => setNewFriendName(e.target.value)}
+                            placeholder="Friend's full name"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#1a110b] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">
+                            Date
+                          </label>
+                          <input
+                            type="date"
+                            value={newFriendDate}
+                            onChange={(e) => setNewFriendDate(e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#1a110b] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">
+                            Email (ID)
+                          </label>
+                          <input
+                            type="email"
+                            value={newFriendEmail}
+                            onChange={(e) => setNewFriendEmail(e.target.value)}
+                            placeholder="friend@gmail.com"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#1a110b] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowAddFriendForm(false)}
+                          className="px-3 py-1.5 rounded-lg bg-stone-200 dark:bg-[#251a12] text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAddNewFriend}
+                          disabled={isSyncingFriends}
+                          className="px-3.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Grant Full Access</span>
+                        </button>
+                      </div>
                     </div>
+                  )}
+
+                  {/* Existing Friends Section (3 Editable Columns: Name, Date, Email) */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                        Existing Friends ({ownerFriends.length})
+                      </span>
+                      {ownerFriends.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleSaveEditedFriends}
+                          disabled={isSyncingFriends}
+                          className="px-2.5 py-1 rounded-lg bg-stone-200/80 dark:bg-[#251a12] hover:bg-stone-300 dark:hover:bg-[#322318] text-stone-800 dark:text-stone-200 text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                        >
+                          {isSyncingFriends ? 'Saving...' : 'Save Table'}
+                        </button>
+                      )}
+                    </div>
+
+                    {ownerFriends.length === 0 ? (
+                      <div className="p-4 rounded-xl border border-dashed border-stone-300 dark:border-[#3b2719] text-center text-xs text-stone-500 dark:text-stone-400">
+                        No existing friends added yet. Click &ldquo;Add New Friend&rdquo; to add a friend&rsquo;s name, date, and email.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-[#382518] bg-white dark:bg-[#120c08]">
+                        <table className="w-full text-left border-collapse min-w-[540px]">
+                          <thead>
+                            <tr className="border-b border-stone-200 dark:border-[#2e1e13] bg-stone-100/80 dark:bg-[#1a110b] text-[10px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+                              <th className="py-2 px-3 w-[28%]">Name</th>
+                              <th className="py-2 px-3 w-[24%]">Date</th>
+                              <th className="py-2 px-3 w-[38%]">Email</th>
+                              <th className="py-2 px-2 text-right w-[10%]">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-200/70 dark:divide-[#2a1b12]">
+                            {ownerFriends.map((friend) => (
+                              <tr key={friend.id} className="hover:bg-stone-50/70 dark:hover:bg-[#18100a]">
+                                <td className="p-2">
+                                  <input
+                                    type="text"
+                                    value={friend.name}
+                                    aria-label="Friend Name"
+                                    onChange={(e) => handleUpdateFriendField(friend.id, 'name', e.target.value)}
+                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#1b120c] border border-stone-200/80 dark:border-[#382518] text-xs font-medium text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                                  />
+                                </td>
+                                <td className="p-2">
+                                  <input
+                                    type="date"
+                                    value={friend.date}
+                                    aria-label="Friend Added Date"
+                                    onChange={(e) => handleUpdateFriendField(friend.id, 'date', e.target.value)}
+                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#1b120c] border border-stone-200/80 dark:border-[#382518] text-xs font-mono text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                                  />
+                                </td>
+                                <td className="p-2">
+                                  <input
+                                    type="email"
+                                    value={friend.email}
+                                    aria-label="Friend Email ID"
+                                    onChange={(e) => handleUpdateFriendField(friend.id, 'email', e.target.value)}
+                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#1b120c] border border-stone-200/80 dark:border-[#382518] text-xs font-mono text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                                  />
+                                </td>
+                                <td className="p-2 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveFriend(friend.id)}
+                                    title={`Remove ${friend.email}`}
+                                    className="inline-flex items-center justify-center p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
-
-              <div className="flex justify-end pt-3">
-                <button
-                  type="submit"
-                  className="themed-accent-btn px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-                >
-                  {savedFeedback && <Check className="w-3.5 h-3.5" />}
-                  <span>{savedFeedback ? 'Saved!' : 'Save Profile'}</span>
-                </button>
-              </div>
-            </form>
+              )}
+            </div>
           )}
 
           {/* ========================================================================= */}

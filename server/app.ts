@@ -121,7 +121,7 @@ export function attachApiRoutes(app: express.Express): express.Express {
       if (allowed) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
-        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       }
     }
@@ -374,6 +374,302 @@ export function attachApiRoutes(app: express.Express): express.Express {
     } catch (err: any) {
       return res.status(500).json({ verified: false, error: err?.message || 'Verification failed.' });
     }
+  });
+
+  // =========================================================================
+  // Owner-Only Friends Access Directory & Full Subscription Entitlements
+  // =========================================================================
+  const OWNER_ACCESS_EMAILS = new Set(['ashishjames23@gmail.com', 'moni27.chauhan@gmail.com']);
+  const FRIEND_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
+
+  interface ServerFriendEntry {
+    id: string;
+    name: string;
+    date: string;
+    email: string;
+    updatedAt: string;
+  }
+
+  const getSupabaseServerConfig = () => ({
+    url: (
+      process.env.VITE_SUPABASE_URL ||
+      process.env.SUPABASE_URL ||
+      'https://koghxdkvdrsfszeykdok.supabase.co'
+    )
+      .trim()
+      .replace(/\/$/, ''),
+    anonKey: (
+      process.env.VITE_SUPABASE_ANON_KEY ||
+      process.env.SUPABASE_ANON_KEY ||
+      'sb_publishable_rzt6vajMvhi7amv47VBY8Q_-eBSeXhN'
+    ).trim(),
+    serviceKey: (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
+  });
+
+  const getFriendsStoragePath = (): string => {
+    const projectBase = path.resolve(currentDir, '..');
+    const dataDir = path.resolve(projectBase, 'server', 'data');
+    const primaryFile = path.resolve(dataDir, 'owner-friends.json');
+    if (primaryFile.startsWith(dataDir + path.sep)) {
+      try {
+        if (!fs.existsSync(dataDir)) {
+          fs.mkdirSync(dataDir, { recursive: true });
+        }
+        return primaryFile;
+      } catch {
+        // Fallback for read-only serverless environments (e.g. Vercel /var/task)
+      }
+    }
+    return path.resolve('/tmp', 'achiev-owner-friends.json');
+  };
+
+  const sanitizeFriendList = (rawList: unknown): ServerFriendEntry[] => {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set<string>();
+    const today = new Date().toISOString().split('T')[0];
+    const clean: ServerFriendEntry[] = [];
+    for (const item of rawList.slice(0, 500)) {
+      if (!item || typeof item !== 'object') continue;
+      const rec = item as Record<string, unknown>;
+      const email = String(rec.email || '').trim().toLowerCase().slice(0, 160);
+      if (!email || !FRIEND_EMAIL_RE.test(email) || seen.has(email)) continue;
+      seen.add(email);
+      const rawName = String(rec.name || '').trim().slice(0, 120);
+      const rawDate = String(rec.date || '').trim().slice(0, 20);
+      const validDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : today;
+      const rawId = String(rec.id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+      clean.push({
+        id: rawId || `fr_${crypto.createHash('sha256').update(email).digest('hex').slice(0, 10)}`,
+        name: rawName || email.split('@')[0],
+        date: validDate,
+        email,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    return clean;
+  };
+
+  const readFriendsStore = async (): Promise<ServerFriendEntry[]> => {
+    const filePath = getFriendsStoragePath();
+    try {
+      if (fs.existsSync(filePath)) {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        const list = sanitizeFriendList(parsed?.friends ?? parsed);
+        if (list.length > 0 || parsed?.initialized) {
+          return list;
+        }
+      }
+    } catch {
+      // Ignore corrupt cache and attempt cloud hydrate
+    }
+
+    // Fallback: hydrate friend entitlements from Supabase user_subscriptions if service role key is set
+    const { url, serviceKey } = getSupabaseServerConfig();
+    if (serviceKey && url) {
+      try {
+        const resp = await fetch(
+          `${url}/rest/v1/user_subscriptions?razorpay_payment_id=eq.FRIEND-ACCESS&select=user_email,activated_at,razorpay_order_id`,
+          {
+            headers: {
+              apikey: serviceKey,
+              Authorization: `Bearer ${serviceKey}`,
+            },
+          }
+        );
+        if (resp.ok) {
+          const rows = (await resp.json()) as Array<Record<string, any>>;
+          const hydrated: ServerFriendEntry[] = rows.map((r) => {
+            let meta: { id?: string; name?: string; date?: string } = {};
+            try {
+              if (r.razorpay_order_id) meta = JSON.parse(String(r.razorpay_order_id));
+            } catch {}
+            return {
+              id: meta.id || `fr_${Date.now().toString(36)}`,
+              name: meta.name || String(r.user_email || '').split('@')[0] || 'Friend',
+              date: meta.date || String(r.activated_at || new Date().toISOString()).split('T')[0],
+              email: String(r.user_email || '').toLowerCase().trim(),
+              updatedAt: new Date().toISOString(),
+            };
+          });
+          return sanitizeFriendList(hydrated);
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+    return [];
+  };
+
+  const writeFriendsStore = async (friends: ServerFriendEntry[]): Promise<ServerFriendEntry[]> => {
+    const clean = sanitizeFriendList(friends);
+    const filePath = getFriendsStoragePath();
+    try {
+      fs.writeFileSync(
+        filePath,
+        JSON.stringify({ initialized: true, updatedAt: new Date().toISOString(), friends: clean }, null, 2),
+        'utf8'
+      );
+    } catch (err) {
+      console.warn('Could not persist owner friends to disk:', err);
+    }
+
+    const { url, serviceKey } = getSupabaseServerConfig();
+    if (serviceKey && url) {
+      try {
+        // Fetch current friend-granted subscription rows to clean up removed emails
+        const existingResp = await fetch(
+          `${url}/rest/v1/user_subscriptions?razorpay_payment_id=eq.FRIEND-ACCESS&select=user_email`,
+          {
+            headers: {
+              apikey: serviceKey,
+              Authorization: `Bearer ${serviceKey}`,
+            },
+          }
+        );
+        const keepEmails = new Set(clean.map((f) => f.email));
+        if (existingResp.ok) {
+          const existingRows = (await existingResp.json()) as Array<{ user_email?: string }>;
+          for (const row of existingRows) {
+            const em = String(row.user_email || '').toLowerCase().trim();
+            if (em && !keepEmails.has(em) && !OWNER_ACCESS_EMAILS.has(em)) {
+              await fetch(
+                `${url}/rest/v1/user_subscriptions?user_email=eq.${encodeURIComponent(em)}&razorpay_payment_id=eq.FRIEND-ACCESS`,
+                {
+                  method: 'DELETE',
+                  headers: {
+                    apikey: serviceKey,
+                    Authorization: `Bearer ${serviceKey}`,
+                  },
+                }
+              ).catch(() => {});
+            }
+          }
+        }
+
+        const nowIso = new Date().toISOString();
+        for (const friend of clean) {
+          await fetch(`${url}/rest/v1/user_subscriptions?on_conflict=user_email`, {
+            method: 'POST',
+            headers: {
+              apikey: serviceKey,
+              Authorization: `Bearer ${serviceKey}`,
+              'Content-Type': 'application/json',
+              Prefer: 'resolution=merge-duplicates,return=minimal',
+            },
+            body: JSON.stringify({
+              user_email: friend.email,
+              plan_id: 'master-ultimate',
+              billing_cycle: 'annual',
+              status: 'active',
+              amount_inr: 0,
+              razorpay_payment_id: 'FRIEND-ACCESS',
+              razorpay_order_id: JSON.stringify({
+                id: friend.id,
+                name: friend.name,
+                date: friend.date,
+              }),
+              signature_verified: true,
+              activated_at: `${friend.date}T00:00:00.000Z`,
+              expires_at: null,
+              updated_at: nowIso,
+            }),
+          }).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Could not sync friends with Supabase:', err);
+      }
+    }
+
+    return clean;
+  };
+
+  const verifyOwnerAccessToken = async (
+    req: express.Request
+  ): Promise<{ ok: boolean; email?: string; error?: string }> => {
+    const authHdr = String(req.headers.authorization || '').trim();
+    const token = authHdr.toLowerCase().startsWith('bearer ') ? authHdr.slice(7).trim() : '';
+    if (!token || token.startsWith('google_fallback_token_') || token.startsWith('local_fallback_token_')) {
+      return { ok: false, error: 'Verified owner authentication token is required.' };
+    }
+
+    // 1. Verify Supabase JWT if token has 3 JWT segments
+    if (token.split('.').length === 3) {
+      const { url, anonKey } = getSupabaseServerConfig();
+      if (url && anonKey) {
+        try {
+          const resp = await fetch(`${url}/auth/v1/user`, {
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          if (resp.ok) {
+            const userJson = (await resp.json()) as { email?: string };
+            const email = String(userJson?.email || '').toLowerCase().trim();
+            if (OWNER_ACCESS_EMAILS.has(email)) {
+              return { ok: true, email };
+            }
+            return { ok: false, error: 'Only the workspace owner may manage friends access.' };
+          }
+        } catch {
+          // Try Google userinfo fallback below if applicable
+        }
+      }
+    }
+
+    // 2. Verify Google OAuth access token via Google userinfo endpoint
+    try {
+      const gResp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (gResp.ok) {
+        const gData = (await gResp.json()) as { email?: string; email_verified?: boolean };
+        const email = String(gData?.email || '').toLowerCase().trim();
+        if (gData?.email_verified !== false && OWNER_ACCESS_EMAILS.has(email)) {
+          return { ok: true, email };
+        }
+        return { ok: false, error: 'Only the workspace owner may manage friends access.' };
+      }
+    } catch {
+      // Verification failed
+    }
+
+    return { ok: false, error: 'Could not verify owner session token.' };
+  };
+
+  app.get('/api/owner/friends', async (req, res) => {
+    const auth = await verifyOwnerAccessToken(req);
+    if (!auth.ok) {
+      return res.status(403).json({ error: auth.error || 'Owner authorization required.' });
+    }
+    const friends = await readFriendsStore();
+    return res.json({ friends });
+  });
+
+  app.put('/api/owner/friends', async (req, res) => {
+    const auth = await verifyOwnerAccessToken(req);
+    if (!auth.ok) {
+      return res.status(403).json({ error: auth.error || 'Owner authorization required.' });
+    }
+    if (!Array.isArray(req.body?.friends)) {
+      return res.status(400).json({ error: 'friends array is required.' });
+    }
+    const saved = await writeFriendsStore(req.body.friends);
+    return res.json({ friends: saved, ok: true });
+  });
+
+  app.post('/api/subscription/friend-status', async (req, res) => {
+    const email = String(req.body?.email || '').toLowerCase().trim().slice(0, 160);
+    if (!email || !FRIEND_EMAIL_RE.test(email)) {
+      return res.json({ isFriend: false, planId: 'free', entry: null });
+    }
+    const friends = await readFriendsStore();
+    const match = friends.find((f) => f.email === email) || null;
+    return res.json({
+      isFriend: Boolean(match),
+      planId: match ? 'master-ultimate' : 'free',
+      entry: match ? { id: match.id, name: match.name, date: match.date, email: match.email } : null,
+    });
   });
 
   // Google Drive Server-Side OAuth Configuration & Code Exchange Helpers

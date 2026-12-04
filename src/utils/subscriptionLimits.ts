@@ -1,4 +1,4 @@
-import type { UserSubscriptionRecord } from '../types';
+import type { OwnerFriendEntry, UserSubscriptionRecord } from '../types';
 
 export type AchievPlanId = 'free' | 'scholar-pro' | 'master-ultimate';
 
@@ -9,6 +9,11 @@ const INTERNAL_OWNER_EMAILS = new Set<string>([
 ]);
 export const SUBSCRIPTION_STORAGE_KEY = 'achiev_user_subscription_v1';
 export const ACTIVE_USER_EMAIL_KEY = 'achiev_active_user_email';
+export const OWNER_FRIENDS_STORAGE_KEY = 'achiev_owner_friends_v1';
+export const FRIEND_GRANTED_STORAGE_KEY = 'achiev_friend_subscription_grant_v1';
+export const OWNER_FRIENDS_UPDATED_EVENT = 'achiev_owner_friends_updated';
+
+const FRIEND_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
 
 export interface PlanLimits {
   planId: AchievPlanId;
@@ -69,6 +74,10 @@ export function normalizeEmail(email?: string | null): string {
   return String(email || '').trim().toLowerCase();
 }
 
+export function isValidFriendEmail(email?: string | null): boolean {
+  return FRIEND_EMAIL_PATTERN.test(normalizeEmail(email));
+}
+
 export function isOwnerEmail(email?: string | null): boolean {
   return INTERNAL_OWNER_EMAILS.has(normalizeEmail(email));
 }
@@ -115,6 +124,227 @@ export function readActiveUserEmail(): string {
   return '';
 }
 
+export function sanitizeOwnerFriends(rawList: unknown): OwnerFriendEntry[] {
+  if (!Array.isArray(rawList)) return [];
+  const seen = new Set<string>();
+  const today = new Date().toISOString().split('T')[0];
+  const result: OwnerFriendEntry[] = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Partial<OwnerFriendEntry>;
+    const email = normalizeEmail(rec.email).slice(0, 160);
+    if (!email || !FRIEND_EMAIL_PATTERN.test(email) || seen.has(email)) continue;
+    seen.add(email);
+    const rawDate = String(rec.date || '').trim();
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : today;
+    const rawName = String(rec.name || '').trim().slice(0, 120);
+    const rawId = String(rec.id || '').trim() || `fr_${Date.now().toString(36)}_${result.length}`;
+    result.push({
+      id: rawId,
+      name: rawName || email.split('@')[0],
+      date: validDate,
+      email,
+      updatedAt: rec.updatedAt || new Date().toISOString(),
+    });
+  }
+  return result;
+}
+
+export function readOwnerFriends(): OwnerFriendEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(OWNER_FRIENDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return sanitizeOwnerFriends(Array.isArray(parsed) ? parsed : parsed?.friends);
+  } catch {
+    return [];
+  }
+}
+
+export function saveOwnerFriendsLocal(
+  friends: OwnerFriendEntry[],
+  options?: { dispatchEvent?: boolean }
+): OwnerFriendEntry[] {
+  const sanitized = sanitizeOwnerFriends(friends);
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(OWNER_FRIENDS_STORAGE_KEY, JSON.stringify(sanitized));
+    } catch {}
+    if (options?.dispatchEvent !== false) {
+      window.dispatchEvent(
+        new CustomEvent(OWNER_FRIENDS_UPDATED_EVENT, { detail: { friends: sanitized } })
+      );
+      window.dispatchEvent(
+        new CustomEvent('achiev_tier_updated', {
+          detail: { tierId: getActivePlanId() },
+        })
+      );
+    }
+  }
+  return sanitized;
+}
+
+export function isFriendAccessEmail(explicitEmail?: string | null): OwnerFriendEntry | null {
+  const targetEmail = normalizeEmail(explicitEmail) || readActiveUserEmail();
+  if (!targetEmail || isOwnerEmail(targetEmail)) return null;
+
+  const localFriends = readOwnerFriends();
+  const localMatch = localFriends.find((f) => normalizeEmail(f.email) === targetEmail);
+  if (localMatch) return localMatch;
+
+  if (typeof window !== 'undefined') {
+    try {
+      const rawGrant = localStorage.getItem(FRIEND_GRANTED_STORAGE_KEY);
+      if (rawGrant) {
+        const parsed = JSON.parse(rawGrant) as { email?: string; entry?: OwnerFriendEntry };
+        if (normalizeEmail(parsed?.email) === targetEmail && parsed?.entry?.email) {
+          return parsed.entry;
+        }
+      }
+    } catch {}
+  }
+
+  return null;
+}
+
+export function getFriendSubscriptionRecord(
+  email?: string | null,
+  friendEntry?: OwnerFriendEntry | null
+): UserSubscriptionRecord {
+  const activeEmail = normalizeEmail(email) || normalizeEmail(friendEntry?.email) || readActiveUserEmail() || undefined;
+  const activatedIso =
+    friendEntry?.date && /^\d{4}-\d{2}-\d{2}$/.test(friendEntry.date)
+      ? `${friendEntry.date}T00:00:00.000Z`
+      : new Date().toISOString();
+  return {
+    planId: 'master-ultimate',
+    planName: 'Master Ultimate (Full Access)',
+    badge: 'FRIEND PASS',
+    billingCycle: 'annual',
+    durationDays: null,
+    status: 'active',
+    amountInr: 0,
+    activatedAt: activatedIso,
+    expiresAt: null,
+    paymentMethod: 'Owner Friends Access',
+    transactionId: `FRIEND-${(friendEntry?.id || 'PASS').toUpperCase()}`,
+    attachedEmail: activeEmail,
+    attachedName: friendEntry?.name || undefined,
+  };
+}
+
+export async function refreshFriendAccessStatus(
+  explicitEmail?: string | null
+): Promise<OwnerFriendEntry | null> {
+  if (typeof window === 'undefined') return null;
+  const targetEmail = normalizeEmail(explicitEmail) || readActiveUserEmail();
+  if (!targetEmail || isOwnerEmail(targetEmail) || !FRIEND_EMAIL_PATTERN.test(targetEmail)) {
+    return null;
+  }
+
+  try {
+    const resp = await fetch('/api/subscription/friend-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: targetEmail }),
+    });
+    if (!resp.ok) return isFriendAccessEmail(targetEmail);
+    const data = (await resp.json()) as { isFriend?: boolean; entry?: OwnerFriendEntry | null };
+    if (data?.isFriend && data?.entry) {
+      localStorage.setItem(
+        FRIEND_GRANTED_STORAGE_KEY,
+        JSON.stringify({ email: targetEmail, entry: data.entry })
+      );
+      window.dispatchEvent(
+        new CustomEvent('achiev_tier_updated', {
+          detail: {
+            tierId: 'master-ultimate',
+            subscription: getFriendSubscriptionRecord(targetEmail, data.entry),
+          },
+        })
+      );
+      return data.entry;
+    }
+
+    // Clear stale server grant if email is no longer on the friends list
+    const prevGrantRaw = localStorage.getItem(FRIEND_GRANTED_STORAGE_KEY);
+    if (prevGrantRaw) {
+      localStorage.removeItem(FRIEND_GRANTED_STORAGE_KEY);
+      if (!readOwnerFriends().some((f) => normalizeEmail(f.email) === targetEmail)) {
+        window.dispatchEvent(
+          new CustomEvent('achiev_tier_updated', { detail: { tierId: getActivePlanId(targetEmail) } })
+        );
+      }
+    }
+  } catch {
+    // Offline fallback uses cached status cleanly
+  }
+  return isFriendAccessEmail(targetEmail);
+}
+
+export async function fetchOwnerFriendsFromServer(
+  accessToken?: string | null
+): Promise<{ friends: OwnerFriendEntry[] | null; synced: boolean }> {
+  if (
+    !accessToken ||
+    accessToken.startsWith('google_fallback_token_') ||
+    accessToken.startsWith('local_fallback_token_')
+  ) {
+    return { friends: null, synced: false };
+  }
+  try {
+    const resp = await fetch('/api/owner/friends', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!resp.ok) return { friends: null, synced: false };
+    const data = (await resp.json()) as { friends?: OwnerFriendEntry[] };
+    const remote = sanitizeOwnerFriends(data?.friends || []);
+    const local = readOwnerFriends();
+    // Preserve local entries if server store is empty on first sync, or merge cleanly
+    if (remote.length === 0 && local.length > 0) {
+      return { friends: local, synced: true };
+    }
+    saveOwnerFriendsLocal(remote);
+    return { friends: remote, synced: true };
+  } catch {
+    return { friends: null, synced: false };
+  }
+}
+
+export async function syncOwnerFriendsToServer(
+  friends: OwnerFriendEntry[],
+  accessToken?: string | null
+): Promise<{ friends: OwnerFriendEntry[]; synced: boolean; error?: string }> {
+  const savedLocal = saveOwnerFriendsLocal(friends);
+  if (
+    !accessToken ||
+    accessToken.startsWith('google_fallback_token_') ||
+    accessToken.startsWith('local_fallback_token_')
+  ) {
+    return { friends: savedLocal, synced: false };
+  }
+  try {
+    const resp = await fetch('/api/owner/friends', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ friends: savedLocal }),
+    });
+    if (!resp.ok) {
+      const errJson = (await resp.json().catch(() => ({}))) as { error?: string };
+      return { friends: savedLocal, synced: false, error: errJson.error || 'Server sync failed.' };
+    }
+    const data = (await resp.json()) as { friends?: OwnerFriendEntry[] };
+    const finalFriends = saveOwnerFriendsLocal(data?.friends || savedLocal);
+    return { friends: finalFriends, synced: true };
+  } catch {
+    return { friends: savedLocal, synced: false };
+  }
+}
+
 export function isCurrentUserOwner(explicitEmail?: string | null): boolean {
   if (explicitEmail && isOwnerEmail(explicitEmail)) return true;
   return isOwnerEmail(readActiveUserEmail());
@@ -138,10 +368,14 @@ export function getOwnerSubscriptionRecord(email?: string | null): UserSubscript
   };
 }
 
-export function getStoredSubscription(): UserSubscriptionRecord | null {
+export function getStoredSubscription(explicitEmail?: string | null): UserSubscriptionRecord | null {
   if (typeof window === 'undefined') return null;
-  if (isCurrentUserOwner()) {
-    return getOwnerSubscriptionRecord();
+  if (isCurrentUserOwner(explicitEmail)) {
+    return getOwnerSubscriptionRecord(explicitEmail);
+  }
+  const friendMatch = isFriendAccessEmail(explicitEmail);
+  if (friendMatch) {
+    return getFriendSubscriptionRecord(explicitEmail, friendMatch);
   }
   try {
     let record: UserSubscriptionRecord | null = null;
@@ -158,6 +392,9 @@ export function getStoredSubscription(): UserSubscriptionRecord | null {
       }
     }
     if (!record || !record.planId) return null;
+    if (record.transactionId?.startsWith('FRIEND-')) {
+      return null;
+    }
     if (record.expiresAt && record.planId !== 'free') {
       const expMs = new Date(record.expiresAt).getTime();
       if (Number.isFinite(expMs) && expMs < Date.now()) {
@@ -238,9 +475,10 @@ export function saveUserSubscription(
 
 export function getActivePlanId(explicitEmail?: string | null): AchievPlanId {
   if (isCurrentUserOwner(explicitEmail)) return 'master-ultimate';
+  if (isFriendAccessEmail(explicitEmail)) return 'master-ultimate';
   if (typeof window === 'undefined') return 'free';
 
-  const sub = getStoredSubscription();
+  const sub = getStoredSubscription(explicitEmail);
   if (sub) {
     if (sub.status === 'expired') return 'free';
     if (sub.planId === 'scholar-pro' || sub.planId === 'master-ultimate') return sub.planId;
@@ -269,7 +507,7 @@ export interface UpgradeBannerDetail {
 
 export function openSubscriptionUpgradeModal(detail: UpgradeBannerDetail): void {
   if (typeof window === 'undefined') return;
-  if (isCurrentUserOwner()) return;
+  if (isCurrentUserOwner() || isFriendAccessEmail()) return;
   try {
     sessionStorage.setItem('achiev_upgrade_banner_v1', JSON.stringify(detail));
   } catch {}

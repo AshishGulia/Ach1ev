@@ -14,7 +14,12 @@ import {
   toDriveAccountStatus,
   writeStoredGoogleUser,
 } from '../services/googleDriveService';
-import { syncActiveUserEmail } from '../utils/subscriptionLimits';
+import {
+  fetchOwnerFriendsFromServer,
+  isCurrentUserOwner,
+  refreshFriendAccessStatus,
+  syncActiveUserEmail,
+} from '../utils/subscriptionLimits';
 
 export type SocialProviderId = 'google' | 'apple' | 'azure';
 
@@ -204,8 +209,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Keep owner/active user email synced for subscription & permission checks across app
   useEffect(() => {
-    syncActiveUserEmail(user?.email || googleUser?.email || null);
-  }, [user?.email, googleUser?.email]);
+    const activeEmail = user?.email || googleUser?.email || null;
+    syncActiveUserEmail(activeEmail);
+    if (activeEmail) {
+      if (isCurrentUserOwner(activeEmail)) {
+        const token = session?.access_token || googleUser?.accessToken || null;
+        void fetchOwnerFriendsFromServer(token);
+      } else {
+        void refreshFriendAccessStatus(activeEmail);
+      }
+    }
+  }, [user?.email, googleUser?.email, session?.access_token, googleUser?.accessToken]);
 
   const fetchEnabledProviders = useCallback(async (): Promise<SocialProviderStatus | null> => {
     const cfg = getSupabaseConfig();
