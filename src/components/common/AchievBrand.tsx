@@ -75,25 +75,16 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
         title={title}
       >
         <style>{`
-          @keyframes achievSunlightSweep {
-            0% {
-              top: 120%;
-              opacity: 0;
+          @keyframes achievGoldenBling {
+            0%, 100% {
+              transform: scale(0.75) rotate(0deg);
+              opacity: 0.3;
+              filter: drop-shadow(0 0 2px rgba(255, 220, 150, 0.4));
             }
-            3% {
-              opacity: 0.85;
-            }
-            14% {
-              top: -50%;
-              opacity: 0.85;
-            }
-            17% {
-              top: -50%;
-              opacity: 0;
-            }
-            100% {
-              top: -50%;
-              opacity: 0;
+            50% {
+              transform: scale(1.4) rotate(15deg);
+              opacity: 1;
+              filter: drop-shadow(0 0 10px rgba(255, 238, 185, 0.98)) drop-shadow(0 0 20px rgba(245, 200, 120, 0.85));
             }
           }
         `}</style>
@@ -115,36 +106,24 @@ export const AchievBrand: React.FC<AchievBrandProps> = ({
             className="w-full h-auto block object-contain bg-transparent select-none"
           />
 
-          {/* Strictly isolated to the '1' in ACH1EV: masked to the logo alpha + polygon-clipped to '1' only */}
+          {/* Golden bling on the tip of '1' */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden"
+            className="pointer-events-none absolute"
             style={{
-              clipPath:
-                'polygon(62.8% 24.5%, 72.3% 24.5%, 72.3% 63.2%, 63.7% 63.2%, 63.7% 58%, 64.2% 36.2%, 62.8% 35.5%)',
-              WebkitMaskImage: `url(${ACHIEV_LOGIN_LOGO_URL})`,
-              maskImage: `url(${ACHIEV_LOGIN_LOGO_URL})`,
-              WebkitMaskSize: '100% 100%',
-              maskSize: '100% 100%',
-              WebkitMaskRepeat: 'no-repeat',
-              maskRepeat: 'no-repeat',
-              WebkitMaskPosition: 'center',
-              maskPosition: 'center',
-              mixBlendMode: 'screen',
+              top: '24.2%',
+              left: '67.3%',
+              width: '18px',
+              height: '18px',
+              transform: 'translate(-50%, -50%)',
+              zIndex: 10,
             }}
           >
             <div
+              className="w-full h-full rounded-full"
               style={{
-                position: 'absolute',
-                left: '-20%',
-                right: '-20%',
-                height: '40%',
-                transform: 'rotate(-22deg)',
-                background:
-                  'linear-gradient(135deg, rgba(255,226,168,0) 0%, rgba(255,226,168,0.38) 40%, rgba(245,200,120,0.42) 50%, rgba(255,226,168,0.22) 60%, rgba(255,226,168,0) 100%)',
-                filter: 'blur(1.2px)',
-                animation: 'achievSunlightSweep 10s ease-in-out infinite',
-                willChange: 'top, opacity',
+                background: 'radial-gradient(circle, #fffdf2 0%, #ffe18f 45%, rgba(245,190,90,0) 80%)',
+                animation: 'achievGoldenBling 2.2s ease-in-out infinite',
               }}
             />
           </div>

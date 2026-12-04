@@ -130,6 +130,10 @@ const SHOWCASE_CSS = `
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
+  @keyframes pdsPopUp {
+    0% { opacity: 0; transform: translateY(16px) scale(0.98); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
   .pds-arrow-col,
   .pds-arrow-col:hover,
   .pds-arrow-col:active,
@@ -195,24 +199,6 @@ export const ProductDemoShowcase: React.FC = () => {
   const nextLaptop = () => setLaptopIdx((i) => (i + 1) % total);
   const prevTablet = () => setTabletIdx((i) => (i - 1 + total) % total);
   const nextTablet = () => setTabletIdx((i) => (i + 1) % total);
-
-  const renderPlanCell = (val: string | boolean) => {
-    if (val === true) {
-      return (
-        <span className="inline-flex items-center justify-center text-[#784614]" aria-label="Included">
-          <Check className="w-4 h-4 stroke-[2.5]" />
-        </span>
-      );
-    }
-    if (val === false) {
-      return (
-        <span className="inline-flex items-center justify-center text-[#8B6B4A]/50" aria-label="Not included">
-          <Minus className="w-4 h-4" />
-        </span>
-      );
-    }
-    return <span className="text-[11.5px] font-semibold text-[#3b1e0d] tabular-nums">{val}</span>;
-  };
 
   return (
     <section
@@ -343,8 +329,16 @@ export const ProductDemoShowcase: React.FC = () => {
               title: 'Customised Goal & Habit Trackers',
               body: 'Monitor daily focus hours, MCQs, and habits on one clear dashboard.',
             },
-          ].map((item) => (
-            <div key={item.num} className="pt-3.5 border-t border-[#f5d093]/15 flex items-start gap-3">
+          ].map((item, idx) => (
+            <div
+              key={item.num}
+              className="pt-3.5 border-t border-[#f5d093]/15 flex items-start gap-3"
+              style={{
+                animation: 'pdsPopUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                animationDelay: `${idx * 0.07}s`,
+                opacity: 0,
+              }}
+            >
               <span className="text-xs font-mono font-bold text-[#f5d093] pt-0.5 shrink-0 tabular-nums drop-shadow-[0_1px_4px_rgba(8,2,0,0.8)]">
                 {item.num}
               </span>
@@ -539,7 +533,7 @@ export const ProductDemoShowcase: React.FC = () => {
         </div>
       </div>
 
-      {/* ═══════════════ 5. ACHIEV ACADEMIC PRICING PLANS & COMPARISON TABLE ═══════════════ */}
+      {/* ═══════════════ 5. ACHIEV ACADEMIC PRICING PLANS (CENTERED HEADINGS & LEFT-ALIGNED INNER CONTENT) ═══════════════ */}
       <div aria-labelledby="achiev-pricing-heading" className="space-y-8 max-w-5xl mx-auto">
         <div className="text-center space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#6b3810]">
@@ -553,23 +547,24 @@ export const ProductDemoShowcase: React.FC = () => {
           </p>
         </div>
 
-        {/* 3 Tier Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+        {/* 3 Tier Cards - Centered Slabs */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch justify-center">
           {SUBSCRIPTION_TIERS.map((tier) => (
             <div
               key={tier.id}
-              className={`rounded-2xl p-5 sm:p-6 border flex flex-col justify-between transition-all ${
+              className={`rounded-2xl p-6 border flex flex-col justify-between transition-all ${
                 tier.highlight
                   ? 'bg-[#FFF8E8]/96 border-[#A66C24] ring-1 ring-[#C98A32]/45 shadow-[0_18px_38px_rgba(92,50,12,0.16)]'
                   : 'bg-[#FFFBF4]/92 border-[#C7A474]/70 shadow-[0_8px_22px_rgba(78,50,15,0.08)]'
               }`}
             >
-              <div>
+              {/* Heading: Centered format */}
+              <div className="text-center space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6b3810]">
                   {tier.badge}
                 </p>
-                <h4 className="text-xl font-bold text-[#190802] mt-1 font-serif">{tier.name}</h4>
-                <div className="flex items-baseline gap-2 mt-2 tabular-nums">
+                <h4 className="text-xl font-bold text-[#190802] font-serif">{tier.name}</h4>
+                <div className="flex items-baseline justify-center gap-2 tabular-nums">
                   <span className="text-3xl font-extrabold text-[#190802]">
                     {tier.priceAnnual === 0 ? '₹0' : `₹${tier.priceMonthly}`}
                   </span>
@@ -579,12 +574,42 @@ export const ProductDemoShowcase: React.FC = () => {
                       : `/ mo · ₹${tier.priceAnnual.toLocaleString('en-IN')}/yr`}
                   </span>
                 </div>
-                <p className="text-xs font-medium text-[#2c1206] mt-2.5 leading-relaxed">{tier.description}</p>
+                <p className="text-xs font-medium text-[#2c1206] leading-relaxed px-1">{tier.description}</p>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-[#DEC79E]/75 space-y-4">
-                <ul className="space-y-2">
-                  {tier.features.slice(0, 5).map((f) => (
+              {/* Content / Features: Left side format */}
+              <div className="mt-6 pt-5 border-t border-[#DEC79E]/75 space-y-4 text-left flex flex-col items-start">
+                <ul className="space-y-2.5 w-full">
+                  {(tier.id === 'free'
+                    ? [
+                        'Create up to 10 Notes',
+                        'Upload up to 5 PDFs / Documents',
+                        '1 Classic 3D Bookshelf Almirah on Shelf',
+                        '1 Peaceful Ambience Sound unlocked',
+                        'Cockpit Trackers, Sticky Tasks & Reminders',
+                        '5 Interactive Clinical Flowcharts & Mind Maps',
+                        'Default Theme & Wallpaper',
+                      ]
+                    : tier.id === 'scholar-pro'
+                    ? [
+                        'Unlimited Notes + Upload up to 100 Documents',
+                        'First 3 3D Almirahs Unlocked',
+                        'All 10 Peaceful Ambience Focus Sounds Unlocked',
+                        'Full Access to Achievers Club Community & Study Circles',
+                        '10 Interactive Clinical Flowcharts & Mind Maps',
+                        'Default Theme & Wallpaper',
+                      ]
+                    : [
+                        'Exclusive Gemini AI Tutor, Mnemonics & Live News',
+                        'Unlimited PDF / Document Uploads & Unlimited Notes',
+                        'All 5 Showpiece 3D Almirahs',
+                        'AI Picture-to-Table Extractor & Schedule Scanner',
+                        '5 Curated Light/Dark Themes + 10 Abstract Wallpapers',
+                        'Unlimited Interactive Clinical Flowcharts & Mind Maps',
+                        'Personal Drive Vault for books & files',
+                        'Unlimited Leisure Favourites & Priority Research Lounge',
+                      ]
+                  ).map((f) => (
                     <li key={f} className="flex items-start gap-2 text-xs font-medium text-[#1e0b03] leading-snug">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#6b3810] shrink-0 mt-0.5" />
                       <span>{f}</span>
@@ -607,39 +632,6 @@ export const ProductDemoShowcase: React.FC = () => {
               </div>
             </div>
           ))}
-        </div>
-
-        {/* Clean Tabular Feature & Pricing Comparison Table */}
-        <div className="rounded-2xl border border-[#B8905E]/65 bg-[#FFF9EE]/92 overflow-hidden shadow-[0_10px_28px_rgba(78,50,15,0.08)]">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[600px]">
-              <thead>
-                <tr className="bg-[#DFBE92]/70 border-b border-[#B8905E]/60 text-[#190802]">
-                  <th className="py-3 px-4 font-serif text-xs sm:text-sm font-bold">Workspace Capability</th>
-                  <th className="py-3 px-4 font-serif text-xs sm:text-sm font-bold text-center">Free Scholar</th>
-                  <th className="py-3 px-4 font-serif text-xs sm:text-sm font-bold text-center text-[#5c2c09]">
-                    Clinical Scholar Pro
-                  </th>
-                  <th className="py-3 px-4 font-serif text-xs sm:text-sm font-bold text-center">Chief Fellow Master</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#D7B789]/55">
-                {PLAN_COMPARISON_ROWS.map((row, idx) => (
-                  <tr
-                    key={row.feature}
-                    className={idx % 2 === 1 ? 'bg-[#F5E7CC]/55' : 'bg-transparent'}
-                  >
-                    <td className="py-2.5 px-4 text-xs sm:text-[13px] font-semibold text-[#1e0b03]">
-                      {row.feature}
-                    </td>
-                    <td className="py-2.5 px-4 text-center">{renderPlanCell(row.free)}</td>
-                    <td className="py-2.5 px-4 text-center bg-[#C98E4E]/12">{renderPlanCell(row.pro)}</td>
-                    <td className="py-2.5 px-4 text-center">{renderPlanCell(row.master)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </div>
       </div>
 
@@ -713,12 +705,19 @@ export const ProductDemoShowcase: React.FC = () => {
           >
             Terms of Service
           </button>
-          <a
-            href="mailto:achievtechnologies@gmail.com"
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('contact-email-reveal');
+              if (el) el.classList.toggle('hidden');
+            }}
             className="hover:underline underline-offset-4 cursor-pointer text-[#6b3810]"
           >
-            Contact Us: achievtechnologies@gmail.com
-          </a>
+            Contact Us
+          </button>
+          <span id="contact-email-reveal" className="hidden text-xs text-[#190802] font-semibold bg-[#f5d093]/30 px-2 py-0.5 rounded">
+            achievtechnologies@gmail.com
+          </span>
         </div>
       </footer>
       </div>
@@ -727,3 +726,4 @@ export const ProductDemoShowcase: React.FC = () => {
 };
 
 export default ProductDemoShowcase;
+
