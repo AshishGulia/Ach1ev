@@ -17,7 +17,6 @@ import {
   UploadCloud,
   ArrowLeft,
   Loader2,
-  Download,
   PenTool,
   Send,
   RotateCcw,
@@ -80,6 +79,262 @@ interface PositionedTextBox {
   fontSize: number;
 }
 
+interface PdfScrollPageProps {
+  pdfDoc: pdfjsLib.PDFDocumentProxy;
+  pageNumber: number;
+  scale: number;
+  defaultPageSize: { w: number; h: number };
+  scrollRootRef: React.RefObject<HTMLDivElement | null>;
+  isPenClipMode: boolean;
+  activePenClipPage: number | null;
+  penBoundaryPts: Array<[number, number]>;
+  isDrawingBoundary: boolean;
+  onBoundaryPointerDown: (
+    pageNumber: number,
+    canvas: HTMLCanvasElement | null,
+    textBoxes: PositionedTextBox[],
+    dims: { w: number; h: number },
+    e: React.PointerEvent<SVGSVGElement>
+  ) => void;
+  onMouseUpSelection: () => void;
+  registerPageRefs: (
+    pageNumber: number,
+    stage: HTMLDivElement | null,
+    canvas: HTMLCanvasElement | null,
+    textBoxes: PositionedTextBox[],
+    dims: { w: number; h: number }
+  ) => void;
+}
+
+const PdfScrollPage: React.FC<PdfScrollPageProps> = ({
+  pdfDoc,
+  pageNumber,
+  scale,
+  defaultPageSize,
+  scrollRootRef,
+  isPenClipMode,
+  activePenClipPage,
+  penBoundaryPts,
+  isDrawingBoundary,
+  onBoundaryPointerDown,
+  onMouseUpSelection,
+  registerPageRefs,
+}) => {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const renderTaskRef = useRef<pdfjsLib.RenderTask | null>(null);
+  const textBoxesRef = useRef<PositionedTextBox[]>([]);
+
+  const [isNearViewport, setIsNearViewport] = useState<boolean>(pageNumber <= 3);
+  const [isRendering, setIsRendering] = useState<boolean>(false);
+  const [dims, setDims] = useState<{ w: number; h: number }>(() => ({
+    w: Math.round(defaultPageSize.w * scale),
+    h: Math.round(defaultPageSize.h * scale),
+  }));
+  const [textBoxes, setTextBoxes] = useState<PositionedTextBox[]>([]);
+
+  useEffect(() => {
+    setDims((prev) => {
+      if (prev.w > 0 && prev.h > 0) return prev;
+      return {
+        w: Math.round(defaultPageSize.w * scale),
+        h: Math.round(defaultPageSize.h * scale),
+      };
+    });
+  }, [defaultPageSize.w, defaultPageSize.h, scale]);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setIsNearViewport(true);
+          }
+        }
+      },
+      {
+        root: scrollRootRef.current || null,
+        rootMargin: '800px 0px',
+        threshold: 0.01,
+      }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [scrollRootRef]);
+
+  useEffect(() => {
+    registerPageRefs(pageNumber, stageRef.current, canvasRef.current, textBoxesRef.current, dims);
+  }, [pageNumber, dims, registerPageRefs]);
+
+  useEffect(() => {
+    if (!isNearViewport || !pdfDoc || !canvasRef.current) return;
+    let cancelled = false;
+
+    const renderThisPage = async () => {
+      setIsRendering(true);
+      try {
+        if (renderTaskRef.current) {
+          try {
+            renderTaskRef.current.cancel();
+          } catch {}
+        }
+
+        const page = await pdfDoc.getPage(pageNumber);
+        if (cancelled || !canvasRef.current) return;
+
+        const viewport = page.getViewport({ scale });
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const wPx = Math.floor(viewport.width);
+        const hPx = Math.floor(viewport.height);
+
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${wPx}px`;
+        canvas.style.height = `${hPx}px`;
+
+        const nextDims = { w: wPx, h: hPx };
+        setDims(nextDims);
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const task = page.render({
+          canvasContext: ctx,
+          canvas,
+          viewport,
+        });
+        renderTaskRef.current = task;
+        await task.promise;
+        if (cancelled) return;
+
+        const textContent = await page.getTextContent();
+        if (cancelled) return;
+
+        const boxes: PositionedTextBox[] = [];
+        for (const item of textContent.items) {
+          if (!('str' in item) || !item.str.trim()) continue;
+          const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+          const fontHeight = Math.hypot(tx[2], tx[3]) || Math.abs(tx[0]) || 12;
+          const itemWidth = Math.max(4, item.width * scale);
+          boxes.push({
+            str: item.str,
+            left: tx[4],
+            top: tx[5] - fontHeight * 0.85,
+            width: itemWidth,
+            height: fontHeight * 1.15,
+            fontSize: fontHeight,
+          });
+        }
+        textBoxesRef.current = boxes;
+        setTextBoxes(boxes);
+        registerPageRefs(pageNumber, stageRef.current, canvasRef.current, boxes, nextDims);
+      } catch (err: any) {
+        if (err?.name !== 'RenderingCancelledException' && !cancelled) {
+          // ignore cancelled render errors
+        }
+      } finally {
+        if (!cancelled) setIsRendering(false);
+      }
+    };
+
+    void renderThisPage();
+    return () => {
+      cancelled = true;
+    };
+  }, [isNearViewport, pdfDoc, pageNumber, scale, registerPageRefs]);
+
+  const showOverlayPts = activePenClipPage === pageNumber && penBoundaryPts.length >= 3;
+
+  return (
+    <div
+      ref={stageRef}
+      data-pdf-page={pageNumber}
+      onMouseUp={onMouseUpSelection}
+      className="relative shadow-2xl rounded-lg overflow-hidden bg-white select-text shrink-0"
+      style={{
+        width: `${Math.max(240, dims.w)}px`,
+        height: `${Math.max(320, dims.h)}px`,
+      }}
+    >
+      <canvas ref={canvasRef} className="block" />
+
+      <div className="pointer-events-none absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-black/55 text-[#f5ebd9] font-mono text-[10px] font-bold">
+        Page {pageNumber}
+      </div>
+
+      {isRendering && (
+        <div className="absolute inset-0 bg-black/10 flex items-center justify-center pointer-events-none">
+          <Loader2 className="w-5 h-5 animate-spin text-[#A47C43]" />
+        </div>
+      )}
+
+      {!isPenClipMode && textBoxes.length > 0 && (
+        <div className="absolute inset-0 z-10 overflow-hidden" style={{ userSelect: 'text' }}>
+          {textBoxes.map((tb, idx) => (
+            <span
+              key={idx}
+              style={{
+                position: 'absolute',
+                left: `${tb.left}px`,
+                top: `${tb.top}px`,
+                width: `${tb.width}px`,
+                height: `${tb.height}px`,
+                fontSize: `${tb.fontSize}px`,
+                lineHeight: 1,
+                color: 'transparent',
+                whiteSpace: 'pre',
+                cursor: 'text',
+              }}
+            >
+              {tb.str}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {(isPenClipMode || showOverlayPts) && dims.w > 0 && (
+        <svg
+          className="absolute inset-0 z-20 w-full h-full touch-none"
+          viewBox={`0 0 ${dims.w} ${dims.h}`}
+          style={{ cursor: isPenClipMode ? 'crosshair' : 'default' }}
+          onPointerDown={(e) =>
+            onBoundaryPointerDown(pageNumber, canvasRef.current, textBoxesRef.current, dims, e)
+          }
+        >
+          {showOverlayPts && (
+            <>
+              <path
+                d={`M0,0 H${dims.w} V${dims.h} H0 Z ${penBoundaryPts
+                  .map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`)
+                  .join(' ')} Z`}
+                fill="rgba(18, 10, 4, 0.36)"
+                fillRule="evenodd"
+              />
+              <path
+                d={`${penBoundaryPts
+                  .map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`)
+                  .join(' ')}${isDrawingBoundary ? '' : ' Z'}`}
+                fill="rgba(164, 124, 67, 0.12)"
+                stroke="#A47C43"
+                strokeWidth={2.4}
+                strokeDasharray="6 4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
+        </svg>
+      )}
+    </div>
+  );
+};
+
 export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
   docId,
   driveFileId,
@@ -107,10 +362,8 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
   const [pageNum, setPageNum] = useState<number>(1);
   const [pageInput, setPageInput] = useState<string>('1');
   const [scale, setScale] = useState<number>(externalZoom || 1.15);
-  const [isRenderingPage, setIsRenderingPage] = useState<boolean>(false);
+  const [defaultPageSize, setDefaultPageSize] = useState<{ w: number; h: number }>({ w: 612, h: 792 });
 
-  const [canvasDims, setCanvasDims] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
-  const [textBoxes, setTextBoxes] = useState<PositionedTextBox[]>([]);
   const [selectedDocText, setSelectedDocText] = useState<string>('');
 
   // Text Extraction Drawer
@@ -126,6 +379,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
 
   // Pen-Boundary Area Clipping State
   const [isPenClipMode, setIsPenClipMode] = useState<boolean>(false);
+  const [activePenClipPage, setActivePenClipPage] = useState<number | null>(null);
   const [penBoundaryPts, setPenBoundaryPts] = useState<Array<[number, number]>>([]);
   const [isDrawingBoundary, setIsDrawingBoundary] = useState<boolean>(false);
   const [pendingClipPreview, setPendingClipPreview] = useState<PdfWorkspaceClipPayload | null>(null);
@@ -136,14 +390,32 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
   );
   const [toast, setToast] = useState<string | null>(null);
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const renderTaskRef = useRef<pdfjsLib.RenderTask | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const pageStageRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const pageCanvasRefs = useRef<Record<number, HTMLCanvasElement | null>>({});
+  const pageTextBoxesRefs = useRef<Record<number, PositionedTextBox[]>>({});
+  const pageDimsRefs = useRef<Record<number, { w: number; h: number }>>({});
 
   const flash = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2400);
   }, []);
+
+  const registerPageRefs = useCallback(
+    (
+      pNo: number,
+      stage: HTMLDivElement | null,
+      canvas: HTMLCanvasElement | null,
+      boxes: PositionedTextBox[],
+      dims: { w: number; h: number }
+    ) => {
+      if (stage) pageStageRefs.current[pNo] = stage;
+      if (canvas) pageCanvasRefs.current[pNo] = canvas;
+      pageTextBoxesRefs.current[pNo] = boxes;
+      pageDimsRefs.current[pNo] = dims;
+    },
+    []
+  );
 
   useEffect(() => {
     setLocalPdfTitle(title);
@@ -250,6 +522,17 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
           await doc.cleanup().catch(() => {});
           return;
         }
+        try {
+          const p1 = await doc.getPage(1);
+          const vp1 = p1.getViewport({ scale: 1 });
+          if (!cancelled && vp1.width > 0 && vp1.height > 0) {
+            setDefaultPageSize({ w: vp1.width, h: vp1.height });
+          }
+        } catch {}
+        pageStageRefs.current = {};
+        pageCanvasRefs.current = {};
+        pageTextBoxesRefs.current = {};
+        pageDimsRefs.current = {};
         setPdfDoc(doc);
         setNumPages(doc.numPages);
         setPageNum(1);
@@ -271,82 +554,49 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     };
   }, [resolvedUrl, detectedDriveId, srcUrl]);
 
-  // Render active page to Canvas + extract positioned text boxes
-  useEffect(() => {
-    if (!pdfDoc || !canvasRef.current) return;
-    let cancelled = false;
-
-    const renderActivePage = async () => {
-      setIsRenderingPage(true);
-      try {
-        if (renderTaskRef.current) {
-          try {
-            renderTaskRef.current.cancel();
-          } catch {}
-        }
-
-        const page = await pdfDoc.getPage(pageNum);
-        if (cancelled || !canvasRef.current) return;
-
-        const viewport = page.getViewport({ scale });
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const canvas = canvasRef.current;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        canvas.width = Math.floor(viewport.width * dpr);
-        canvas.height = Math.floor(viewport.height * dpr);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
-
-        setCanvasDims({
-          w: Math.floor(viewport.width),
-          h: Math.floor(viewport.height),
-        });
-
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const task = page.render({
-          canvasContext: ctx,
-          canvas,
-          viewport,
-        });
-        renderTaskRef.current = task;
-        await task.promise;
-        if (cancelled) return;
-
-        // Build selectable text boxes
-        const textContent = await page.getTextContent();
-        if (cancelled) return;
-        const boxes: PositionedTextBox[] = [];
-        for (const item of textContent.items) {
-          if (!('str' in item) || !item.str.trim()) continue;
-          const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
-          const fontHeight = Math.hypot(tx[2], tx[3]) || Math.abs(tx[0]) || 12;
-          const itemWidth = Math.max(4, item.width * scale);
-          boxes.push({
-            str: item.str,
-            left: tx[4],
-            top: tx[5] - fontHeight * 0.85,
-            width: itemWidth,
-            height: fontHeight * 1.15,
-            fontSize: fontHeight,
-          });
-        }
-        setTextBoxes(boxes);
-      } catch (err: any) {
-        if (err?.name !== 'RenderingCancelledException' && !cancelled) {
-          // ignore cancelled renders
-        }
-      } finally {
-        if (!cancelled) setIsRenderingPage(false);
+  const handleGoToPage = useCallback(
+    (target: number) => {
+      if (!numPages) return;
+      const clamped = Math.max(1, Math.min(numPages, target));
+      setPageNum(clamped);
+      setPageInput(String(clamped));
+      setPendingClipPreview(null);
+      setPenBoundaryPts([]);
+      const stageEl = pageStageRefs.current[clamped];
+      if (stageEl) {
+        stageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    };
+    },
+    [numPages]
+  );
 
-    void renderActivePage();
-    return () => {
-      cancelled = true;
-    };
-  }, [pdfDoc, pageNum, scale]);
+  // Sync current page number while user scrolls vertically
+  const handleVerticalScroll = () => {
+    const container = scrollContainerRef.current;
+    if (!container || numPages <= 0) return;
+    const containerRect = container.getBoundingClientRect();
+    const targetY = containerRect.top + containerRect.height * 0.28;
+
+    let closestPage = pageNum;
+    let closestDist = Infinity;
+
+    for (let p = 1; p <= numPages; p++) {
+      const el = pageStageRefs.current[p];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.bottom < containerRect.top || r.top > containerRect.bottom) continue;
+      const dist = Math.abs(r.top - targetY);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestPage = p;
+      }
+    }
+
+    if (closestPage !== pageNum) {
+      setPageNum(closestPage);
+      setPageInput(String(closestPage));
+    }
+  };
 
   // Search across PDF pages when searchTerm changes
   useEffect(() => {
@@ -377,8 +627,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
         setSearchMatches(matchedPages);
         setSearchMatchIdx(0);
         if (matchedPages.length > 0 && !matchedPages.includes(pageNum)) {
-          setPageNum(matchedPages[0]);
-          setPageInput(String(matchedPages[0]));
+          handleGoToPage(matchedPages[0]);
         }
       }
     };
@@ -388,15 +637,6 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
       cancelled = true;
     };
   }, [pdfDoc, searchTerm]);
-
-  const handleGoToPage = (target: number) => {
-    if (!numPages) return;
-    const clamped = Math.max(1, Math.min(numPages, target));
-    setPageNum(clamped);
-    setPageInput(String(clamped));
-    setPendingClipPreview(null);
-    setPenBoundaryPts([]);
-  };
 
   // Extract Text for Current Page or All Pages
   const handleExtractPageText = async (scope: 'page' | 'all' = 'page') => {
@@ -413,7 +653,10 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
           .replace(/[ \t]+\n/g, '\n')
           .replace(/\n{3,}/g, '\n\n')
           .trim();
-        setExtractedPageText(lines || 'No selectable text detected on this page (scanned image PDF — use Pen Clip or Screenshot).');
+        setExtractedPageText(
+          lines ||
+            'No selectable text detected on this page (scanned image PDF — use Pen Clip or Screenshot).'
+        );
       } else {
         const chunks: string[] = [];
         const maxP = Math.min(pdfDoc.numPages, 40);
@@ -437,9 +680,10 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
 
   // Full Page Canvas Screenshot -> Note
   const handleTakeScreenshot = () => {
-    const canvas = canvasRef.current;
+    const canvas = pageCanvasRefs.current[pageNum];
+    const dims = pageDimsRefs.current[pageNum] || { w: 720, h: 900 };
     if (!canvas) {
-      flash('Wait for PDF page to finish rendering');
+      flash('Scroll to a rendered PDF page first');
       return;
     }
     const dataUrl = canvas.toDataURL('image/png');
@@ -449,8 +693,8 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
       title: `${localPdfTitle} · Page ${pageNum}`,
       pageNumber: pageNum,
       clipType: 'screenshot',
-      width: canvasDims.w || 720,
-      height: canvasDims.h || 900,
+      width: dims.w || 720,
+      height: dims.h || 900,
     };
 
     if (onScreenshotToNote) {
@@ -465,19 +709,14 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     }
   };
 
-  // Pen-Boundary Area Clipping Handlers
-  const toStagePoint = (ev: PointerEvent | React.PointerEvent): [number, number] => {
-    const el = stageRef.current;
-    if (!el) return [0, 0];
-    const rect = el.getBoundingClientRect();
-    return [
-      Math.max(0, Math.min(canvasDims.w, ev.clientX - rect.left)),
-      Math.max(0, Math.min(canvasDims.h, ev.clientY - rect.top)),
-    ];
-  };
-
-  const finalizePenBoundaryClip = (pts: Array<[number, number]>) => {
-    const canvas = canvasRef.current;
+  // Pen-Boundary Area Clipping Handlers for any page in vertical scroll
+  const finalizePenBoundaryClip = (
+    targetPage: number,
+    canvas: HTMLCanvasElement | null,
+    textBoxes: PositionedTextBox[],
+    dims: { w: number; h: number },
+    pts: Array<[number, number]>
+  ) => {
     if (!canvas || pts.length < 4) {
       setPenBoundaryPts([]);
       return;
@@ -502,7 +741,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
       return;
     }
 
-    const dpr = canvas.width / Math.max(1, canvasDims.w);
+    const dpr = canvas.width / Math.max(1, dims.w);
     const outW = Math.max(24, Math.round(boxW * dpr));
     const outH = Math.max(24, Math.round(boxH * dpr));
 
@@ -512,7 +751,6 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     const octx = offscreen.getContext('2d');
     if (!octx) return;
 
-    // White backdrop inside clipped polygon so transparent PDFs stay crisp on sepia/dark notes
     octx.save();
     octx.beginPath();
     pts.forEach(([px, py], idx) => {
@@ -539,7 +777,6 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     );
     octx.restore();
 
-    // Crisp subtle border following the pen boundary
     octx.save();
     octx.beginPath();
     pts.forEach(([px, py], idx) => {
@@ -554,7 +791,6 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     octx.stroke();
     octx.restore();
 
-    // Extract any text boxes whose centers fall within the pen boundary bounding box
     const enclosedText = textBoxes
       .filter((tb) => {
         const cx = tb.left + tb.width / 2;
@@ -569,8 +805,8 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     const clipPayload: PdfWorkspaceClipPayload = {
       id: `pdf-penclip-${Date.now()}`,
       dataUrl: offscreen.toDataURL('image/png'),
-      title: `${localPdfTitle} · Clipped Area (P.${pageNum})`,
-      pageNumber: pageNum,
+      title: `${localPdfTitle} · Clipped Area (P.${targetPage})`,
+      pageNumber: targetPage,
       clipType: 'pen-boundary',
       extractedText: enclosedText || undefined,
       width: Math.round(boxW),
@@ -580,18 +816,36 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     setPendingClipPreview(clipPayload);
   };
 
-  const handleBoundaryPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+  const handleBoundaryPointerDown = (
+    targetPage: number,
+    canvas: HTMLCanvasElement | null,
+    textBoxes: PositionedTextBox[],
+    dims: { w: number; h: number },
+    e: React.PointerEvent<SVGSVGElement>
+  ) => {
     if (!isPenClipMode) return;
     e.preventDefault();
     e.stopPropagation();
+    const svgEl = e.currentTarget;
+    const toPt = (ev: PointerEvent | React.PointerEvent): [number, number] => {
+      const rect = svgEl.getBoundingClientRect();
+      return [
+        Math.max(0, Math.min(dims.w, ev.clientX - rect.left)),
+        Math.max(0, Math.min(dims.h, ev.clientY - rect.top)),
+      ];
+    };
+
     setPendingClipPreview(null);
-    const startPt = toStagePoint(e);
+    setActivePenClipPage(targetPage);
+    setPageNum(targetPage);
+    setPageInput(String(targetPage));
+    const startPt = toPt(e);
     let collected: Array<[number, number]> = [startPt];
     setPenBoundaryPts(collected);
     setIsDrawingBoundary(true);
 
     const onMove = (ev: PointerEvent) => {
-      const pt = toStagePoint(ev);
+      const pt = toPt(ev);
       const last = collected[collected.length - 1];
       if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 3) {
         collected = [...collected, pt];
@@ -602,7 +856,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       setIsDrawingBoundary(false);
-      finalizePenBoundaryClip(collected);
+      finalizePenBoundaryClip(targetPage, canvas, textBoxes, dims, collected);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -615,7 +869,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
       if (includeText && pendingClipPreview.extractedText && onExtractTextToNote) {
         onExtractTextToNote({
           title: localPdfTitle,
-          pageNumber: pageNum,
+          pageNumber: pendingClipPreview.pageNumber,
           text: pendingClipPreview.extractedText,
         });
       }
@@ -623,12 +877,13 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     } else {
       const a = document.createElement('a');
       a.href = pendingClipPreview.dataUrl;
-      a.download = `Clipped_P${pageNum}_${Date.now()}.png`;
+      a.download = `Clipped_P${pendingClipPreview.pageNumber}_${Date.now()}.png`;
       a.click();
       flash('Clipped area saved as PNG');
     }
     setPendingClipPreview(null);
     setPenBoundaryPts([]);
+    setActivePenClipPage(null);
   };
 
   // Handle local PDF upload inside standalone PDF Workspace
@@ -717,7 +972,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
             </span>
           )}
 
-          {/* Page Navigation */}
+          {/* Page Navigation (scrolls smoothly in vertical mode) */}
           {numPages > 0 && (
             <div className="flex items-center gap-1 bg-black/5 dark:bg-white/5 px-1.5 py-0.5 rounded-lg border border-black/10 dark:border-white/10">
               <button
@@ -725,7 +980,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
                 disabled={pageNum <= 1}
                 onClick={() => handleGoToPage(pageNum - 1)}
                 className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-                title="Previous page"
+                title="Jump to previous page"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -754,7 +1009,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
                 disabled={pageNum >= numPages}
                 onClick={() => handleGoToPage(pageNum + 1)}
                 className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-                title="Next page"
+                title="Jump to next page"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -835,6 +1090,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
                   setIsPenClipMode((v) => !v);
                   setPendingClipPreview(null);
                   setPenBoundaryPts([]);
+                  setActivePenClipPage(null);
                   setSelectedDocText('');
                 }}
                 aria-pressed={isPenClipMode}
@@ -939,6 +1195,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
             onClick={() => {
               setIsPenClipMode(false);
               setPenBoundaryPts([]);
+              setActivePenClipPage(null);
               setPendingClipPreview(null);
             }}
             className="px-2 py-0.5 rounded border border-[#A47C43]/40 text-[10.5px] font-bold cursor-pointer"
@@ -948,10 +1205,13 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
         </div>
       )}
 
-      {/* Main Content Split: PDF Page Canvas + Optional Extracted Text Drawer */}
+      {/* Main Content Split: Continuous Vertical Scroll PDF Pages + Optional Extracted Text Drawer */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
-        {/* PDF Scroll Area */}
-        <div className="flex-1 overflow-auto p-3 sm:p-5 flex flex-col items-center">
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleVerticalScroll}
+          className="flex-1 overflow-y-auto overflow-x-auto p-3 sm:p-5 flex flex-col items-center gap-5 custom-scrollbar"
+        >
           {isResolvingUrl ? (
             <div className="my-auto flex flex-col items-center gap-2 text-xs opacity-75">
               <Loader2 className="w-6 h-6 animate-spin text-[#A47C43]" />
@@ -977,7 +1237,6 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
               </label>
             </div>
           ) : !resolvedUrl ? (
-            /* Standalone Empty State / Dropzone */
             <div className="my-auto max-w-lg w-full p-6 rounded-2xl border border-dashed border-[#A47C43]/50 bg-[var(--an-paper,#fbf5eb)] dark:bg-[#1a110b] text-center space-y-4 shadow-sm">
               <div className="w-12 h-12 rounded-2xl bg-[#A47C43]/15 text-[#A47C43] mx-auto flex items-center justify-center">
                 <FileText className="w-6 h-6" />
@@ -985,7 +1244,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
               <div>
                 <h2 className="text-base font-bold">PDF Study Workspace</h2>
                 <p className="text-xs opacity-75 mt-1">
-                  Open any medical textbook or paper PDF for high-DPI viewing, text extraction, full-page screenshots, and pen-boundary area clipping directly to your notes.
+                  Open any medical textbook or paper PDF for high-DPI continuous vertical scrolling, text extraction, full-page screenshots, and pen-boundary area clipping directly to your notes.
                 </p>
               </div>
               <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold cursor-pointer shadow">
@@ -1014,7 +1273,8 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
                         key={rec.id}
                         type="button"
                         onClick={async () => {
-                          const url = getSessionFileUrl(rec.id) || (await getFileBlobFromIdb(rec.id)) || rec.dataUrl;
+                          const url =
+                            getSessionFileUrl(rec.id) || (await getFileBlobFromIdb(rec.id)) || rec.dataUrl;
                           if (url) {
                             setLocalPdfTitle(rec.title);
                             setResolvedUrl(url);
@@ -1032,87 +1292,25 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
               )}
             </div>
           ) : (
-            /* Rendered PDF Page Stage */
-            <div
-              ref={stageRef}
-              onMouseUp={handleMouseUpSelection}
-              className="relative shadow-2xl rounded-lg overflow-hidden bg-white select-text"
-              style={{
-                width: canvasDims.w ? `${canvasDims.w}px` : 'auto',
-                height: canvasDims.h ? `${canvasDims.h}px` : 'auto',
-              }}
-            >
-              <canvas ref={canvasRef} className="block" />
-
-              {isRenderingPage && (
-                <div className="absolute inset-0 bg-black/10 flex items-center justify-center pointer-events-none">
-                  <Loader2 className="w-5 h-5 animate-spin text-[#A47C43]" />
-                </div>
-              )}
-
-              {/* Selectable Text Overlay when NOT in Pen Clip mode */}
-              {!isPenClipMode && textBoxes.length > 0 && (
-                <div
-                  className="absolute inset-0 z-10 overflow-hidden"
-                  style={{ userSelect: 'text' }}
-                >
-                  {textBoxes.map((tb, idx) => (
-                    <span
-                      key={idx}
-                      style={{
-                        position: 'absolute',
-                        left: `${tb.left}px`,
-                        top: `${tb.top}px`,
-                        width: `${tb.width}px`,
-                        height: `${tb.height}px`,
-                        fontSize: `${tb.fontSize}px`,
-                        lineHeight: 1,
-                        color: 'transparent',
-                        whiteSpace: 'pre',
-                        cursor: 'text',
-                      }}
-                    >
-                      {tb.str}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Pen-Boundary Freehand Lasso Overlay */}
-              {(isPenClipMode || penBoundaryPts.length > 0) && canvasDims.w > 0 && (
-                <svg
-                  className="absolute inset-0 z-20 w-full h-full touch-none"
-                  viewBox={`0 0 ${canvasDims.w} ${canvasDims.h}`}
-                  style={{ cursor: isPenClipMode ? 'crosshair' : 'default' }}
-                  onPointerDown={handleBoundaryPointerDown}
-                >
-                  {penBoundaryPts.length >= 3 && (
-                    <>
-                      {/* Dimmed area outside pen boundary */}
-                      <path
-                        d={`M0,0 H${canvasDims.w} V${canvasDims.h} H0 Z ${penBoundaryPts
-                          .map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`)
-                          .join(' ')} Z`}
-                        fill="rgba(18, 10, 4, 0.36)"
-                        fillRule="evenodd"
-                      />
-                      {/* Glowing pen boundary outline */}
-                      <path
-                        d={`${penBoundaryPts
-                          .map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`)
-                          .join(' ')}${isDrawingBoundary ? '' : ' Z'}`}
-                        fill="rgba(164, 124, 67, 0.12)"
-                        stroke="#A47C43"
-                        strokeWidth={2.4}
-                        strokeDasharray="6 4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </>
-                  )}
-                </svg>
-              )}
-            </div>
+            pdfDoc &&
+            numPages > 0 &&
+            Array.from({ length: numPages }, (_, idx) => idx + 1).map((pNo) => (
+              <PdfScrollPage
+                key={`${resolvedUrl}-${pNo}`}
+                pdfDoc={pdfDoc}
+                pageNumber={pNo}
+                scale={scale}
+                defaultPageSize={defaultPageSize}
+                scrollRootRef={scrollContainerRef}
+                isPenClipMode={isPenClipMode}
+                activePenClipPage={activePenClipPage}
+                penBoundaryPts={penBoundaryPts}
+                isDrawingBoundary={isDrawingBoundary}
+                onBoundaryPointerDown={handleBoundaryPointerDown}
+                onMouseUpSelection={handleMouseUpSelection}
+                registerPageRefs={registerPageRefs}
+              />
+            ))
           )}
         </div>
 
@@ -1163,7 +1361,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
             />
             <div className="flex-1 min-w-0 space-y-1.5">
               <div className="text-xs font-bold truncate">
-                Pen-Boundary Area Ready (P.{pageNum})
+                Pen-Boundary Area Ready (P.{pendingClipPreview.pageNumber})
               </div>
               {pendingClipPreview.extractedText && (
                 <p className="text-[10.5px] opacity-70 line-clamp-1">
@@ -1193,6 +1391,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
                   onClick={() => {
                     setPendingClipPreview(null);
                     setPenBoundaryPts([]);
+                    setActivePenClipPage(null);
                   }}
                   className="px-2 py-1 rounded-lg border border-stone-300/60 dark:border-[#3d291b] text-[11px] cursor-pointer flex items-center gap-1"
                 >

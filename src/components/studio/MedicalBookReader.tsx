@@ -26,6 +26,7 @@ interface MedicalBookReaderProps {
 
 export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
   book,
+  onPageChange,
   onAskAI,
   onCaptureSnippet,
   onSwapWithMain,
@@ -36,32 +37,71 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
   const [isSnipping, setIsSnipping] = useState<boolean>(false);
   const [snipStart, setSnipStart] = useState<{ x: number; y: number } | null>(null);
   const [snipEnd, setSnipEnd] = useState<{ x: number; y: number } | null>(null);
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [showSearch, setShowSearch] = useState<boolean>(false);
   const [bookmarkedPages, setBookmarkedPages] = useState<number[]>(book.bookmarks || []);
   const [justCaptured, setJustCaptured] = useState<boolean>(false);
 
   const pageContainerRef = useRef<HTMLDivElement | null>(null);
+  const pageRefs = useRef<Record<number, HTMLDivElement | null>>({});
+
+  const allPages: BookPage[] =
+    book.pages.length > 0
+      ? book.pages
+      : [
+          {
+            pageNumber: 1,
+            title: 'Blank Page',
+            keyTopic: 'General Clinical Pharmacology',
+            summaryPearl: 'No content',
+            contentHtml: '<p>Document page unavailable.</p>',
+          },
+        ];
 
   const activePage: BookPage =
-    book.pages.find((p) => p.pageNumber === currentPageNum) ||
-    book.pages[0] || {
-      pageNumber: 1,
-      title: 'Blank Page',
-      keyTopic: 'General Clinical Pharmacology',
-      summaryPearl: 'No content',
-      contentHtml: '<p>Document page unavailable.</p>',
-    };
+    allPages.find((p) => p.pageNumber === currentPageNum) || allPages[0];
+
+  const scrollToPageNumber = (targetPageNum: number) => {
+    const clamped = Math.max(1, Math.min(allPages.length, targetPageNum));
+    setCurrentPageNum(clamped);
+    onPageChange?.(clamped);
+    const el = pageRefs.current[clamped];
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const handleNextPage = () => {
-    if (currentPageNum < book.pages.length) {
-      setCurrentPageNum(currentPageNum + 1);
+    if (currentPageNum < allPages.length) {
+      scrollToPageNumber(currentPageNum + 1);
     }
   };
 
   const handlePrevPage = () => {
     if (currentPageNum > 1) {
-      setCurrentPageNum(currentPageNum - 1);
+      scrollToPageNumber(currentPageNum - 1);
+    }
+  };
+
+  const handleVerticalScroll = () => {
+    const container = pageContainerRef.current;
+    if (!container) return;
+    const cRect = container.getBoundingClientRect();
+    const targetY = cRect.top + cRect.height * 0.25;
+    let closest = currentPageNum;
+    let bestDist = Infinity;
+    for (const pg of allPages) {
+      const el = pageRefs.current[pg.pageNumber];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.bottom < cRect.top || r.top > cRect.bottom) continue;
+      const d = Math.abs(r.top - targetY);
+      if (d < bestDist) {
+        bestDist = d;
+        closest = pg.pageNumber;
+      }
+    }
+    if (closest !== currentPageNum) {
+      setCurrentPageNum(closest);
+      onPageChange?.(closest);
     }
   };
 
@@ -98,25 +138,21 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
     const height = Math.abs(snipEnd.y - snipStart.y);
 
     if (width > 20 && height > 20 && pageContainerRef.current) {
-      // Create a visual snippet card on HTML Canvas
       const canvas = document.createElement('canvas');
       canvas.width = Math.min(width * 2, 800);
       canvas.height = Math.min(height * 2, 600);
       const ctx = canvas.getContext('2d');
 
       if (ctx) {
-        // Draw elegant clip styling
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Header ribbon
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(0, 0, canvas.width, 36);
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 16px sans-serif';
         ctx.fillText(`Snippet from: ${book.title.slice(0, 30)}...`, 14, 24);
 
-        // Simulated high-res diagram / text excerpt
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(10, 46, canvas.width - 20, canvas.height - 56);
         ctx.strokeStyle = '#cbd5e1';
@@ -129,7 +165,6 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
         ctx.font = '12px sans-serif';
         ctx.fillText(`Captured on page ${currentPageNum} · High-Yield Visual Excerpt`, 20, 98);
 
-        // Draw illustrative medical diagram graph
         ctx.strokeStyle = '#2563eb';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -175,7 +210,6 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
     <div className="flex flex-col h-full bg-stone-100 dark:bg-[#140e0a] border border-stone-300 dark:border-[#382518] rounded-lg overflow-hidden shadow-sm">
       {/* Top Windows Reader Bar */}
       <div className="bg-white dark:bg-[#18110c] border-b border-stone-200 dark:border-[#352317] px-3 py-2 flex items-center justify-between gap-2 text-xs select-none shadow-xs">
-        {/* Book Title & Edition */}
         <div className="flex items-center gap-2 min-w-0">
           <div
             className="w-3 h-3 rounded-full shrink-0"
@@ -191,7 +225,6 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
 
         {/* Reader Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* Lasso / Snippet Tool */}
           <button
             onClick={() => setIsSnipping(!isSnipping)}
             title="Snip / Screenshot region to active Notebook"
@@ -216,7 +249,6 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
             )}
           </button>
 
-          {/* Ask AI about this Page */}
           <button
             onClick={() => onAskAI(activePage.keyTopic, activePage.contentHtml)}
             title="Ask AI & Show Latest Studies on this Topic"
@@ -226,7 +258,6 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
             <span className="hidden sm:inline">AI Studies</span>
           </button>
 
-          {/* Swap with Main Reading if mini view */}
           {isMiniView && onSwapWithMain && (
             <button
               onClick={onSwapWithMain}
@@ -237,7 +268,6 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
             </button>
           )}
 
-          {/* Bookmark */}
           <button
             onClick={toggleBookmark}
             title={bookmarkedPages.includes(currentPageNum) ? 'Remove Bookmark' : 'Add Bookmark'}
@@ -252,7 +282,6 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
 
           <div className="w-px h-4 bg-stone-200 dark:bg-[#382518] mx-0.5" />
 
-          {/* Zoom controls */}
           <button
             onClick={() => setZoomLevel(Math.max(70, zoomLevel - 15))}
             title="Zoom Out"
@@ -277,52 +306,52 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
       {isSnipping && (
         <div className="bg-[#7f1d1d] text-[#fdf2f2] text-[11px] px-3 py-1 flex items-center justify-between font-medium select-none shadow-xs">
           <span>Click and drag over any textbook diagram, table, or paragraph to paste it into your active notebook.</span>
-          <button
-            onClick={cancelSnip}
-            className="underline hover:text-[#e49b9e] text-[10px]"
-          >
+          <button onClick={cancelSnip} className="underline hover:text-[#e49b9e] text-[10px]">
             Cancel Snip
           </button>
         </div>
       )}
 
-      {/* Main Page Content Body */}
+      {/* Main Vertical Scroll Page Body (All Pages Stacked Vertically) */}
       <div
         ref={pageContainerRef}
+        onScroll={handleVerticalScroll}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        className={`flex-1 overflow-y-auto p-4 md:p-8 flex justify-center relative ${
+        className={`flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center gap-6 relative custom-scrollbar ${
           isSnipping ? 'cursor-crosshair select-none' : ''
         }`}
       >
-        {/* Book Sheet Page */}
-        <div
-          className="bg-white dark:bg-[#1a120d] text-stone-900 dark:text-[#efe4d4] w-full max-w-3xl min-h-[750px] p-8 md:p-12 rounded shadow-md border border-stone-200 dark:border-[#382518] transition-transform origin-top"
-          style={{ transform: `scale(${zoomLevel / 100})` }}
-        >
-          {/* Header on page */}
-          <div className="flex items-center justify-between border-b border-stone-200 dark:border-[#352317] pb-2 mb-6 text-xs text-stone-500 dark:text-[#a69079]">
-            <span className="font-mono uppercase">{book.subject} · {book.author.split(',')[0]}</span>
-            <span className="font-mono">Page {activePage.pageNumber}</span>
-          </div>
-
-          <h1 className="text-xl md:text-2xl font-bold mb-4 tracking-tight text-stone-900 dark:text-[#efe4d4]">
-            {activePage.title}
-          </h1>
-
-          {/* High-Yield Summary Banner on Page */}
-          <div className="p-3 mb-6 bg-stone-50 dark:bg-[#211711] rounded border border-stone-200 dark:border-[#382518] flex items-start gap-2 text-xs">
-            <span className="text-amber-500 font-bold shrink-0 mt-0.5">💡 High-Yield:</span>
-            <p className="text-stone-700 dark:text-[#d8c7b0] italic">{activePage.summaryPearl}</p>
-          </div>
-
-          {/* HTML Render of textbook page content */}
+        {allPages.map((pg) => (
           <div
-            className="prose dark:prose-invert max-w-none text-sm md:text-base leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: activePage.contentHtml }}
-          />
-        </div>
+            key={pg.pageNumber}
+            ref={(el) => {
+              pageRefs.current[pg.pageNumber] = el;
+            }}
+            className="bg-white dark:bg-[#1a120d] text-stone-900 dark:text-[#efe4d4] w-full max-w-3xl min-h-[750px] p-8 md:p-12 rounded shadow-md border border-stone-200 dark:border-[#382518] transition-transform origin-top shrink-0"
+            style={{ transform: `scale(${zoomLevel / 100})` }}
+          >
+            <div className="flex items-center justify-between border-b border-stone-200 dark:border-[#352317] pb-2 mb-6 text-xs text-stone-500 dark:text-[#a69079]">
+              <span className="font-mono uppercase">{book.subject} · {book.author.split(',')[0]}</span>
+              <span className="font-mono">Page {pg.pageNumber}</span>
+            </div>
+
+            <h1 className="text-xl md:text-2xl font-bold mb-4 tracking-tight text-stone-900 dark:text-[#efe4d4]">
+              {pg.title}
+            </h1>
+
+            <div className="p-3 mb-6 bg-stone-50 dark:bg-[#211711] rounded border border-stone-200 dark:border-[#382518] flex items-start gap-2 text-xs">
+              <span className="text-amber-500 font-bold shrink-0 mt-0.5">💡 High-Yield:</span>
+              <p className="text-stone-700 dark:text-[#d8c7b0] italic">{pg.summaryPearl}</p>
+            </div>
+
+            <div
+              className="prose dark:prose-invert max-w-none text-sm md:text-base leading-relaxed"
+              dangerouslySetInnerHTML={{ __html: pg.contentHtml }}
+            />
+          </div>
+        ))}
 
         {/* Live Snipping Box Overlay */}
         {isSnipping && snipStart && snipEnd && (
@@ -353,11 +382,11 @@ export const MedicalBookReader: React.FC<MedicalBookReaderProps> = ({
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="font-mono text-[11px]">
-            Page {currentPageNum} / {book.pages.length}
+            Page {currentPageNum} / {allPages.length}
           </span>
           <button
             onClick={handleNextPage}
-            disabled={currentPageNum === book.pages.length}
+            disabled={currentPageNum === allPages.length}
             className="p-1 rounded bg-stone-100 dark:bg-[#251a12] hover:bg-stone-200 dark:hover:bg-[#2b1e15] disabled:opacity-40"
           >
             <ChevronRight className="w-4 h-4" />

@@ -10,7 +10,7 @@ import {
   getCurrentLanguage,
   setAppLanguage,
 } from '../../data/translations';
-import { SUBSCRIPTION_TIERS } from '../../data/subscriptionData';
+import { ACHIEV_PLAN_COMPARISON_ROWS, SUBSCRIPTION_TIERS } from '../../data/subscriptionData';
 import { getThemeMeta } from '../../data/themeMeta';
 import { ThemeAppStorePreviews } from './ThemeAppStorePreviews';
 import { useAuth } from '../../contexts/AuthContext';
@@ -3028,6 +3028,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Exact Achiev Academic Plans Comparison Table (Mirrored from Landing Page) */}
+              <div className="rounded-2xl border overflow-hidden themed-glass-card" style={{ borderColor: 'var(--th-border)' }}>
+                <div
+                  className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2"
+                  style={{ borderColor: 'var(--th-border)', backgroundColor: 'var(--th-accent-soft)' }}
+                >
+                  <h5 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--th-ink)' }}>
+                    Achiev Academic Plans Comparison
+                  </h5>
+                  <span className="text-[10.5px] font-mono" style={{ color: 'var(--th-muted)' }}>
+                    Synced across plans
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[540px]">
+                    <thead>
+                      <tr
+                        className="border-b text-[11px] font-bold uppercase tracking-wider"
+                        style={{ borderColor: 'var(--th-border)', color: 'var(--th-muted)' }}
+                      >
+                        <th className="py-3 px-4">Plan Feature</th>
+                        <th className="py-3 px-3 text-center">Free Scholar</th>
+                        <th className="py-3 px-3 text-center">Scholar Pro</th>
+                        <th className="py-3 px-3 text-center">Chief Fellow Master</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y text-xs" style={{ borderColor: 'var(--th-border)' }}>
+                      {ACHIEV_PLAN_COMPARISON_ROWS.map((row) => (
+                        <tr key={row.feature} className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                          <td className="py-2.5 px-4 font-semibold" style={{ color: 'var(--th-ink)' }}>
+                            {row.feature}
+                          </td>
+                          <td className="py-2.5 px-3 text-center" style={{ color: 'var(--th-muted)' }}>
+                            {row.free}
+                          </td>
+                          <td className="py-2.5 px-3 text-center" style={{ color: 'var(--th-muted)' }}>
+                            {row.pro}
+                          </td>
+                          <td className="py-2.5 px-3 text-center font-bold" style={themeAccentIconStyle}>
+                            {row.master}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}

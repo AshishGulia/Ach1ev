@@ -97,6 +97,7 @@ import {
   Eraser,
   SquarePen,
   Crown,
+  Crop,
 } from 'lucide-react';
 import { Notebook, DesignId, MedicalBook } from '../../types';
 import { AUTO_NOTE_TEMPLATES, AutoNoteTemplate } from '../../data/noteTemplates';
@@ -366,7 +367,7 @@ const TOOL_GROUPS: Array<{
       { id: 'equation', icon: Sigma, label: 'Equation block' },
       { id: 'code', icon: FileText, label: 'Code / formula block' },
       { id: 'divider', icon: Minus, label: 'Divider line' },
-      { id: 'link-page', icon: Link2, label: 'Link current page to another page' },
+      { id: 'link-page', icon: Link2, label: 'Link Pages' },
       { id: 'link', icon: LinkIcon, label: 'Insert link', kbd: 'Ctrl+L' },
       { id: 'date', icon: CalendarClock, label: 'Date & time stamp' },
       { id: 'timestamp', icon: Clock, label: 'Video timestamp' },
@@ -374,11 +375,9 @@ const TOOL_GROUPS: Array<{
   },
 
   {
-    category: 'Export & Share',
+    category: 'Clipboard',
     items: [
       { id: 'copy', icon: Copy, label: 'Copy plain text' },
-      { id: 'md', icon: Download, label: 'Export Markdown (.md)' },
-      { id: 'print', icon: Printer, label: 'Print / Save PDF' },
     ],
   },
 ];
@@ -737,11 +736,13 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   const [openUnderlineMenu, setOpenUnderlineMenu] = useState<{ left: number; top: number } | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [exportPaperSize, setExportPaperSize] = useState<'A4' | 'A5' | 'A3' | 'Letter'>('A4');
   const [exportFormat, setExportFormat] = useState<'pdf' | 'doc'>('pdf');
+  const [pressedExportBtn, setPressedExportBtn] = useState<'pdf' | 'doc' | null>(null);
+  const [selectedLinkTargetIdx, setSelectedLinkTargetIdx] = useState<number | null>(null);
 
-
-  const handleExecuteExport = () => {
+  const handleExecuteExport = (overrideFormat?: 'pdf' | 'doc') => {
+    const chosenFormat = overrideFormat || exportFormat;
+    if (overrideFormat) setExportFormat(overrideFormat);
     const safeTitle = (noteTitle || 'Untitled_Note').trim();
     const allPagesHtml = notePages
       .map(
@@ -752,7 +753,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     const snapsHtml = paperVectorSnaps
       .map(
         (s) =>
-          `<div style="margin:18px 0;border:1px solid #d6c7b0;border-radius:10px;overflow:hidden;"><div style="padding:6px 10px;background:#f8f3ea;font-weight:700;font-size:12px;">${s.title}</div><div style="position:relative;"><img src="${s.svgDataUrl}" style="width:100%;display:block;"/><svg viewBox="0 0 ${s.width} ${s.height}" style="position:absolute;inset:0;width:100%;height:100%;">${s.strokes
+          `<div style="margin:18px 0;width:${s.displayWidth || 100}%;border:1px solid #d6c7b0;border-radius:10px;overflow:hidden;"><div style="padding:6px 10px;background:#f8f3ea;font-weight:700;font-size:12px;">${s.title}</div><div style="position:relative;"><img src="${s.svgDataUrl}" style="width:100%;display:block;"/><svg viewBox="0 0 ${s.width} ${s.height}" style="position:absolute;inset:0;width:100%;height:100%;">${s.strokes
             .map((st) => {
               const d = st.points.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt[0].toFixed(1)},${pt[1].toFixed(1)}`).join(' ');
               return `<path d="${d}" fill="none" stroke="${st.color}" stroke-width="${st.width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -763,7 +764,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
     const fullDoc = `<!doctype html><html><head><meta charset="utf-8"/><title>${safeTitle}</title><style>@page { size: A4; margin: 20mm; } body{font-family:Arial,sans-serif;max-width:820px;margin:30px auto;padding:24px;color:#23160c;background:#fffdf8;line-height:1.65;} h1{margin-bottom:12px;font-size:24px;border-bottom:2px solid #a47c43;padding-bottom:6px;}</style></head><body><h1>${safeTitle}</h1>${allPagesHtml}${snapsHtml}</body></html>`;
 
-    if (exportFormat === 'doc') {
+    if (chosenFormat === 'doc') {
       const blob = new Blob([fullDoc], { type: 'application/msword;charset=utf-8' });
       const fileName = `${safeTitle.replace(/[^a-zA-Z0-9._-]+/g, '_')}_A4.doc`;
       const url = URL.createObjectURL(blob);
@@ -774,7 +775,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Downloaded Word document (A4 Multi-page) successfully!');
+      showToast('Downloaded Word document successfully!');
     } else {
       const printWindow = window.open('', '_blank');
       if (!printWindow) {
@@ -783,7 +784,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       }
       printWindow.document.write(fullDoc + '<script>window.onload=function(){window.print();}</script>');
       printWindow.document.close();
-      showToast('Preparing PDF (A4 Multi-page) print & save...');
+      showToast('Preparing PDF print & save...');
     }
     setIsExportModalOpen(false);
   };
@@ -858,8 +859,19 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     }, 40);
   };
 
+  const openLinkPagesDrawerFor = (pageIdx: number) => {
+    setCurrentActivePageIndex(pageIdx);
+    setSelectedLinkTargetIdx(null);
+    setIsToolsOpen(true);
+    setTimeout(() => {
+      const el = document.getElementById('an-more-link-pages-section');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  };
+
   const renderPageLinkBadges = (pageIdx: number) => {
     const linked = (pageLinks[pageIdx] || []).filter((idx) => idx >= 0 && idx < notePages.length && idx !== pageIdx);
+    if (linked.length === 0) return null;
     return (
       <div className="inline-flex flex-wrap items-center gap-1.5" contentEditable={false}>
         {linked.map((targetIdx) => (
@@ -874,10 +886,10 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 jumpToLinkedPage(targetIdx);
               }}
               className="inline-flex items-center gap-1 hover:underline cursor-pointer"
-              title={`Connected to Page ${targetIdx + 1} — Click to jump to Page ${targetIdx + 1}`}
+              title={`Connected Page ${pageIdx + 1} to Page ${targetIdx + 1} — Click to jump to Page ${targetIdx + 1}`}
             >
               <Link2 className="w-3 h-3 text-[#A47C43] shrink-0" />
-              <span>Linked ↔ Page {targetIdx + 1}</span>
+              <span>Page {pageIdx + 1} ↔ Page {targetIdx + 1}</span>
             </button>
             <button
               type="button"
@@ -892,19 +904,6 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             </button>
           </span>
         ))}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setCurrentActivePageIndex(pageIdx);
-            setIsToolsOpen(true);
-          }}
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono text-[var(--an-muted)] hover:text-[#A47C43] border border-transparent hover:border-[#A47C43]/35 transition-colors cursor-pointer"
-          title="Link this page to another page in this document (More tools)"
-        >
-          <Link2 className="w-3 h-3 text-[#A47C43]" />
-          <span>Link Page</span>
-        </button>
       </div>
     );
   };
@@ -1176,23 +1175,37 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     showToast('Loaded Sample Note in Library, added pictures & attachments!');
   };
 
-  // Selected Attached/Inline Image toolbar state (Lock Position + Move + Width + Delete)
+  // Selected Attached/Inline Image toolbar state (Lock Position + Move + Width + Crop + Delete)
   const [selectedImgEl, setSelectedImgEl] = useState<HTMLImageElement | null>(null);
   const [selectedImgRect, setSelectedImgRect] = useState<{ left: number; top: number } | null>(null);
   const [selectedImgLocked, setSelectedImgLocked] = useState<boolean>(false);
+  const [selectedImgCropOpen, setSelectedImgCropOpen] = useState<boolean>(false);
+  const [selectedImgCrop, setSelectedImgCrop] = useState<{ t: number; r: number; b: number; l: number }>({
+    t: 0,
+    r: 0,
+    b: 0,
+    l: 0,
+  });
 
   const syncSelectedImgOverlay = useCallback((img: HTMLImageElement | null) => {
     if (!img || !document.contains(img)) {
       setSelectedImgEl(null);
       setSelectedImgRect(null);
+      setSelectedImgCropOpen(false);
       return;
     }
     const r = img.getBoundingClientRect();
     setSelectedImgRect({
-      left: Math.max(12, Math.min(window.innerWidth - 280, r.left)),
-      top: Math.max(54, r.top - 46),
+      left: Math.max(12, Math.min(window.innerWidth - 360, r.left)),
+      top: Math.max(54, r.top - 48),
     });
     setSelectedImgLocked(img.dataset.locked === 'true');
+    setSelectedImgCrop({
+      t: Number(img.dataset.cropT || 0) || 0,
+      r: Number(img.dataset.cropR || 0) || 0,
+      b: Number(img.dataset.cropB || 0) || 0,
+      l: Number(img.dataset.cropL || 0) || 0,
+    });
   }, []);
 
   const clearSelectedImg = useCallback(() => {
@@ -1423,6 +1436,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     width: number;
     height: number;
     strokes: InkStrokeItem[];
+    x?: number;
+    y?: number;
+    displayWidth?: number;
+    cropTop?: number;
+    cropRight?: number;
+    cropBottom?: number;
+    cropLeft?: number;
+    locked?: boolean;
   }
   interface NoteVoiceClip {
     id: string;
@@ -1509,6 +1530,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     }
   });
   const [liveSnapStroke, setLiveSnapStroke] = useState<{ snapId: string; stroke: InkStrokeItem } | null>(null);
+  const [croppingSnapId, setCroppingSnapId] = useState<string | null>(null);
+  const snapCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const snapStageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [capturedVectorPreview, setCapturedVectorPreview] = useState<{
     title: string;
     svgDataUrl: string;
@@ -2783,7 +2807,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           insertHtmlAtCursor('<hr><p><br></p>');
           break;
         case 'link-page':
-          setIsToolsOpen(true);
+          openLinkPagesDrawerFor(currentActivePageIndex);
           break;
         case 'toggle':
           insertHtmlAtCursor(
@@ -4164,6 +4188,98 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         );
       }
       setLiveSnapStroke(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const startSnapMoveDrag = (snap: VectorScreenshotCard, e: React.PointerEvent<HTMLElement>) => {
+    if (snap.locked) return;
+    if ((e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = snap.x || 0;
+    const origY = snap.y || 0;
+    const onMove = (ev: PointerEvent) => {
+      const nx = Math.round(origX + (ev.clientX - startX));
+      const ny = Math.round(origY + (ev.clientY - startY));
+      setPaperVectorSnaps((prev) =>
+        prev.map((s) => (s.id === snap.id ? { ...s, x: nx, y: ny } : s))
+      );
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      triggerSave();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const startSnapResizeDrag = (
+    snap: VectorScreenshotCard,
+    cardEl: HTMLElement | null,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (snap.locked || !cardEl) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const sheetEl = cardEl.closest('.an-sheet') as HTMLElement | null;
+    const containerW = Math.max(
+      260,
+      sheetEl ? sheetEl.clientWidth - 96 : cardEl.parentElement?.clientWidth || 640
+    );
+    const startX = e.clientX;
+    const startPx = cardEl.getBoundingClientRect().width;
+    const onMove = (ev: PointerEvent) => {
+      const nextPx = startPx + (ev.clientX - startX);
+      const pct = Math.max(28, Math.min(100, Math.round((nextPx / containerW) * 100)));
+      setPaperVectorSnaps((prev) =>
+        prev.map((s) => (s.id === snap.id ? { ...s, displayWidth: pct } : s))
+      );
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      triggerSave();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const startSnapCropEdgeDrag = (
+    snap: VectorScreenshotCard,
+    edge: 'top' | 'right' | 'bottom' | 'left',
+    stageEl: HTMLElement | null,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (!stageEl) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = stageEl.getBoundingClientRect();
+    const curL = snap.cropLeft || 0;
+    const curR = snap.cropRight || 0;
+    const curT = snap.cropTop || 0;
+    const curB = snap.cropBottom || 0;
+    const onMove = (ev: PointerEvent) => {
+      const relX = Math.max(0, Math.min(100, ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100));
+      const relY = Math.max(0, Math.min(100, ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 100));
+      setPaperVectorSnaps((prev) =>
+        prev.map((s) => {
+          if (s.id !== snap.id) return s;
+          if (edge === 'left') return { ...s, cropLeft: Math.round(Math.max(0, Math.min(82 - curR, relX))) };
+          if (edge === 'right') return { ...s, cropRight: Math.round(Math.max(0, Math.min(82 - curL, 100 - relX))) };
+          if (edge === 'top') return { ...s, cropTop: Math.round(Math.max(0, Math.min(82 - curB, relY))) };
+          return { ...s, cropBottom: Math.round(Math.max(0, Math.min(82 - curT, 100 - relY))) };
+        })
+      );
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      triggerSave();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -6377,7 +6493,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                     </span>
                                     {renderPageLinkBadges(leftIdx)}
                                   </div>
-                                  <span className="text-xs font-mono opacity-70">{todayDate}</span>
+                                  <div className="flex items-center gap-2 ml-auto">
+                                    <span className="text-xs font-mono opacity-70">{todayDate}</span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openLinkPagesDrawerFor(leftIdx);
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border border-[var(--an-line)] hover:border-[#A47C43] transition-colors cursor-pointer"
+                                      title="Link Pages"
+                                    >
+                                      <Link2 className="w-3 h-3 text-[#A47C43]" />
+                                      <span>Link Page</span>
+                                    </button>
+                                  </div>
                                 </div>
                                 <input
                                   type="text"
@@ -6427,6 +6557,12 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                     lineHeight: `${h}px`,
                                   }}
                                 />
+                                <div
+                                  className="mt-auto pt-4 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
+                                  contentEditable={false}
+                                >
+                                  <span>Page {leftIdx + 1} of {notePages.length}</span>
+                                </div>
                               </div>
                             )}
 
@@ -6457,7 +6593,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                     </span>
                                     {renderPageLinkBadges(rightIdx)}
                                   </div>
-                                  <span className="text-xs font-mono opacity-70">{todayDate}</span>
+                                  <div className="flex items-center gap-2 ml-auto">
+                                    <span className="text-xs font-mono opacity-70">{todayDate}</span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openLinkPagesDrawerFor(rightIdx);
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border border-[var(--an-line)] hover:border-[#A47C43] transition-colors cursor-pointer"
+                                      title="Link Pages"
+                                    >
+                                      <Link2 className="w-3 h-3 text-[#A47C43]" />
+                                      <span>Link Page</span>
+                                    </button>
+                                  </div>
                                 </div>
                                 <input
                                   type="text"
@@ -6507,6 +6657,12 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                     lineHeight: `${h}px`,
                                   }}
                                 />
+                                <div
+                                  className="mt-auto pt-4 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
+                                  contentEditable={false}
+                                >
+                                  <span>Page {rightIdx + 1} of {notePages.length}</span>
+                                </div>
                               </div>
                             ) : (
                               <div
@@ -6565,7 +6721,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 onPointerDownCapture={(e) => {
                   if (isEraserActive || (!isPencilDisabled && e.pointerType === 'pen')) {
                     const targetEl = e.target as HTMLElement;
-                    if (!targetEl.closest('.an-vector-snap-stage') && !targetEl.closest('button')) {
+                    if (
+                      !targetEl.closest('.an-vector-snap-card') &&
+                      !targetEl.closest('.an-vector-snap-stage') &&
+                      !targetEl.closest('button')
+                    ) {
                       startSheetInkDraw(e);
                     }
                   }
@@ -6644,7 +6804,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   <div className="an-sheet-width-pill">{sheetWidthPx} × {sheetMinHeightPx} px</div>
                 )}
 
-                {/* Top-Right Paper Quick Tools: Speech to Text + smaller Correct Spellings underneath */}
+                {/* Top-Right Paper Quick Tools: Speech to Text, Correct Spellings & Link Page */}
                 <div className="an-sheet-quick-tools">
                   <button
                     type="button"
@@ -6667,6 +6827,18 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   >
                     <Check className="w-3 h-3 text-[#A47C43]" />
                     <span>Correct Spellings</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="an-spell-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openLinkPagesDrawerFor(0);
+                    }}
+                    title="Link Pages"
+                  >
+                    <Link2 className="w-3 h-3 text-[#A47C43]" />
+                    <span>Link Page</span>
                   </button>
                 </div>
 
@@ -6943,80 +7115,314 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   </svg>
                 )}
 
-                {/* Vector Book Screenshots Copied onto Paper (Annotatable directly by Stylus / Pencil) */}
+                {/* Vector Book Screenshots Copied onto Paper (Movable, Resizable, Croppable & Stylus Annotatable) */}
                 {paperVectorSnaps.length > 0 && (
                   <div className="an-vector-snap-section">
-                    {paperVectorSnaps.map((snap) => (
-                      <div key={snap.id} className="an-vector-snap-card">
-                        <div className="an-vector-snap-bar">
-                          <span className="font-bold truncate flex items-center gap-1.5">
-                            <Camera className="w-3.5 h-3.5 text-[#A47C43]" />
-                            <span className="truncate">{snap.title} (Vector SVG)</span>
-                          </span>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {snap.strokes.length > 0 && (
+                    {paperVectorSnaps.map((snap) => {
+                      const cropL = snap.cropLeft || 0;
+                      const cropR = snap.cropRight || 0;
+                      const cropT = snap.cropTop || 0;
+                      const cropB = snap.cropBottom || 0;
+                      const isCropped = cropL > 0 || cropR > 0 || cropT > 0 || cropB > 0;
+                      const isCroppingThis = croppingSnapId === snap.id;
+                      const visW = Math.max(0.15, (100 - cropL - cropR) / 100);
+                      const visH = Math.max(0.15, (100 - cropT - cropB) / 100);
+                      const dispW = snap.displayWidth || 100;
+                      const posX = snap.x || 0;
+                      const posY = snap.y || 0;
+
+                      return (
+                        <div
+                          key={snap.id}
+                          ref={(el) => {
+                            snapCardRefs.current[snap.id] = el;
+                          }}
+                          className="an-vector-snap-card"
+                          style={{
+                            width: `${dispW}%`,
+                            maxWidth: '100%',
+                            transform: `translate(${posX}px, ${posY}px)`,
+                          }}
+                        >
+                          <div
+                            className={`an-vector-snap-bar ${snap.locked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'}`}
+                            onPointerDown={(e) => startSnapMoveDrag(snap, e)}
+                            title={snap.locked ? 'Locked' : 'Drag header to move screenshot anywhere on paper'}
+                          >
+                            <span className="font-bold truncate flex items-center gap-1.5 min-w-0">
+                              <Move className="w-3.5 h-3.5 text-[#A47C43] shrink-0" />
+                              <Camera className="w-3.5 h-3.5 text-[#A47C43] shrink-0" />
+                              <span className="truncate">{snap.title}</span>
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1 shrink-0">
                               <button
                                 type="button"
                                 onClick={() =>
                                   setPaperVectorSnaps((prev) =>
-                                    prev.map((s) => (s.id === snap.id ? { ...s, strokes: [] } : s))
+                                    prev.map((s) =>
+                                      s.id === snap.id
+                                        ? { ...s, displayWidth: Math.max(28, (s.displayWidth || 100) - 10) }
+                                        : s
+                                    )
                                   )
                                 }
-                                className="px-2 py-0.5 rounded border border-[var(--an-line)] hover:border-[#A47C43] text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer"
-                                title="Clear pencil annotations on this screenshot"
+                                className="px-1.5 py-0.5 rounded border border-[var(--an-line)] hover:border-[#A47C43] text-[10px] font-mono font-bold cursor-pointer"
+                                title="Decrease screenshot size"
                               >
-                                <Eraser className="w-3 h-3" />
-                                <span>Clear Ink</span>
+                                −
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPaperVectorSnaps((prev) => prev.filter((s) => s.id !== snap.id))
-                              }
-                              className="p-1 rounded text-red-600 hover:bg-red-500/15 cursor-pointer"
-                              title="Remove screenshot from paper"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                              <span className="text-[10px] font-mono opacity-75 px-0.5">{dispW}%</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPaperVectorSnaps((prev) =>
+                                    prev.map((s) =>
+                                      s.id === snap.id
+                                        ? { ...s, displayWidth: Math.min(100, (s.displayWidth || 100) + 10) }
+                                        : s
+                                    )
+                                  )
+                                }
+                                className="px-1.5 py-0.5 rounded border border-[var(--an-line)] hover:border-[#A47C43] text-[10px] font-mono font-bold cursor-pointer"
+                                title="Increase screenshot size"
+                              >
+                                +
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setCroppingSnapId(isCroppingThis ? null : snap.id)}
+                                className={`px-2 py-0.5 rounded border text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                                  isCroppingThis
+                                    ? 'bg-[#A47C43] text-white border-[#A47C43]'
+                                    : 'border-[var(--an-line)] hover:border-[#A47C43]'
+                                }`}
+                                title={isCroppingThis ? 'Apply & close crop frame' : 'Crop book screenshot'}
+                              >
+                                <Crop className="w-3 h-3" />
+                                <span>{isCroppingThis ? 'Done Crop' : 'Crop'}</span>
+                              </button>
+
+                              {isCropped && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPaperVectorSnaps((prev) =>
+                                      prev.map((s) =>
+                                        s.id === snap.id
+                                          ? { ...s, cropTop: 0, cropRight: 0, cropBottom: 0, cropLeft: 0 }
+                                          : s
+                                      )
+                                    )
+                                  }
+                                  className="px-1.5 py-0.5 rounded border border-[var(--an-line)] hover:border-[#A47C43] text-[10px] font-semibold cursor-pointer"
+                                  title="Reset crop to full capture"
+                                >
+                                  Reset Crop
+                                </button>
+                              )}
+
+                              {(posX !== 0 || posY !== 0) && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPaperVectorSnaps((prev) =>
+                                      prev.map((s) => (s.id === snap.id ? { ...s, x: 0, y: 0 } : s))
+                                    )
+                                  }
+                                  className="px-1.5 py-0.5 rounded border border-[var(--an-line)] hover:border-[#A47C43] text-[10px] font-semibold cursor-pointer"
+                                  title="Reset screenshot position"
+                                >
+                                  Reset Pos
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPaperVectorSnaps((prev) =>
+                                    prev.map((s) => (s.id === snap.id ? { ...s, locked: !s.locked } : s))
+                                  )
+                                }
+                                className={`p-1 rounded border cursor-pointer ${
+                                  snap.locked
+                                    ? 'border-red-500/40 bg-red-500/15 text-red-600'
+                                    : 'border-[var(--an-line)] hover:border-[#A47C43]'
+                                }`}
+                                title={snap.locked ? 'Unlock screenshot move/resize' : 'Lock screenshot move/resize'}
+                              >
+                                {snap.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                              </button>
+
+                              {snap.strokes.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPaperVectorSnaps((prev) =>
+                                      prev.map((s) => (s.id === snap.id ? { ...s, strokes: [] } : s))
+                                    )
+                                  }
+                                  className="px-1.5 py-0.5 rounded border border-[var(--an-line)] hover:border-[#A47C43] text-[10px] font-semibold flex items-center gap-1 cursor-pointer"
+                                  title="Clear pencil annotations on this screenshot"
+                                >
+                                  <Eraser className="w-3 h-3" />
+                                  <span>Clear Ink</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPaperVectorSnaps((prev) => prev.filter((s) => s.id !== snap.id))
+                                }
+                                className="p-1 rounded text-red-600 hover:bg-red-500/15 cursor-pointer"
+                                title="Remove screenshot from paper"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                        <div className="an-vector-snap-stage">
-                          <img
-                            src={snap.svgDataUrl}
-                            alt={snap.title}
-                            draggable={false}
-                            className="w-full h-auto block select-none"
-                          />
-                          <svg
-                            className="an-snap-ink-overlay"
-                            viewBox={`0 0 ${snap.width} ${snap.height}`}
-                            style={{
-                              pointerEvents: !isEraserActive && isPencilDisabled ? 'none' : 'auto',
-                              cursor: isEraserActive
-                                ? 'cell'
-                                : !isPencilDisabled && isPencilManualDraw
-                                  ? 'crosshair'
-                                  : undefined,
-                            }}
-                            onPointerDown={(e) => {
-                              if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
-                                startSnapInkDraw(snap, e);
+
+                          {isCroppingThis ? (
+                            <div
+                              ref={(el) => {
+                                snapStageRefs.current[snap.id] = el;
+                              }}
+                              className="an-vector-snap-stage select-none"
+                            >
+                              <img
+                                src={snap.svgDataUrl}
+                                alt={snap.title}
+                                draggable={false}
+                                className="w-full h-auto block select-none"
+                              />
+                              {/* Darkened outer masks & interactive 4-edge crop handles */}
+                              <div
+                                className="absolute left-0 right-0 top-0 bg-black/50 pointer-events-none z-10"
+                                style={{ height: `${cropT}%` }}
+                              />
+                              <div
+                                className="absolute left-0 right-0 bottom-0 bg-black/50 pointer-events-none z-10"
+                                style={{ height: `${cropB}%` }}
+                              />
+                              <div
+                                className="absolute left-0 bg-black/50 pointer-events-none z-10"
+                                style={{ top: `${cropT}%`, bottom: `${cropB}%`, width: `${cropL}%` }}
+                              />
+                              <div
+                                className="absolute right-0 bg-black/50 pointer-events-none z-10"
+                                style={{ top: `${cropT}%`, bottom: `${cropB}%`, width: `${cropR}%` }}
+                              />
+                              <div
+                                className="absolute border-2 border-[#A47C43] pointer-events-none z-20"
+                                style={{
+                                  top: `${cropT}%`,
+                                  right: `${cropR}%`,
+                                  bottom: `${cropB}%`,
+                                  left: `${cropL}%`,
+                                }}
+                              />
+                              {/* Top crop handle */}
+                              <div
+                                className="an-snap-crop-edge h-2.5 w-14 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize"
+                                style={{ top: `${cropT}%` }}
+                                onPointerDown={(e) =>
+                                  startSnapCropEdgeDrag(snap, 'top', snapStageRefs.current[snap.id], e)
+                                }
+                                title="Drag to crop top edge"
+                              />
+                              {/* Bottom crop handle */}
+                              <div
+                                className="an-snap-crop-edge h-2.5 w-14 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize"
+                                style={{ bottom: `${cropB}%` }}
+                                onPointerDown={(e) =>
+                                  startSnapCropEdgeDrag(snap, 'bottom', snapStageRefs.current[snap.id], e)
+                                }
+                                title="Drag to crop bottom edge"
+                              />
+                              {/* Left crop handle */}
+                              <div
+                                className="an-snap-crop-edge w-2.5 h-14 top-1/2 -translate-y-1/2 -translate-x-1/2 cursor-ew-resize"
+                                style={{ left: `${cropL}%` }}
+                                onPointerDown={(e) =>
+                                  startSnapCropEdgeDrag(snap, 'left', snapStageRefs.current[snap.id], e)
+                                }
+                                title="Drag to crop left edge"
+                              />
+                              {/* Right crop handle */}
+                              <div
+                                className="an-snap-crop-edge w-2.5 h-14 top-1/2 -translate-y-1/2 translate-x-1/2 cursor-ew-resize"
+                                style={{ right: `${cropR}%` }}
+                                onPointerDown={(e) =>
+                                  startSnapCropEdgeDrag(snap, 'right', snapStageRefs.current[snap.id], e)
+                                }
+                                title="Drag to crop right edge"
+                              />
+                            </div>
+                          ) : (
+                            <div
+                              className="an-vector-snap-stage relative"
+                              style={{
+                                aspectRatio: `${snap.width * visW} / ${snap.height * visH}`,
+                                overflow: 'hidden',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  position: 'relative',
+                                  width: `${(100 / visW)}%`,
+                                  height: `${(100 / visH)}%`,
+                                  left: `${-((cropL / 100) / visW) * 100}%`,
+                                  top: `${-((cropT / 100) / visH) * 100}%`,
+                                }}
+                              >
+                                <img
+                                  src={snap.svgDataUrl}
+                                  alt={snap.title}
+                                  draggable={false}
+                                  className="w-full h-full block select-none"
+                                />
+                                <svg
+                                  className="an-snap-ink-overlay"
+                                  viewBox={`0 0 ${snap.width} ${snap.height}`}
+                                  style={{
+                                    pointerEvents: !isEraserActive && isPencilDisabled ? 'none' : 'auto',
+                                    cursor: isEraserActive
+                                      ? 'cell'
+                                      : !isPencilDisabled && isPencilManualDraw
+                                        ? 'crosshair'
+                                        : undefined,
+                                  }}
+                                  onPointerDown={(e) => {
+                                    if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
+                                      startSnapInkDraw(snap, e);
+                                    }
+                                  }}
+                                >
+                                  <PenStrokeSvgDefs prefix={`an-snap-${snap.id}`} />
+                                  <PenStrokeSvgRenderer
+                                    prefix={`an-snap-${snap.id}`}
+                                    strokes={[
+                                      ...snap.strokes,
+                                      ...(liveSnapStroke?.snapId === snap.id ? [liveSnapStroke.stroke] : []),
+                                    ]}
+                                  />
+                                </svg>
+                              </div>
+                            </div>
+                          )}
+
+                          {!snap.locked && (
+                            <div
+                              className="an-vector-snap-resize-corner"
+                              onPointerDown={(e) =>
+                                startSnapResizeDrag(snap, snapCardRefs.current[snap.id], e)
                               }
-                            }}
-                          >
-                            <PenStrokeSvgDefs prefix={`an-snap-${snap.id}`} />
-                            <PenStrokeSvgRenderer
-                              prefix={`an-snap-${snap.id}`}
-                              strokes={[
-                                ...snap.strokes,
-                                ...(liveSnapStroke?.snapId === snap.id ? [liveSnapStroke.stroke] : []),
-                              ]}
+                              title="Drag corner to resize screenshot"
                             />
-                          </svg>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
@@ -7269,13 +7675,12 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   );
                 })}
 
-                {/* Bottom-Right Page 1 Footer Label */}
+                {/* Bottom-Right Page 1 Corner Footer Label */}
                 <div
-                  className="mt-6 pt-2 flex items-center justify-between text-[11px] font-mono text-[var(--an-muted)] select-none"
+                  className="mt-auto pt-4 -mb-6 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
                   contentEditable={false}
                 >
-                  <span>Page 1</span>
-                  {notePages.length > 1 && <span>Page 1 of {notePages.length}</span>}
+                  <span>{notePages.length > 1 ? `Page 1 of ${notePages.length}` : 'Page 1'}</span>
                 </div>
 
                 {/* Add Page Button docked at lower boundary when only 1 page exists */}
@@ -7327,15 +7732,27 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       ['--an-rule-size' as string]: ruleSize,
                     } as React.CSSProperties}
                   >
-                    <div className="an-meta-row flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b border-[var(--an-line)]">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono font-bold text-xs text-[#A47C43]">
                           Page {pageIdx + 1}
                         </span>
-                        <span>·</span>
-                        <span>{todayDate}</span>
+                        <span className="text-[11px] font-mono text-[var(--an-muted)]">·</span>
+                        <span className="text-[11px] font-mono text-[var(--an-muted)]">{todayDate}</span>
                         {renderPageLinkBadges(pageIdx)}
                       </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openLinkPagesDrawerFor(pageIdx);
+                        }}
+                        className="an-spell-btn ml-auto"
+                        title="Link Pages"
+                      >
+                        <Link2 className="w-3 h-3 text-[#A47C43]" />
+                        <span>Link Page</span>
+                      </button>
                     </div>
 
                     <input
@@ -7370,6 +7787,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                         setCurrentActivePageIndex(pageIdx);
                         editorRef.current = e.currentTarget;
                       }}
+                      onClick={handleEditorClick}
+                      onMouseMove={handleEditorMouseMove}
+                      onPointerDown={handleEditorPointerDown}
                       onInput={(e) => {
                         const nextHtml = (e.currentTarget as HTMLDivElement).innerHTML;
                         setNotePages((prev) => {
@@ -7384,10 +7804,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     />
 
                     <div
-                      className="mt-6 pt-2 flex items-center justify-between text-[11px] font-mono text-[var(--an-muted)] select-none"
+                      className="mt-auto pt-4 -mb-6 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
                       contentEditable={false}
                     >
-                      <span>Page {pageIdx + 1}</span>
                       <span>Page {pageIdx + 1} of {notePages.length}</span>
                     </div>
 
@@ -7411,72 +7830,159 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 );
               })()}
 
-              {/* Selected Attached/Inline Picture Action Bar (Lock Position, Size, Delete Picture) */}
+              {/* Selected Attached/Inline Picture Action Bar (Lock Position, Size, Crop, Reset Pos, Delete) */}
               {selectedImgEl && selectedImgRect && (
                 <div
-                  className="an-img-float-bar"
+                  className="an-img-float-bar flex-col items-start gap-2"
                   style={{ left: selectedImgRect.left, top: selectedImgRect.top }}
                   onMouseDown={(e) => e.preventDefault()}
                 >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextLocked = !selectedImgLocked;
-                      selectedImgEl.dataset.locked = String(nextLocked);
-                      setSelectedImgLocked(nextLocked);
-                      triggerSave();
-                      showToast(nextLocked ? 'Picture position locked' : 'Picture unlocked — drag to reposition');
-                    }}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer border ${
-                      selectedImgLocked
-                        ? 'bg-red-500/20 text-red-700 dark:text-red-300 border-red-500/45 hover:bg-red-500/30'
-                        : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/45 hover:bg-emerald-500/30'
-                    }`}
-                    title={selectedImgLocked ? 'Unlock Picture Position' : 'Lock Picture Position'}
-                  >
-                    {selectedImgLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                    <span>{selectedImgLocked ? 'Locked' : 'Unlocked'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cur = selectedImgEl.getBoundingClientRect().width;
-                      selectedImgEl.style.width = `${Math.max(110, Math.round(cur - 40))}px`;
-                      syncSelectedImgOverlay(selectedImgEl);
-                      triggerSave();
-                    }}
-                    className="px-2 py-1 rounded-lg bg-[var(--an-page)] text-[var(--an-ink)] border border-[var(--an-line)] hover:border-[var(--an-brass)] text-[11px] font-bold cursor-pointer"
-                    title="Decrease image width"
-                  >
-                    Size -
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cur = selectedImgEl.getBoundingClientRect().width;
-                      selectedImgEl.style.width = `${Math.min(720, Math.round(cur + 40))}px`;
-                      syncSelectedImgOverlay(selectedImgEl);
-                      triggerSave();
-                    }}
-                    className="px-2 py-1 rounded-lg bg-[var(--an-page)] text-[var(--an-ink)] border border-[var(--an-line)] hover:border-[var(--an-brass)] text-[11px] font-bold cursor-pointer"
-                    title="Increase image width"
-                  >
-                    Size +
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      selectedImgEl.remove();
-                      clearSelectedImg();
-                      triggerSave();
-                      showToast('Picture deleted from note');
-                    }}
-                    className="px-2 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                    title="Delete Picture"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextLocked = !selectedImgLocked;
+                        selectedImgEl.dataset.locked = String(nextLocked);
+                        setSelectedImgLocked(nextLocked);
+                        triggerSave();
+                        showToast(nextLocked ? 'Picture position locked' : 'Picture unlocked — drag picture to move');
+                      }}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer border ${
+                        selectedImgLocked
+                          ? 'bg-red-500/20 text-red-700 dark:text-red-300 border-red-500/45 hover:bg-red-500/30'
+                          : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/45 hover:bg-emerald-500/30'
+                      }`}
+                      title={selectedImgLocked ? 'Unlock Picture Position' : 'Lock Picture Position'}
+                    >
+                      {selectedImgLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                      <span>{selectedImgLocked ? 'Locked' : 'Unlocked'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cur = selectedImgEl.getBoundingClientRect().width;
+                        selectedImgEl.style.width = `${Math.max(110, Math.round(cur - 40))}px`;
+                        syncSelectedImgOverlay(selectedImgEl);
+                        triggerSave();
+                      }}
+                      className="px-2 py-1 rounded-lg bg-[var(--an-page)] text-[var(--an-ink)] border border-[var(--an-line)] hover:border-[var(--an-brass)] text-[11px] font-bold cursor-pointer"
+                      title="Decrease picture width"
+                    >
+                      Size −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cur = selectedImgEl.getBoundingClientRect().width;
+                        selectedImgEl.style.width = `${Math.min(720, Math.round(cur + 40))}px`;
+                        syncSelectedImgOverlay(selectedImgEl);
+                        triggerSave();
+                      }}
+                      className="px-2 py-1 rounded-lg bg-[var(--an-page)] text-[var(--an-ink)] border border-[var(--an-line)] hover:border-[var(--an-brass)] text-[11px] font-bold cursor-pointer"
+                      title="Increase picture width"
+                    >
+                      Size +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedImgCropOpen((v) => !v)}
+                      className={`px-2 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
+                        selectedImgCropOpen
+                          ? 'bg-[#A47C43] text-white border-[#A47C43]'
+                          : 'bg-[var(--an-page)] text-[var(--an-ink)] border-[var(--an-line)] hover:border-[var(--an-brass)]'
+                      }`}
+                      title="Crop book screenshot / picture"
+                    >
+                      <Crop className="w-3.5 h-3.5" />
+                      <span>Crop</span>
+                    </button>
+                    {(selectedImgEl.dataset.offsetX || selectedImgEl.dataset.offsetY) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          selectedImgEl.dataset.offsetX = '0';
+                          selectedImgEl.dataset.offsetY = '0';
+                          selectedImgEl.style.transform = '';
+                          syncSelectedImgOverlay(selectedImgEl);
+                          triggerSave();
+                        }}
+                        className="px-2 py-1 rounded-lg bg-[var(--an-page)] text-[var(--an-ink)] border border-[var(--an-line)] hover:border-[var(--an-brass)] text-[11px] font-bold cursor-pointer"
+                        title="Reset moved picture position"
+                      >
+                        Reset Pos
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectedImgEl.remove();
+                        clearSelectedImg();
+                        triggerSave();
+                        showToast('Picture deleted from note');
+                      }}
+                      className="px-2 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                      title="Delete Picture"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+
+                  {selectedImgCropOpen && (
+                    <div
+                      className="grid grid-cols-2 gap-x-3 gap-y-1.5 w-full pt-2 border-t border-[var(--an-line)] text-[10.5px] font-mono"
+                      onMouseDown={(e) => e.stopPropagation()}
+                    >
+                      {(
+                        [
+                          { k: 't', label: 'Top' },
+                          { k: 'b', label: 'Bottom' },
+                          { k: 'l', label: 'Left' },
+                          { k: 'r', label: 'Right' },
+                        ] as const
+                      ).map(({ k, label }) => (
+                        <label key={k} className="flex items-center gap-1.5">
+                          <span className="w-11 shrink-0">{label}: {selectedImgCrop[k]}%</span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={45}
+                            value={selectedImgCrop[k]}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              const next = { ...selectedImgCrop, [k]: val };
+                              setSelectedImgCrop(next);
+                              selectedImgEl.dataset.cropT = String(next.t);
+                              selectedImgEl.dataset.cropR = String(next.r);
+                              selectedImgEl.dataset.cropB = String(next.b);
+                              selectedImgEl.dataset.cropL = String(next.l);
+                              selectedImgEl.style.clipPath = `inset(${next.t}% ${next.r}% ${next.b}% ${next.l}%)`;
+                              triggerSave();
+                            }}
+                            className="w-20 accent-[#A47C43] cursor-pointer"
+                          />
+                        </label>
+                      ))}
+                      <div className="col-span-2 flex justify-end gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const zero = { t: 0, r: 0, b: 0, l: 0 };
+                            setSelectedImgCrop(zero);
+                            selectedImgEl.dataset.cropT = '0';
+                            selectedImgEl.dataset.cropR = '0';
+                            selectedImgEl.dataset.cropB = '0';
+                            selectedImgEl.dataset.cropL = '0';
+                            selectedImgEl.style.clipPath = '';
+                            triggerSave();
+                          }}
+                          className="px-2 py-0.5 rounded border border-[var(--an-line)] hover:border-[#A47C43] text-[10px] font-bold cursor-pointer"
+                        >
+                          Reset Crop
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -8077,83 +8583,85 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             </div>
           </div>
 
-          {/* Page-to-Page Chain Linker inside More */}
-          <div className="an-grp">
-            <span className="eyebrow flex items-center gap-1.5">
-              <Link2 className="w-3.5 h-3.5 text-[#A47C43]" />
-              <span>Link Current Page (Page {currentActivePageIndex + 1})</span>
-            </span>
-            <div className="p-2.5 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] space-y-2">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-[var(--an-ink)] flex items-center gap-1.5">
-                  <Link2 className="w-3.5 h-3.5 text-[#A47C43]" />
-                  <span>Active: Page {currentActivePageIndex + 1}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const fromIdx = currentActivePageIndex;
-                    const newIdx = notePages.length;
-                    const newPageId = `pg-${Date.now()}`;
-                    const newPage = {
-                      id: newPageId,
-                      title: `Page ${newIdx + 1}`,
-                      contentHtml: '<p><br></p>',
-                    };
-                    setNotePages((prev) => [...prev, newPage]);
-                    const curFrom = pageLinks[fromIdx] || [];
-                    const nextMap: Record<number, number[]> = {
-                      ...pageLinks,
-                      [fromIdx]: [...curFrom.filter((i) => i !== newIdx), newIdx].sort((a, b) => a - b),
-                      [newIdx]: [fromIdx],
-                    };
-                    savePageLinks(nextMap);
-                    triggerSave();
-                    showToast(`Created Page ${newIdx + 1} & linked with Page ${fromIdx + 1}`);
-                  }}
-                  className="px-2 py-1 rounded-lg bg-[#A47C43] hover:bg-[#8e6834] text-white text-[10.5px] font-bold flex items-center gap-1 cursor-pointer"
-                  title="Add a new page and link it with the current page"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>+ Add &amp; Link Page {notePages.length + 1}</span>
-                </button>
+          {/* Link Pages inside More Drawer */}
+          <div id="an-more-link-pages-section" className="an-grp">
+            <span className="eyebrow">Link Pages</span>
+            <div className="p-2.5 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] space-y-2.5">
+              {/* Page Number Buttons Only */}
+              <div className="flex flex-wrap gap-1.5">
+                {notePages.map((pg, idx) => {
+                  const isPressed = selectedLinkTargetIdx === idx;
+                  const isLinked = (pageLinks[currentActivePageIndex] || []).includes(idx);
+                  return (
+                    <button
+                      key={pg.id}
+                      type="button"
+                      onClick={() => setSelectedLinkTargetIdx(idx)}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all cursor-pointer active:scale-95 ${
+                        isPressed
+                          ? 'bg-[#A47C43] text-white border-[#A47C43] shadow-sm'
+                          : isLinked
+                            ? 'border-[#A47C43] bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300'
+                            : 'border-[var(--an-line)] hover:border-[#A47C43]/70 text-[var(--an-ink)]'
+                      }`}
+                    >
+                      Page {idx + 1}
+                    </button>
+                  );
+                })}
               </div>
 
-              {notePages.length <= 1 ? (
-                <p className="text-[11px] text-[var(--an-muted)]">
-                  Click <b>+ Add &amp; Link Page 2</b> above (or <b>Add Page</b> at the bottom of your note) to link Page 1 with other pages in this document.
-                </p>
-              ) : (
-                <div className="grid grid-cols-2 gap-1.5">
-                  {notePages.map((pg, idx) => {
-                    if (idx === currentActivePageIndex) return null;
-                    const isLinked = (pageLinks[currentActivePageIndex] || []).includes(idx);
-                    return (
+              {/* Mini Scrollable Bar Showing Total Number of Pages in Document */}
+              <div className="border-t border-[var(--an-line)] pt-2">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin text-[11px] font-mono text-[var(--an-muted)]">
+                  <span className="shrink-0 font-bold text-[var(--an-ink)]">
+                    Total Pages in Document: {notePages.length}
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {notePages.map((pg, idx) => (
                       <button
-                        key={pg.id}
+                        key={`mini-scroll-${pg.id}`}
                         type="button"
-                        onClick={() => togglePageLink(currentActivePageIndex, idx)}
-                        className={`px-2.5 py-2 rounded-lg border text-left text-xs flex items-center justify-between gap-1.5 transition-all cursor-pointer ${
-                          isLinked
-                            ? 'border-[#A47C43] bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300 font-bold shadow-2xs'
-                            : 'border-[var(--an-line)] hover:border-[#A47C43]/60 text-[var(--an-ink)]'
+                        onClick={() => setSelectedLinkTargetIdx(idx)}
+                        className={`px-2 py-0.5 rounded border text-[10px] font-mono cursor-pointer transition-colors ${
+                          selectedLinkTargetIdx === idx
+                            ? 'border-[#A47C43] bg-[#A47C43] text-white font-bold'
+                            : idx === currentActivePageIndex
+                              ? 'border-[#A47C43]/60 bg-[#A47C43]/12 text-[#8f5f2c] dark:text-amber-300 font-bold'
+                              : 'border-[var(--an-line)] hover:border-[#A47C43]/60 text-[var(--an-ink)]'
                         }`}
-                        title={
-                          isLinked
-                            ? `Unlink Page ${currentActivePageIndex + 1} from Page ${idx + 1}`
-                            : `Link Page ${currentActivePageIndex + 1} ↔ Page ${idx + 1}`
-                        }
                       >
-                        <span className="flex items-center gap-1.5 truncate">
-                          <Link2 className={`w-3.5 h-3.5 shrink-0 ${isLinked ? 'text-[#A47C43]' : 'opacity-50'}`} />
-                          <span className="truncate">Page {idx + 1}</span>
-                        </span>
-                        <span className="text-[10px] font-mono shrink-0">
-                          {isLinked ? 'Linked ✓' : 'Link'}
-                        </span>
+                        P.{idx + 1}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Link Action Button Revealed Below When Any Page Button Is Pressed */}
+              {selectedLinkTargetIdx !== null && (
+                <div className="pt-1">
+                  {selectedLinkTargetIdx === currentActivePageIndex ? (
+                    <div className="text-[11px] font-mono text-[var(--an-muted)] text-center py-1">
+                      You are on Page {currentActivePageIndex + 1} — press another page number above to link
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        togglePageLink(currentActivePageIndex, selectedLinkTargetIdx);
+                        setSelectedLinkTargetIdx(null);
+                      }}
+                      className="w-full py-2 px-3 rounded-lg bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-all"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>
+                        {(pageLinks[currentActivePageIndex] || []).includes(selectedLinkTargetIdx)
+                          ? `Unlink Page ${currentActivePageIndex + 1} & Page ${selectedLinkTargetIdx + 1}`
+                          : `Link (Page ${currentActivePageIndex + 1} ↔ Page ${selectedLinkTargetIdx + 1})`}
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -9047,9 +9555,12 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         </div>
       )}
 
-      {/* EXPORT NOTE MODAL (PDF / Word .doc + Paper Format A4, A5, A3, Letter) */}
+      {/* DOWNLOAD / EXPORT NOTE MODAL — ONLY PDF & WORD BUTTONS WITH BUTTON PRESS EFFECT */}
       {isExportModalOpen && (
-        <div className="fixed inset-0 z-[140] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div
+          className="fixed inset-0 z-[140] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+          onClick={() => setIsExportModalOpen(false)}
+        >
           <div
             className="w-full max-w-md rounded-3xl border p-6 shadow-2xl space-y-5"
             style={{ background: 'var(--an-paper)', borderColor: 'var(--an-line)', color: 'var(--an-ink)' }}
@@ -9060,82 +9571,54 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 <div className="w-9 h-9 rounded-xl bg-[#A47C43]/20 text-[#A47C43] flex items-center justify-center border border-[#A47C43]/40">
                   <Download className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-base">Export Study Note</h3>
-                  <p className="text-[11px] opacity-75">Choose format &amp; paper size</p>
-                </div>
+                <h3 className="font-bold text-base">Export Study Note</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsExportModalOpen(false)}
                 className="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                aria-label="Close export modal"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-4">
-              {/* Format selection */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold block opacity-90">File Format</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setExportFormat('pdf')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                      exportFormat === 'pdf'
-                        ? 'bg-[#A47C43] text-white border-[#A47C43] shadow-md'
-                        : 'border-[var(--an-line)] opacity-80 hover:opacity-100'
-                    }`}
-                  >
-                    <FileText className="w-4 h-4" />
-                    <span>PDF Document (.pdf)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setExportFormat('doc')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                      exportFormat === 'doc'
-                        ? 'bg-[#A47C43] text-white border-[#A47C43] shadow-md'
-                        : 'border-[var(--an-line)] opacity-80 hover:opacity-100'
-                    }`}
-                  >
-                    <FileText className="w-4 h-4" />
-                    <span>Word Document (.doc)</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Paper size selection (A4 default only) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold block opacity-90">Paper Size Format</label>
-                <div className="flex items-center">
-                  <div className="py-2 px-4 rounded-xl border text-xs font-mono font-bold bg-[#A47C43] text-white border-[#A47C43] shadow-md">
-                    A4 Size (Default &amp; Standard)
-                  </div>
-                </div>
-                <p className="text-[10.5px] opacity-65 italic">
-                  Note: Formatted with exact A4 page margins and typography for pristine PDF and Word export.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-2 flex gap-3">
+            <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => setIsExportModalOpen(false)}
-                className="flex-1 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer"
-                style={{ background: 'var(--an-bg)', borderColor: 'var(--an-line)', color: 'var(--an-ink)' }}
+                onClick={() => {
+                  setPressedExportBtn('pdf');
+                  setTimeout(() => {
+                    setPressedExportBtn(null);
+                    handleExecuteExport('pdf');
+                  }, 150);
+                }}
+                className={`py-3.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all duration-150 select-none active:scale-95 active:translate-y-0.5 active:shadow-inner ${
+                  pressedExportBtn === 'pdf'
+                    ? 'scale-95 translate-y-0.5 bg-[#A47C43] text-white border-[#A47C43] shadow-inner'
+                    : 'border-[var(--an-line)] hover:border-[#A47C43] hover:bg-[#A47C43]/15 shadow-sm'
+                }`}
               >
-                Cancel
+                <FileText className="w-4 h-4 shrink-0" />
+                <span>PDF Document (.pdf)</span>
               </button>
               <button
                 type="button"
-                onClick={handleExecuteExport}
-                className="flex-1 py-2.5 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold shadow-md cursor-pointer flex items-center justify-center gap-1.5"
+                onClick={() => {
+                  setPressedExportBtn('doc');
+                  setTimeout(() => {
+                    setPressedExportBtn(null);
+                    handleExecuteExport('doc');
+                  }, 150);
+                }}
+                className={`py-3.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all duration-150 select-none active:scale-95 active:translate-y-0.5 active:shadow-inner ${
+                  pressedExportBtn === 'doc'
+                    ? 'scale-95 translate-y-0.5 bg-[#A47C43] text-white border-[#A47C43] shadow-inner'
+                    : 'border-[var(--an-line)] hover:border-[#A47C43] hover:bg-[#A47C43]/15 shadow-sm'
+                }`}
               >
-                <Download className="w-4 h-4" />
-                <span>Download Now</span>
+                <FileText className="w-4 h-4 shrink-0" />
+                <span>Word Document (.doc)</span>
               </button>
             </div>
           </div>

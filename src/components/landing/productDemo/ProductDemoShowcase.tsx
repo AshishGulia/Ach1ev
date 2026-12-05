@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { DEMO_SCENES } from './productDemoData';
 import { LaptopFrame, TabletFrame } from './ProductDemoDevices';
-import { SUBSCRIPTION_TIERS } from '../../../data/subscriptionData';
+import { ACHIEV_PLAN_COMPARISON_ROWS, SUBSCRIPTION_TIERS } from '../../../data/subscriptionData';
 import studentsStudyPhoto from '../../../assets/images/students_study_discussion_1794823058129.webp';
 import studentNotesReaderPhoto from '../../../assets/images/student_notes_reader_1794933139826.webp';
 import studentShelfFlowchartsPhoto from '../../../assets/images/student_shelf_flowcharts_1794933139670.webp';
@@ -588,7 +588,7 @@ export const ProductDemoShowcase: React.FC = () => {
                       ]
                     : [
                         'Voice Note Recording (Mic) inside Create Note',
-                        'Exclusive Gemini AI Tutor, Mnemonics & Live News',
+                        'Create Mnemonics with Gemini AI & Live News',
                         'Unlimited PDF / Document Uploads & Unlimited Notes',
                         'All 5 Showpiece 3D Almirahs',
                         'AI Picture-to-Table Extractor & Schedule Scanner',
@@ -635,68 +635,7 @@ export const ProductDemoShowcase: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DEC79E]/60 text-xs text-[#1e0b03]">
-                {[
-                  {
-                    feature: 'Create Notes & Ruled Sheets',
-                    free: 'Up to 10',
-                    pro: 'Unlimited',
-                    master: 'Unlimited',
-                  },
-                  {
-                    feature: 'PDF & Document Uploads',
-                    free: 'Up to 5',
-                    pro: 'Up to 100',
-                    master: 'Unlimited',
-                  },
-                  {
-                    feature: '3D Bookshelf Almirahs',
-                    free: '1 Almirah',
-                    pro: '3 Almirahs',
-                    master: 'All 5 Almirahs',
-                  },
-                  {
-                    feature: 'Peaceful Ambience Sounds',
-                    free: '1 Sound',
-                    pro: 'All 10 Sounds',
-                    master: 'All 10 Sounds',
-                  },
-                  {
-                    feature: 'Clinical Flowcharts & Mind Maps',
-                    free: '5 Charts',
-                    pro: '10 Charts',
-                    master: 'Unlimited',
-                  },
-                  {
-                    feature: 'Audio File Attachments (Attach → Audio)',
-                    free: '✓',
-                    pro: '✓',
-                    master: '✓',
-                  },
-                  {
-                    feature: 'Voice Note Recording (Mic)',
-                    free: '—',
-                    pro: '—',
-                    master: '✓',
-                  },
-                  {
-                    feature: 'Achievers Club Community & Circles',
-                    free: '—',
-                    pro: '✓',
-                    master: '✓',
-                  },
-                  {
-                    feature: 'Gemini AI Tutor, Mnemonics & Picture-to-Table',
-                    free: '—',
-                    pro: '—',
-                    master: '✓',
-                  },
-                  {
-                    feature: '5 Themes, 10 Wallpapers & Drive Vault Sync',
-                    free: 'Default Only',
-                    pro: 'Default Only',
-                    master: '✓',
-                  },
-                ].map((row) => (
+                {ACHIEV_PLAN_COMPARISON_ROWS.map((row) => (
                   <tr key={row.feature} className="hover:bg-[#FFF6E6]/70 transition-colors">
                     <td className="py-3 px-4 sm:px-5 font-semibold text-[#190802]">{row.feature}</td>
                     <td className="py-3 px-4 text-center font-medium text-[#3b1b0a]">{row.free}</td>

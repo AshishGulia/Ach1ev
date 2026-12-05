@@ -51,6 +51,82 @@ export const SUBSCRIPTION_TIERS: SubscriptionTier[] = [
   },
 ];
 
+export interface AchievPlanComparisonRow {
+  feature: string;
+  free: string;
+  pro: string;
+  master: string;
+}
+
+export const ACHIEV_PLAN_COMPARISON_ROWS: AchievPlanComparisonRow[] = [
+  {
+    feature: 'Create Notes & Ruled Sheets',
+    free: 'Up to 10',
+    pro: 'Unlimited',
+    master: 'Unlimited',
+  },
+  {
+    feature: 'PDF & Document Uploads',
+    free: 'Up to 5',
+    pro: 'Up to 100',
+    master: 'Unlimited',
+  },
+  {
+    feature: '3D Bookshelf Almirahs',
+    free: '1 Almirah',
+    pro: '3 Almirahs',
+    master: 'All 5 Almirahs',
+  },
+  {
+    feature: 'Peaceful Ambience Sounds',
+    free: '1 Sound',
+    pro: 'All 10 Sounds',
+    master: 'All 10 Sounds',
+  },
+  {
+    feature: 'Clinical Flowcharts & Mind Maps',
+    free: '5 Charts',
+    pro: '10 Charts',
+    master: 'Unlimited',
+  },
+  {
+    feature: 'Audio File Attachments (Attach → Audio)',
+    free: '✓',
+    pro: '✓',
+    master: '✓',
+  },
+  {
+    feature: 'Voice Note Recording (Mic)',
+    free: '—',
+    pro: '—',
+    master: '✓',
+  },
+  {
+    feature: 'Create Mnemonics with Gemini',
+    free: '—',
+    pro: '—',
+    master: '✓',
+  },
+  {
+    feature: 'Achievers Club Community & Circles',
+    free: '—',
+    pro: '✓',
+    master: '✓',
+  },
+  {
+    feature: 'Gemini AI Tutor & Picture-to-Table',
+    free: '—',
+    pro: '—',
+    master: '✓',
+  },
+  {
+    feature: '5 Themes, 10 Wallpapers & Drive Vault Sync',
+    free: 'Default Only',
+    pro: 'Default Only',
+    master: '✓',
+  },
+];
+
 export interface CompetitorAppBenchmark {
   app: string;
   typicalPriceMonthlyInr: number;

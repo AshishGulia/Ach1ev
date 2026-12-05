@@ -331,10 +331,36 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
   const [selectionPos, setSelectionPos] = useState<{ x: number; y: number } | null>(null);
   const [copyToast, setCopyToast] = useState<string | null>(null);
 
-  // Ref for dual scrolling
+  // Ref for dual & continuous vertical scrolling
+  const mainScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const leftPaneRef = useRef<HTMLDivElement | null>(null);
   const rightPaneRef = useRef<HTMLDivElement | null>(null);
   const isScrollingRef = useRef<boolean>(false);
+
+  const scrollToMainPage = useCallback((targetPageNum: number) => {
+    setMainPageNum(targetPageNum);
+    setTimeout(() => {
+      const el = document.querySelector(`[data-rs-main-page="${targetPageNum}"]`) as HTMLElement | null;
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 30);
+  }, []);
+
+  const syncVisibleMainPageFromScroll = useCallback((container: HTMLElement) => {
+    const blocks = Array.from(container.querySelectorAll('[data-rs-main-page]')) as HTMLElement[];
+    if (blocks.length === 0) return;
+    const containerTop = container.getBoundingClientRect().top;
+    let activeNum = Number(blocks[0].getAttribute('data-rs-main-page') || 1);
+    for (const blk of blocks) {
+      const rect = blk.getBoundingClientRect();
+      if (rect.top - containerTop <= container.clientHeight * 0.35) {
+        const parsed = Number(blk.getAttribute('data-rs-main-page'));
+        if (!Number.isNaN(parsed) && parsed > 0) activeNum = parsed;
+      }
+    }
+    setMainPageNum((prev) => (prev === activeNum ? prev : activeNum));
+  }, []);
 
   // Sync main book from user's library books when subject or books change (unless a requested book is open)
   useEffect(() => {
@@ -477,6 +503,8 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
       contentHtml:
         '<p class="text-stone-500">No book content loaded yet. Upload a PDF or select a book from your Shelf to start reading.</p>',
     };
+
+  const mainBookPages = mainBook.pages.length > 0 ? mainBook.pages : [currentMainPage];
 
   // Active attached document (for tabbed view or right split pane)
   const currentAttachedDoc: AttachedDoc | undefined = attachedDocs.find(
@@ -1350,11 +1378,9 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
         {/* ========================================================================= */}
         {isSplitView && currentAttachedDoc ? (
           <>
-            {/* Left Pane: Main Course Textbook */}
+            {/* Left Pane: Main Course Textbook (Continuous Vertical Scroll) */}
             <section
               className="read-pane"
-              ref={leftPaneRef}
-              onScroll={handleScrollLeft}
               aria-label="Main Course Textbook"
               style={{ width: `${splitPercent}%`, flex: 'none' }}
             >
@@ -1372,7 +1398,7 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                   {!isBookClosed ? (
                     <>
                       <span className="text-[10px] font-mono">
-                        Ch {mainPageNum} / {mainBook.pages.length}
+                        Ch {mainPageNum} / {mainBookPages.length}
                       </span>
                       <button
                         type="button"
@@ -1399,56 +1425,100 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                 renderBlankDeskView()
               ) : (
                 <>
-                  {/* Main Book Content Body */}
-                  <div className={`read-pane-content ${fontSize}`}>
-                    <article className="read-article-container">
-                      <div className="read-book-meta-header">
-                        <p className="read-book-kicker">{currentMainPage.keyTopic}</p>
-                        <h1 className="read-book-headline">{currentMainPage.title}</h1>
-                        <p className="read-book-byline">
-                          Author: {mainBook.author} · {mainBook.edition}
-                        </p>
+                  {/* Main Book Content Body — All Pages Vertically Scrollable */}
+                  <div
+                    ref={leftPaneRef}
+                    onScroll={(e) => {
+                      syncVisibleMainPageFromScroll(e.currentTarget);
+                      handleScrollLeft();
+                    }}
+                    className={`read-pane-content ${fontSize} space-y-6`}
+                  >
+                    {(mainBook.driveFileId || mainBook.pdfFileUrl) && (
+                      <div className="rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[76vh] flex flex-col">
+                        <PdfWorkspace
+                          docId={mainBook.id}
+                          driveFileId={mainBook.driveFileId}
+                          srcUrl={mainBook.pdfFileUrl}
+                          title={mainBook.title}
+                          onScreenshotToNote={handlePdfClipToNote}
+                          onPenClipToNote={handlePdfClipToNote}
+                          onExtractTextToNote={handlePdfTextToNote}
+                          className="w-full h-full"
+                        />
                       </div>
-
-                      {/* Summary Pearl Box */}
-                      {currentMainPage.summaryPearl && (
-                        <div className="my-5 p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-100 text-sm">
-                          <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider mb-1 text-amber-700 dark:text-amber-400">
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>Core High-Yield Pearl</span>
+                    )}
+                    {mainBookPages.map((pg) => (
+                      <article
+                        key={`split-main-pg-${pg.pageNumber}`}
+                        data-rs-main-page={pg.pageNumber}
+                        className="read-article-container"
+                      >
+                        <div className="read-book-meta-header">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="read-book-kicker">{pg.keyTopic}</p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-mono text-stone-400">Page {pg.pageNumber}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBookmark(pg.pageNumber)}
+                                className={`p-1 rounded transition-colors ${
+                                  bookmarkedPages.includes(pg.pageNumber)
+                                    ? 'text-amber-500 fill-amber-500'
+                                    : 'text-stone-400 hover:text-stone-600'
+                                }`}
+                                title={bookmarkedPages.includes(pg.pageNumber) ? 'Remove Bookmark' : `Bookmark Page ${pg.pageNumber}`}
+                              >
+                                <Bookmark className={`w-4 h-4 ${bookmarkedPages.includes(pg.pageNumber) ? 'fill-current' : ''}`} />
+                              </button>
+                            </div>
                           </div>
-                          <p>{currentMainPage.summaryPearl}</p>
+                          <h1 className="read-book-headline">{pg.title}</h1>
+                          <p className="read-book-byline">
+                            Author: {mainBook.author} · {mainBook.edition}
+                          </p>
                         </div>
-                      )}
 
-                      {/* HTML Rich Content */}
-                      <div
-                        className="read-prose-body leading-relaxed"
-                        dangerouslySetInnerHTML={{ __html: currentMainPage.contentHtml }}
-                      />
-                    </article>
+                        {pg.summaryPearl && (
+                          <div className="my-5 p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-100 text-sm">
+                            <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider mb-1 text-amber-700 dark:text-amber-400">
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>Core High-Yield Pearl</span>
+                            </div>
+                            <p>{pg.summaryPearl}</p>
+                          </div>
+                        )}
+
+                        {pg.contentHtml && (
+                          <div
+                            className="read-prose-body leading-relaxed"
+                            dangerouslySetInnerHTML={{ __html: pg.contentHtml }}
+                          />
+                        )}
+                      </article>
+                    ))}
                   </div>
 
-                  {/* Chapter Footer Pagination */}
+                  {/* Chapter Footer Scroll Navigation */}
                   <div className="read-pane-footer">
                     <button
                       type="button"
                       disabled={mainPageNum <= 1}
-                      onClick={() => setMainPageNum((p) => Math.max(1, p - 1))}
+                      onClick={() => scrollToMainPage(Math.max(1, mainPageNum - 1))}
                       className="read-icon-btn disabled:opacity-30"
-                      title="Previous Chapter"
+                      title="Scroll to Previous Chapter"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
                     <span className="font-mono text-xs text-stone-500">
-                      Chapter {mainPageNum} of {mainBook.pages.length}
+                      Chapter {mainPageNum} of {mainBookPages.length} (Vertical Scroll)
                     </span>
                     <button
                       type="button"
-                      disabled={mainPageNum >= mainBook.pages.length}
-                      onClick={() => setMainPageNum((p) => Math.min(mainBook.pages.length, p + 1))}
+                      disabled={mainPageNum >= mainBookPages.length}
+                      onClick={() => scrollToMainPage(Math.min(mainBookPages.length, mainPageNum + 1))}
                       className="read-icon-btn disabled:opacity-30"
-                      title="Next Chapter"
+                      title="Scroll to Next Chapter"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -1482,8 +1552,6 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
             {/* Right Pane: Attached Secondary Book, PDF, Web Link or Diagram */}
             <section
               className="read-pane"
-              ref={rightPaneRef}
-              onScroll={handleScrollRight}
               aria-label="Attached Document"
               style={{ width: `${100 - splitPercent}%`, flex: 'none' }}
             >
@@ -1520,68 +1588,81 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                 </div>
               </div>
 
-              {/* Attached Doc Content Body */}
-              <div className={`read-pane-content ${fontSize}`}>
-                <article className="read-article-container">
-                  <div className="read-book-meta-header">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <p className="read-book-kicker text-sky-600">
-                        {currentAttachedDoc.authorOrSource || 'Attached Clinical Reference'}
-                      </p>
-                      {(currentAttachedDoc.pdfUrl || currentAttachedDoc.driveFileId) && (
-                        <div className="flex items-center gap-2">
-                          {currentAttachedDoc.storageProvider === 'google_drive' && (
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 font-semibold">
-                              Google Drive
-                            </span>
-                          )}
-                          {currentAttachedDoc.pdfUrl && (
-                            <a
-                              href={currentAttachedDoc.pdfUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1"
-                            >
-                              <ExternalLink className="w-3 h-3" />
-                              <span>Open Original</span>
-                            </a>
-                          )}
-                        </div>
+              {/* Attached Doc Content Body (Continuous Vertical Scroll across all attached pages) */}
+              <div
+                ref={rightPaneRef}
+                onScroll={handleScrollRight}
+                className={`read-pane-content ${fontSize} space-y-6`}
+              >
+                {(currentAttachedDoc.driveFileId || extractDriveFileId(currentAttachedDoc.pdfUrl) || currentAttachedDoc.pdfUrl) && (
+                  <div className="rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[76vh] flex flex-col">
+                    <PdfWorkspace
+                      docId={currentAttachedDoc.id}
+                      driveFileId={currentAttachedDoc.driveFileId}
+                      srcUrl={currentAttachedDoc.pdfUrl}
+                      title={currentAttachedDoc.title}
+                      onScreenshotToNote={handlePdfClipToNote}
+                      onPenClipToNote={handlePdfClipToNote}
+                      onExtractTextToNote={handlePdfTextToNote}
+                      className="w-full h-full"
+                    />
+                  </div>
+                )}
+
+                {(currentAttachedDoc.pages && currentAttachedDoc.pages.length > 0
+                  ? currentAttachedDoc.pages
+                  : currentAttachedPage
+                    ? [currentAttachedPage]
+                    : []
+                ).map((attPg, attIdx) => (
+                  <article
+                    key={`att-split-${currentAttachedDoc.id}-${attPg.pageNumber || attIdx}`}
+                    className="read-article-container"
+                  >
+                    <div className="read-book-meta-header">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <p className="read-book-kicker text-sky-600">
+                          {currentAttachedDoc.authorOrSource || 'Attached Clinical Reference'} · Page {attPg.pageNumber || attIdx + 1}
+                        </p>
+                        {attIdx === 0 && (currentAttachedDoc.pdfUrl || currentAttachedDoc.driveFileId) && (
+                          <div className="flex items-center gap-2">
+                            {currentAttachedDoc.storageProvider === 'google_drive' && (
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 font-semibold">
+                                Google Drive
+                              </span>
+                            )}
+                            {currentAttachedDoc.pdfUrl && (
+                              <a
+                                href={currentAttachedDoc.pdfUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>Open Original</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <h1 className="read-book-headline">
+                        {attPg.title || currentAttachedDoc.title}
+                      </h1>
+                      {attIdx === 0 && currentAttachedDoc.summary && (
+                        <p className="read-book-byline text-stone-500 italic">
+                          {currentAttachedDoc.summary}
+                        </p>
                       )}
                     </div>
-                    <h1 className="read-book-headline">
-                      {currentAttachedPage?.title || currentAttachedDoc.title}
-                    </h1>
-                    {currentAttachedDoc.summary && (
-                      <p className="read-book-byline text-stone-500 italic">
-                        {currentAttachedDoc.summary}
-                      </p>
-                    )}
-                  </div>
 
-                  {(currentAttachedDoc.driveFileId || extractDriveFileId(currentAttachedDoc.pdfUrl) || currentAttachedDoc.pdfUrl) && (
-                    <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[76vh] flex flex-col">
-                      <PdfWorkspace
-                        docId={currentAttachedDoc.id}
-                        driveFileId={currentAttachedDoc.driveFileId}
-                        srcUrl={currentAttachedDoc.pdfUrl}
-                        title={currentAttachedDoc.title}
-                        onScreenshotToNote={handlePdfClipToNote}
-                        onPenClipToNote={handlePdfClipToNote}
-                        onExtractTextToNote={handlePdfTextToNote}
-                        className="w-full h-full"
+                    {attPg.contentHtml && (
+                      <div
+                        className="read-prose-body leading-relaxed"
+                        dangerouslySetInnerHTML={{ __html: attPg.contentHtml }}
                       />
-                    </div>
-                  )}
-
-                  {/* Attached HTML Body */}
-                  {currentAttachedPage?.contentHtml && (
-                    <div
-                      className="read-prose-body leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: currentAttachedPage.contentHtml }}
-                    />
-                  )}
-                </article>
+                    )}
+                  </article>
+                ))}
               </div>
 
               {/* Attached Doc Footer */}
@@ -1606,158 +1687,243 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
           </>
         ) : (
           /* ========================================================================= */
-          /* SINGLE FOCUSED TAB VIEW: CURRENTLY ACTIVE DOCUMENT (MAIN OR ATTACHED)    */
+          /* SINGLE FOCUSED TAB VIEW: CONTINUOUS VERTICAL SCROLL                       */
           /* ========================================================================= */
           <section className="read-pane w-full" aria-label="Reading View">
-            {/* Content Body (Header bar removed per user instruction to maximize reading space) */}
             {activeTab === 'main' && isBookClosed ? (
               renderBlankDeskView()
             ) : isDoublePage && activeTab === 'main' ? (
-              /* BOOK / DOUBLE PAGE SPREAD VIEW */
-              <div className={`read-pane-content ${fontSize} flex flex-col md:flex-row gap-0 overflow-y-auto`}>
-                {/* Left Page */}
-                <div className="flex-1 p-6 md:p-8 border-b md:border-b-0 md:border-r relative" style={{ backgroundColor: 'color-mix(in srgb, var(--rs-surface) 74%, transparent)', backdropFilter: 'blur(10px)', borderColor: 'var(--rs-border)' }}>
-                  <div className="absolute top-3 right-4 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleBookmark(mainPageNum)}
-                      className={`p-1 rounded transition-colors ${
-                        bookmarkedPages.includes(mainPageNum)
-                          ? 'text-amber-500 fill-amber-500'
-                          : 'text-stone-400 hover:text-stone-600'
-                      }`}
-                      title={bookmarkedPages.includes(mainPageNum) ? 'Remove Bookmark' : 'Bookmark Left Page'}
-                    >
-                      <Bookmark className={`w-4 h-4 ${bookmarkedPages.includes(mainPageNum) ? 'fill-current' : ''}`} />
-                    </button>
-                    <span className="text-[10px] font-mono text-stone-400">P. {mainPageNum}</span>
-                  </div>
-
-                  <article className="read-article-container w-full max-w-none">
-                    <div className="read-book-meta-header">
-                      <p className="read-book-kicker">{currentMainPage.keyTopic}</p>
-                      <h1 className="read-book-headline">{currentMainPage.title}</h1>
-                      <p className="read-book-byline">
-                        {mainBook.author} · {mainBook.edition}
-                      </p>
-                    </div>
-
-                    {currentMainPage.summaryPearl && (
-                      <div className="my-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-100 text-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider mb-1 text-amber-700 dark:text-amber-400">
-                          <Sparkles className="w-3 h-3" />
-                          <span>Core Pearl</span>
-                        </div>
-                        <p>{currentMainPage.summaryPearl}</p>
-                      </div>
-                    )}
-
-                    <div
-                      className="read-prose-body leading-relaxed text-sm"
-                      dangerouslySetInnerHTML={{ __html: currentMainPage.contentHtml }}
+              /* BOOK / DOUBLE PAGE SPREAD VIEW — ALL SPREADS VERTICALLY SCROLLABLE */
+              <div
+                ref={mainScrollContainerRef}
+                onScroll={(e) => syncVisibleMainPageFromScroll(e.currentTarget)}
+                className={`read-pane-content ${fontSize} flex flex-col gap-6 overflow-y-auto`}
+              >
+                {(mainBook.driveFileId || mainBook.pdfFileUrl) && (
+                  <div className="my-2 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] min-h-[76vh] flex flex-col shrink-0">
+                    <PdfWorkspace
+                      docId={mainBook.id}
+                      driveFileId={mainBook.driveFileId}
+                      srcUrl={mainBook.pdfFileUrl}
+                      title={mainBook.title}
+                      onScreenshotToNote={handlePdfClipToNote}
+                      onPenClipToNote={handlePdfClipToNote}
+                      onExtractTextToNote={handlePdfTextToNote}
+                      className="w-full h-full"
                     />
-                  </article>
-                </div>
+                  </div>
+                )}
 
-                {/* Center Book Gutter Shadow */}
-                <div className="hidden md:block w-3 bg-gradient-to-r from-stone-300/40 via-stone-400/20 to-stone-300/40 dark:from-black/50 dark:via-black/20 dark:to-black/50 shrink-0 pointer-events-none" />
-
-                {/* Right Page */}
-                <div className="flex-1 p-6 md:p-8 relative" style={{ backgroundColor: 'color-mix(in srgb, var(--rs-surface) 74%, transparent)', backdropFilter: 'blur(10px)' }}>
-                  {mainBook.pages[mainPageNum] ? (
-                    <>
-                      <div className="absolute top-3 right-4 flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBookmark(mainPageNum + 1)}
-                          className={`p-1 rounded transition-colors ${
-                            bookmarkedPages.includes(mainPageNum + 1)
-                              ? 'text-amber-500 fill-amber-500'
-                              : 'text-stone-400 hover:text-stone-600'
-                          }`}
-                          title={bookmarkedPages.includes(mainPageNum + 1) ? 'Remove Bookmark' : 'Bookmark Right Page'}
-                        >
-                          <Bookmark className={`w-4 h-4 ${bookmarkedPages.includes(mainPageNum + 1) ? 'fill-current' : ''}`} />
-                        </button>
-                        <span className="text-[10px] font-mono text-stone-400">P. {mainPageNum + 1}</span>
-                      </div>
-
-                      <article className="read-article-container w-full max-w-none">
-                        <div className="read-book-meta-header">
-                          <p className="read-book-kicker">{mainBook.pages[mainPageNum].keyTopic}</p>
-                          <h1 className="read-book-headline">{mainBook.pages[mainPageNum].title}</h1>
-                        </div>
-
-                        {mainBook.pages[mainPageNum].summaryPearl && (
-                          <div className="my-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-100 text-xs">
-                            <div className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider mb-1 text-amber-700 dark:text-amber-400">
-                              <Sparkles className="w-3 h-3" />
-                              <span>Clinical Takeaway</span>
-                            </div>
-                            <p>{mainBook.pages[mainPageNum].summaryPearl}</p>
-                          </div>
-                        )}
-
+                {Array.from({ length: Math.ceil(mainBookPages.length / 2) }).map((_, spreadIdx) => {
+                  const leftPg = mainBookPages[spreadIdx * 2];
+                  const rightPg = mainBookPages[spreadIdx * 2 + 1];
+                  return (
+                    <div
+                      key={`rs-spread-${spreadIdx}`}
+                      className="flex flex-col md:flex-row gap-0 shrink-0 rounded-2xl overflow-hidden border"
+                      style={{ borderColor: 'var(--rs-border)' }}
+                    >
+                      {/* Left Page */}
+                      {leftPg && (
                         <div
-                          className="read-prose-body leading-relaxed text-sm"
-                          dangerouslySetInnerHTML={{ __html: mainBook.pages[mainPageNum].contentHtml }}
-                        />
-                      </article>
-                    </>
-                  ) : (
-                    <div className="h-full flex flex-col items-center justify-center p-8 text-center text-stone-400">
-                      <BookOpen className="w-8 h-8 mb-2 opacity-30" />
-                      <p className="text-xs font-mono">End of Textbook Section</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className={`read-pane-content ${fontSize}`}>
-                <article className="read-article-container">
-                  {activeTab === 'main' ? (
-                    <>
-                      <div className="read-book-meta-header">
-                        <div className="flex items-center justify-between">
-                          <p className="read-book-kicker">{currentMainPage.keyTopic}</p>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleBookmark(mainPageNum)}
-                            className={`p-1 rounded transition-colors ${
-                              bookmarkedPages.includes(mainPageNum)
-                                ? 'text-amber-500 fill-amber-500'
-                                : 'text-stone-400 hover:text-stone-600'
-                            }`}
-                            title={bookmarkedPages.includes(mainPageNum) ? 'Remove Bookmark' : 'Bookmark this page'}
-                          >
-                            <Bookmark className={`w-4 h-4 ${bookmarkedPages.includes(mainPageNum) ? 'fill-current' : ''}`} />
-                          </button>
-                        </div>
-                        <h1 className="read-book-headline">{currentMainPage.title}</h1>
-                        <p className="read-book-byline">
-                          {mainBook.author} · {mainBook.edition}
-                        </p>
-                      </div>
-
-                      {/* Summary Pearl */}
-                      {currentMainPage.summaryPearl && (
-                        <div className="my-5 p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-100 text-sm">
-                          <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider mb-1 text-amber-700 dark:text-amber-400">
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>Core High-Yield Pearl</span>
+                          data-rs-main-page={leftPg.pageNumber}
+                          className="flex-1 p-6 md:p-8 border-b md:border-b-0 md:border-r relative"
+                          style={{
+                            backgroundColor: 'color-mix(in srgb, var(--rs-surface) 74%, transparent)',
+                            backdropFilter: 'blur(10px)',
+                            borderColor: 'var(--rs-border)',
+                          }}
+                        >
+                          <div className="absolute top-3 right-4 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleBookmark(leftPg.pageNumber)}
+                              className={`p-1 rounded transition-colors ${
+                                bookmarkedPages.includes(leftPg.pageNumber)
+                                  ? 'text-amber-500 fill-amber-500'
+                                  : 'text-stone-400 hover:text-stone-600'
+                              }`}
+                              title={bookmarkedPages.includes(leftPg.pageNumber) ? 'Remove Bookmark' : `Bookmark Page ${leftPg.pageNumber}`}
+                            >
+                              <Bookmark className={`w-4 h-4 ${bookmarkedPages.includes(leftPg.pageNumber) ? 'fill-current' : ''}`} />
+                            </button>
+                            <span className="text-[10px] font-mono text-stone-400">P. {leftPg.pageNumber}</span>
                           </div>
-                          <p>{currentMainPage.summaryPearl}</p>
+
+                          <article className="read-article-container w-full max-w-none">
+                            <div className="read-book-meta-header">
+                              <p className="read-book-kicker">{leftPg.keyTopic}</p>
+                              <h1 className="read-book-headline">{leftPg.title}</h1>
+                              <p className="read-book-byline">
+                                {mainBook.author} · {mainBook.edition}
+                              </p>
+                            </div>
+
+                            {leftPg.summaryPearl && (
+                              <div className="my-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-100 text-xs">
+                                <div className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider mb-1 text-amber-700 dark:text-amber-400">
+                                  <Sparkles className="w-3 h-3" />
+                                  <span>Core Pearl</span>
+                                </div>
+                                <p>{leftPg.summaryPearl}</p>
+                              </div>
+                            )}
+
+                            <div
+                              className="read-prose-body leading-relaxed text-sm"
+                              dangerouslySetInnerHTML={{ __html: leftPg.contentHtml }}
+                            />
+                          </article>
                         </div>
                       )}
 
-                      {/* HTML Content or Drive/Local PDF */}
-                      {(mainBook.driveFileId || mainBook.pdfFileUrl) && (
-                        <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[76vh] flex flex-col">
+                      {/* Center Book Gutter Shadow */}
+                      <div className="hidden md:block w-3 bg-gradient-to-r from-stone-300/40 via-stone-400/20 to-stone-300/40 dark:from-black/50 dark:via-black/20 dark:to-black/50 shrink-0 pointer-events-none" />
+
+                      {/* Right Page */}
+                      <div
+                        data-rs-main-page={rightPg ? rightPg.pageNumber : undefined}
+                        className="flex-1 p-6 md:p-8 relative"
+                        style={{
+                          backgroundColor: 'color-mix(in srgb, var(--rs-surface) 74%, transparent)',
+                          backdropFilter: 'blur(10px)',
+                        }}
+                      >
+                        {rightPg ? (
+                          <>
+                            <div className="absolute top-3 right-4 flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBookmark(rightPg.pageNumber)}
+                                className={`p-1 rounded transition-colors ${
+                                  bookmarkedPages.includes(rightPg.pageNumber)
+                                    ? 'text-amber-500 fill-amber-500'
+                                    : 'text-stone-400 hover:text-stone-600'
+                                }`}
+                                title={bookmarkedPages.includes(rightPg.pageNumber) ? 'Remove Bookmark' : `Bookmark Page ${rightPg.pageNumber}`}
+                              >
+                                <Bookmark className={`w-4 h-4 ${bookmarkedPages.includes(rightPg.pageNumber) ? 'fill-current' : ''}`} />
+                              </button>
+                              <span className="text-[10px] font-mono text-stone-400">P. {rightPg.pageNumber}</span>
+                            </div>
+
+                            <article className="read-article-container w-full max-w-none">
+                              <div className="read-book-meta-header">
+                                <p className="read-book-kicker">{rightPg.keyTopic}</p>
+                                <h1 className="read-book-headline">{rightPg.title}</h1>
+                              </div>
+
+                              {rightPg.summaryPearl && (
+                                <div className="my-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-100 text-xs">
+                                  <div className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider mb-1 text-amber-700 dark:text-amber-400">
+                                    <Sparkles className="w-3 h-3" />
+                                    <span>Clinical Takeaway</span>
+                                  </div>
+                                  <p>{rightPg.summaryPearl}</p>
+                                </div>
+                              )}
+
+                              <div
+                                className="read-prose-body leading-relaxed text-sm"
+                                dangerouslySetInnerHTML={{ __html: rightPg.contentHtml }}
+                              />
+                            </article>
+                          </>
+                        ) : (
+                          <div className="h-full flex flex-col items-center justify-center p-8 text-center text-stone-400">
+                            <BookOpen className="w-8 h-8 mb-2 opacity-30" />
+                            <p className="text-xs font-mono">End of Textbook Section</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                ref={mainScrollContainerRef}
+                onScroll={(e) => {
+                  if (activeTab === 'main') syncVisibleMainPageFromScroll(e.currentTarget);
+                }}
+                className={`read-pane-content ${fontSize} space-y-6`}
+              >
+                {activeTab === 'main' ? (
+                  <>
+                    {(mainBook.driveFileId || mainBook.pdfFileUrl) && (
+                      <div className="my-2 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[78vh] flex flex-col">
+                        <PdfWorkspace
+                          docId={mainBook.id}
+                          driveFileId={mainBook.driveFileId}
+                          srcUrl={mainBook.pdfFileUrl}
+                          title={mainBook.title}
+                          onScreenshotToNote={handlePdfClipToNote}
+                          onPenClipToNote={handlePdfClipToNote}
+                          onExtractTextToNote={handlePdfTextToNote}
+                          className="w-full h-full"
+                        />
+                      </div>
+                    )}
+                    {mainBookPages.map((pg) => (
+                      <article
+                        key={`main-pg-${pg.pageNumber}`}
+                        data-rs-main-page={pg.pageNumber}
+                        className="read-article-container"
+                      >
+                        <div className="read-book-meta-header">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="read-book-kicker">{pg.keyTopic}</p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] font-mono text-stone-400">Page {pg.pageNumber}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBookmark(pg.pageNumber)}
+                                className={`p-1 rounded transition-colors ${
+                                  bookmarkedPages.includes(pg.pageNumber)
+                                    ? 'text-amber-500 fill-amber-500'
+                                    : 'text-stone-400 hover:text-stone-600'
+                                }`}
+                                title={bookmarkedPages.includes(pg.pageNumber) ? 'Remove Bookmark' : `Bookmark Page ${pg.pageNumber}`}
+                              >
+                                <Bookmark className={`w-4 h-4 ${bookmarkedPages.includes(pg.pageNumber) ? 'fill-current' : ''}`} />
+                              </button>
+                            </div>
+                          </div>
+                          <h1 className="read-book-headline">{pg.title}</h1>
+                          <p className="read-book-byline">
+                            {mainBook.author} · {mainBook.edition}
+                          </p>
+                        </div>
+
+                        {pg.summaryPearl && (
+                          <div className="my-5 p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-100 text-sm">
+                            <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider mb-1 text-amber-700 dark:text-amber-400">
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>Core High-Yield Pearl</span>
+                            </div>
+                            <p>{pg.summaryPearl}</p>
+                          </div>
+                        )}
+
+                        {pg.contentHtml && (
+                          <div
+                            className="read-prose-body leading-relaxed"
+                            dangerouslySetInnerHTML={{ __html: pg.contentHtml }}
+                          />
+                        )}
+                      </article>
+                    ))}
+                  </>
+                ) : (
+                  currentAttachedDoc && (
+                    <>
+                      {(currentAttachedDoc.driveFileId || currentAttachedDoc.pdfUrl) && (
+                        <div className="my-2 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[78vh] flex flex-col">
                           <PdfWorkspace
-                            docId={mainBook.id}
-                            driveFileId={mainBook.driveFileId}
-                            srcUrl={mainBook.pdfFileUrl}
-                            title={mainBook.title}
+                            docId={currentAttachedDoc.id}
+                            driveFileId={currentAttachedDoc.driveFileId}
+                            srcUrl={currentAttachedDoc.pdfUrl}
+                            title={currentAttachedDoc.title}
                             onScreenshotToNote={handlePdfClipToNote}
                             onPenClipToNote={handlePdfClipToNote}
                             onExtractTextToNote={handlePdfTextToNote}
@@ -1765,101 +1931,88 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                           />
                         </div>
                       )}
-                      {currentMainPage.contentHtml && (
-                        <div
-                          className="read-prose-body leading-relaxed"
-                          dangerouslySetInnerHTML={{ __html: currentMainPage.contentHtml }}
-                        />
-                      )}
-                    </>
-                  ) : (
-                    currentAttachedDoc && (
-                      <>
-                        <div className="read-book-meta-header">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <p className="read-book-kicker text-sky-600">
-                              {currentAttachedDoc.authorOrSource || 'Attached Document'}
-                            </p>
-                            {(currentAttachedDoc.pdfUrl || currentAttachedDoc.driveFileId) && (
-                              <div className="flex items-center gap-2">
-                                {currentAttachedDoc.storageProvider === 'google_drive' && (
-                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 font-semibold">
-                                    Google Drive
-                                  </span>
-                                )}
-                                {currentAttachedDoc.pdfUrl && (
-                                  <a
-                                    href={currentAttachedDoc.pdfUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1"
-                                  >
-                                    <ExternalLink className="w-3 h-3" />
-                                    <span>Open Original</span>
-                                  </a>
-                                )}
-                              </div>
+
+                      {(currentAttachedDoc.pages && currentAttachedDoc.pages.length > 0
+                        ? currentAttachedDoc.pages
+                        : currentAttachedPage
+                          ? [currentAttachedPage]
+                          : []
+                      ).map((attPg, attIdx) => (
+                        <article
+                          key={`att-single-${currentAttachedDoc.id}-${attPg.pageNumber || attIdx}`}
+                          className="read-article-container"
+                        >
+                          <div className="read-book-meta-header">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <p className="read-book-kicker text-sky-600">
+                                {currentAttachedDoc.authorOrSource || 'Attached Document'} · Page {attPg.pageNumber || attIdx + 1}
+                              </p>
+                              {attIdx === 0 && (currentAttachedDoc.pdfUrl || currentAttachedDoc.driveFileId) && (
+                                <div className="flex items-center gap-2">
+                                  {currentAttachedDoc.storageProvider === 'google_drive' && (
+                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 font-semibold">
+                                      Google Drive
+                                    </span>
+                                  )}
+                                  {currentAttachedDoc.pdfUrl && (
+                                    <a
+                                      href={currentAttachedDoc.pdfUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1"
+                                    >
+                                      <ExternalLink className="w-3 h-3" />
+                                      <span>Open Original</span>
+                                    </a>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            <h1 className="read-book-headline">
+                              {attPg.title || currentAttachedDoc.title}
+                            </h1>
+                            {attIdx === 0 && currentAttachedDoc.summary && (
+                              <p className="read-book-byline text-stone-500 italic">
+                                {currentAttachedDoc.summary}
+                              </p>
                             )}
                           </div>
-                          <h1 className="read-book-headline">
-                            {currentAttachedPage?.title || currentAttachedDoc.title}
-                          </h1>
-                          {currentAttachedDoc.summary && (
-                            <p className="read-book-byline text-stone-500 italic">
-                              {currentAttachedDoc.summary}
-                            </p>
-                          )}
-                        </div>
 
-                        {(currentAttachedDoc.driveFileId || currentAttachedDoc.pdfUrl) && (
-                          <div className="my-4 rounded-xl overflow-hidden border border-stone-200 dark:border-[#382518] h-[76vh] flex flex-col">
-                            <PdfWorkspace
-                              docId={currentAttachedDoc.id}
-                              driveFileId={currentAttachedDoc.driveFileId}
-                              srcUrl={currentAttachedDoc.pdfUrl}
-                              title={currentAttachedDoc.title}
-                              onScreenshotToNote={handlePdfClipToNote}
-                              onPenClipToNote={handlePdfClipToNote}
-                              onExtractTextToNote={handlePdfTextToNote}
-                              className="w-full h-full"
+                          {attPg.contentHtml && (
+                            <div
+                              className="read-prose-body leading-relaxed"
+                              dangerouslySetInnerHTML={{ __html: attPg.contentHtml }}
                             />
-                          </div>
-                        )}
-
-                        {currentAttachedPage?.contentHtml && (
-                          <div
-                            className="read-prose-body leading-relaxed"
-                            dangerouslySetInnerHTML={{ __html: currentAttachedPage.contentHtml }}
-                          />
-                        )}
-                      </>
-                    )
-                  )}
-                </article>
+                          )}
+                        </article>
+                      ))}
+                    </>
+                  )
+                )}
               </div>
             )}
 
-            {/* Pagination Footer */}
+            {/* Pagination Footer (Scrolls to Prev/Next Chapter) */}
             {activeTab === 'main' && !isBookClosed && (
               <div className="read-pane-footer">
                 <button
                   type="button"
                   disabled={mainPageNum <= 1}
-                  onClick={() => setMainPageNum((p) => Math.max(1, p - 1))}
+                  onClick={() => scrollToMainPage(Math.max(1, mainPageNum - 1))}
                   className="read-icon-btn disabled:opacity-30"
-                  title="Previous Chapter"
+                  title="Scroll to Previous Chapter"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <span className="font-mono text-xs text-stone-500">
-                  Chapter {mainPageNum} of {mainBook.pages.length}
+                  Chapter {mainPageNum} of {mainBookPages.length} (Vertical Scroll)
                 </span>
                 <button
                   type="button"
-                  disabled={mainPageNum >= mainBook.pages.length}
-                  onClick={() => setMainPageNum((p) => Math.min(mainBook.pages.length, p + 1))}
+                  disabled={mainPageNum >= mainBookPages.length}
+                  onClick={() => scrollToMainPage(Math.min(mainBookPages.length, mainPageNum + 1))}
                   className="read-icon-btn disabled:opacity-30"
-                  title="Next Chapter"
+                  title="Scroll to Next Chapter"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -2291,7 +2444,7 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                       <div
                         key={p.pageNumber}
                         onClick={() => {
-                          setMainPageNum(p.pageNumber);
+                          scrollToMainPage(p.pageNumber);
                           setIsTOCDrawerOpen(false);
                         }}
                         className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
@@ -2332,7 +2485,7 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                       <div
                         key={p.pageNumber}
                         onClick={() => {
-                          setMainPageNum(p.pageNumber);
+                          scrollToMainPage(p.pageNumber);
                           setIsTOCDrawerOpen(false);
                         }}
                         className="p-2.5 rounded-xl border border-stone-200/70 dark:border-[#352317] bg-stone-50 dark:bg-[#211711] hover:border-sky-500/50 transition-all cursor-pointer"
@@ -2395,7 +2548,7 @@ export const ReadStudioView: React.FC<ReadStudioViewProps> = ({
                         >
                           <div
                             onClick={() => {
-                              setMainPageNum(pageNum);
+                              scrollToMainPage(pageNum);
                               setIsTOCDrawerOpen(false);
                             }}
                             className="min-w-0 flex-1 cursor-pointer"

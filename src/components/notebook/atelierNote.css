@@ -3498,22 +3498,31 @@ html[data-design] .atelier-note-root .an-card {
 }
 
 .an-vector-snap-card {
+  position: relative;
   border: 1.5px solid color-mix(in srgb, var(--an-brass) 40%, var(--an-line));
   border-radius: 14px;
   background: var(--an-page);
   overflow: hidden;
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.25);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.an-vector-snap-card:hover {
+  border-color: var(--an-brass);
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.34);
 }
 
 .an-vector-snap-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   padding: 6px 10px;
   border-bottom: 1px solid var(--an-line);
   background: var(--an-paper);
   font-size: 11px;
+  user-select: none;
 }
 
 .an-vector-snap-stage {
@@ -3529,6 +3538,35 @@ html[data-design] .atelier-note-root .an-card {
   width: 100%;
   height: 100%;
   z-index: 6;
+}
+
+.an-vector-snap-resize-corner {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 16px;
+  height: 16px;
+  z-index: 20;
+  cursor: nwse-resize;
+  border-right: 2.5px solid var(--an-brass);
+  border-bottom: 2.5px solid var(--an-brass);
+  border-bottom-right-radius: 4px;
+  opacity: 0.72;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.an-vector-snap-resize-corner:hover {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.an-snap-crop-edge {
+  position: absolute;
+  z-index: 24;
+  background: var(--an-brass);
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 /* Voice Note Recorder Bar inside Create Note (Max 15 min) */

@@ -21,6 +21,8 @@ import {
   Laptop,
   Edit2,
   Loader2,
+  Lock,
+  Crown,
 } from 'lucide-react';
 
 export interface MnemonicFolder {
@@ -156,7 +158,35 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
   currentSubject,
   onSnipToNote,
 }) => {
-  const { driveAccount, connectGoogleDrive, getValidDriveAccessToken } = useAuth();
+  const { user, googleUser, driveAccount, connectGoogleDrive, getValidDriveAccessToken } = useAuth();
+  const resolvedAuthEmail = user?.email || googleUser?.email || undefined;
+  const [canUseGeminiMnemonics, setCanUseGeminiMnemonics] = useState<boolean>(
+    () => getPlanLimits(undefined, resolvedAuthEmail).canUseGemini
+  );
+
+  useEffect(() => {
+    const syncPlan = () => {
+      setCanUseGeminiMnemonics(getPlanLimits(undefined, resolvedAuthEmail).canUseGemini);
+    };
+    syncPlan();
+    window.addEventListener('achiev_tier_updated', syncPlan);
+    window.addEventListener('achiev_owner_friends_updated', syncPlan);
+    window.addEventListener('storage', syncPlan);
+    return () => {
+      window.removeEventListener('achiev_tier_updated', syncPlan);
+      window.removeEventListener('achiev_owner_friends_updated', syncPlan);
+      window.removeEventListener('storage', syncPlan);
+    };
+  }, [resolvedAuthEmail]);
+
+  const openChiefMnemonicUpgrade = () => {
+    openSubscriptionUpgradeModal({
+      title: 'Upgrade to Chief Fellow Master for Gemini Mnemonics',
+      message: 'Create Mnemonics with Gemini AI is exclusively included in the Chief Fellow Master (₹300/mo) plan.',
+      requiredPlanId: 'master-ultimate',
+    });
+  };
+
   const deviceFileInputRef = useRef<HTMLInputElement>(null);
 
   // State for mnemonics list (persisted in localStorage, strip old seed mnemonics)
@@ -414,12 +444,8 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
 
   // Generate Mnemonic using Gemini / AI
   const handleGenerateWithGemini = async () => {
-    if (!getPlanLimits().canUseGemini) {
-      openSubscriptionUpgradeModal({
-        title: 'Unlock Gemini Mnemonic Generator (₹300/mo)',
-        message: 'AI-powered Gemini memory aid generation is included exclusively in the ₹300/mo Master Ultimate plan.',
-        requiredPlanId: 'master-ultimate',
-      });
+    if (!getPlanLimits(undefined, resolvedAuthEmail).canUseGemini) {
+      openChiefMnemonicUpgrade();
       return;
     }
     if (!draft.title.trim()) {
@@ -575,8 +601,29 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
 
           <button
             type="button"
+            className="source-button"
+            onClick={() => {
+              setDraft((prev) => ({
+                ...prev,
+                folderId: activeFolderId !== 'all' ? activeFolderId : prev.folderId || '',
+              }));
+              setCreateMode('own');
+              setShowCreateModal(true);
+            }}
+            title="Write your own custom mnemonic"
+          >
+            <PenLine size={15} />
+            New Mnemonic
+          </button>
+
+          <button
+            type="button"
             className="create-button"
             onClick={() => {
+              if (!canUseGeminiMnemonics) {
+                openChiefMnemonicUpgrade();
+                return;
+              }
               setDraft((prev) => ({
                 ...prev,
                 folderId: activeFolderId !== 'all' ? activeFolderId : prev.folderId || '',
@@ -584,9 +631,13 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
               setCreateMode('gemini');
               setShowCreateModal(true);
             }}
-            title="Create a new mnemonic draft with Gemini AI"
+            title={
+              canUseGeminiMnemonics
+                ? 'Create a new mnemonic draft with Gemini AI'
+                : 'Upgrade to Chief Fellow Master to create mnemonics with Gemini'
+            }
           >
-            <Sparkles size={16} />
+            {canUseGeminiMnemonics ? <Sparkles size={16} /> : <Lock size={15} />}
             Create with Gemini
           </button>
         </div>
@@ -1011,10 +1062,16 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
               <button
                 type="button"
                 className={createMode === 'gemini' ? 'active' : ''}
-                onClick={() => setCreateMode('gemini')}
+                onClick={() => {
+                  if (!canUseGeminiMnemonics) {
+                    openChiefMnemonicUpgrade();
+                    return;
+                  }
+                  setCreateMode('gemini');
+                }}
               >
-                <Sparkles size={14} />
-                Gemini draft
+                {canUseGeminiMnemonics ? <Sparkles size={14} /> : <Lock size={14} />}
+                Gemini draft {!canUseGeminiMnemonics ? '(Chief)' : ''}
               </button>
               <button
                 type="button"
@@ -1025,6 +1082,22 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
                 Write my own
               </button>
             </div>
+
+            {createMode === 'gemini' && !canUseGeminiMnemonics && (
+              <div className="mb-3 rounded-xl border border-amber-500/45 bg-amber-500/12 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200">
+                  <Crown size={15} className="shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>Upgrade to Chief Fellow Master to generate mnemonics with Gemini.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={openChiefMnemonicUpgrade}
+                  className="px-3 py-1 rounded-lg bg-[#6b3810] hover:bg-[#52290a] text-white text-[11px] font-bold cursor-pointer"
+                >
+                  Upgrade Plan
+                </button>
+              </div>
+            )}
 
             {/* Form Fields */}
             <div className="form-grid">
@@ -1084,7 +1157,7 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
             </div>
 
             {/* Gemini Generation Trigger */}
-            {createMode === 'gemini' && (
+            {createMode === 'gemini' && canUseGeminiMnemonics && (
               <button
                 type="button"
                 className="generate-button"
