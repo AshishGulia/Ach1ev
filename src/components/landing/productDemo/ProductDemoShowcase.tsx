@@ -587,6 +587,7 @@ export const ProductDemoShowcase: React.FC = () => {
                         'Default Theme & Wallpaper',
                       ]
                     : [
+                        'Voice Note Recording (Mic) inside Create Note',
                         'Exclusive Gemini AI Tutor, Mnemonics & Live News',
                         'Unlimited PDF / Document Uploads & Unlimited Notes',
                         'All 5 Showpiece 3D Almirahs',
@@ -619,6 +620,93 @@ export const ProductDemoShowcase: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Achiev Academic Plans Comparison Table */}
+        <div className="rounded-2xl border border-[#C7A474]/70 bg-[#FFFBF4]/92 shadow-[0_8px_22px_rgba(78,50,15,0.08)] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[560px]">
+              <thead>
+                <tr className="border-b border-[#DEC79E]/80 bg-[#F7ECDA]/75 text-[11px] font-bold uppercase tracking-wider text-[#5c2c09]">
+                  <th className="py-3.5 px-4 sm:px-5">Plan Feature</th>
+                  <th className="py-3.5 px-4 text-center">Free Scholar</th>
+                  <th className="py-3.5 px-4 text-center">Scholar Pro</th>
+                  <th className="py-3.5 px-4 text-center">Chief Fellow Master</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#DEC79E]/60 text-xs text-[#1e0b03]">
+                {[
+                  {
+                    feature: 'Create Notes & Ruled Sheets',
+                    free: 'Up to 10',
+                    pro: 'Unlimited',
+                    master: 'Unlimited',
+                  },
+                  {
+                    feature: 'PDF & Document Uploads',
+                    free: 'Up to 5',
+                    pro: 'Up to 100',
+                    master: 'Unlimited',
+                  },
+                  {
+                    feature: '3D Bookshelf Almirahs',
+                    free: '1 Almirah',
+                    pro: '3 Almirahs',
+                    master: 'All 5 Almirahs',
+                  },
+                  {
+                    feature: 'Peaceful Ambience Sounds',
+                    free: '1 Sound',
+                    pro: 'All 10 Sounds',
+                    master: 'All 10 Sounds',
+                  },
+                  {
+                    feature: 'Clinical Flowcharts & Mind Maps',
+                    free: '5 Charts',
+                    pro: '10 Charts',
+                    master: 'Unlimited',
+                  },
+                  {
+                    feature: 'Audio File Attachments (Attach → Audio)',
+                    free: '✓',
+                    pro: '✓',
+                    master: '✓',
+                  },
+                  {
+                    feature: 'Voice Note Recording (Mic)',
+                    free: '—',
+                    pro: '—',
+                    master: '✓',
+                  },
+                  {
+                    feature: 'Achievers Club Community & Circles',
+                    free: '—',
+                    pro: '✓',
+                    master: '✓',
+                  },
+                  {
+                    feature: 'Gemini AI Tutor, Mnemonics & Picture-to-Table',
+                    free: '—',
+                    pro: '—',
+                    master: '✓',
+                  },
+                  {
+                    feature: '5 Themes, 10 Wallpapers & Drive Vault Sync',
+                    free: 'Default Only',
+                    pro: 'Default Only',
+                    master: '✓',
+                  },
+                ].map((row) => (
+                  <tr key={row.feature} className="hover:bg-[#FFF6E6]/70 transition-colors">
+                    <td className="py-3 px-4 sm:px-5 font-semibold text-[#190802]">{row.feature}</td>
+                    <td className="py-3 px-4 text-center font-medium text-[#3b1b0a]">{row.free}</td>
+                    <td className="py-3 px-4 text-center font-medium text-[#3b1b0a]">{row.pro}</td>
+                    <td className="py-3 px-4 text-center font-bold text-[#6b3810]">{row.master}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

@@ -24,6 +24,7 @@ export interface PlanLimits {
   maxLeisureFavourites: number; // 5 for free & ₹100, Infinity for ₹300
   canAccessClub: boolean;
   canUseGemini: boolean;
+  canRecordVoiceNotes: boolean;
 }
 
 export const OWNER_UNLIMITED_LIMITS: PlanLimits = {
@@ -35,6 +36,7 @@ export const OWNER_UNLIMITED_LIMITS: PlanLimits = {
   maxLeisureFavourites: Infinity,
   canAccessClub: true,
   canUseGemini: true,
+  canRecordVoiceNotes: true,
 };
 
 export const PLAN_LIMITS_MAP: Record<AchievPlanId, PlanLimits> = {
@@ -47,6 +49,7 @@ export const PLAN_LIMITS_MAP: Record<AchievPlanId, PlanLimits> = {
     maxLeisureFavourites: 5,
     canAccessClub: false,
     canUseGemini: false,
+    canRecordVoiceNotes: false,
   },
   'scholar-pro': {
     planId: 'scholar-pro',
@@ -57,6 +60,7 @@ export const PLAN_LIMITS_MAP: Record<AchievPlanId, PlanLimits> = {
     maxLeisureFavourites: 5,
     canAccessClub: true,
     canUseGemini: false,
+    canRecordVoiceNotes: false,
   },
   'master-ultimate': {
     planId: 'master-ultimate',
@@ -67,6 +71,7 @@ export const PLAN_LIMITS_MAP: Record<AchievPlanId, PlanLimits> = {
     maxLeisureFavourites: Infinity,
     canAccessClub: true,
     canUseGemini: true,
+    canRecordVoiceNotes: true,
   },
 };
 
@@ -490,11 +495,11 @@ export function getActivePlanId(explicitEmail?: string | null): AchievPlanId {
   return 'free';
 }
 
-export function getPlanLimits(planId?: AchievPlanId): PlanLimits {
-  if (!planId && isCurrentUserOwner()) {
+export function getPlanLimits(planId?: AchievPlanId, explicitEmail?: string | null): PlanLimits {
+  if (!planId && isCurrentUserOwner(explicitEmail)) {
     return OWNER_UNLIMITED_LIMITS;
   }
-  const active = planId || getActivePlanId();
+  const active = planId || getActivePlanId(explicitEmail);
   return PLAN_LIMITS_MAP[active] || PLAN_LIMITS_MAP.free;
 }
 
@@ -515,7 +520,7 @@ export function openSubscriptionUpgradeModal(detail: UpgradeBannerDetail): void 
 }
 
 export function getRequiredPlanLabel(planId: AchievPlanId): string {
-  if (planId === 'master-ultimate') return '₹300/mo Master Ultimate Plan';
+  if (planId === 'master-ultimate') return '₹300/mo Chief Fellow Master Plan';
   if (planId === 'scholar-pro') return '₹100/mo Scholar Pro Plan';
   return 'Free Plan';
 }

@@ -1049,6 +1049,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {SUBSCRIPTION_TIERS.map((tier) => {
                 const isCurrent = activeTier === tier.id;
+                const isSpotlightTier = bannerDetail?.requiredPlanId
+                  ? bannerDetail.requiredPlanId === tier.id
+                  : Boolean(tier.highlight);
                 const basePrice = billingCycle === 'annual' ? tier.priceAnnual : tier.priceMonthly;
                 const price = getDiscountedAmount(basePrice);
                 const hasDiscount = appliedDiscount && basePrice > 0 && price < basePrice;
@@ -1058,7 +1061,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   <div
                     key={tier.id}
                     className={`flex flex-col justify-between p-5 rounded-2xl border transition-all ${
-                      tier.highlight
+                      isSpotlightTier
                         ? 'border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
                         : 'border-stone-200 dark:border-[#382518] bg-white dark:bg-[#1a120d]'
                     }`}
@@ -1067,18 +1070,22 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                       <div className="flex items-center justify-between gap-1 mb-2">
                         <span
                           className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                            tier.highlight
+                            isSpotlightTier
                               ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/40'
                               : 'bg-stone-100 dark:bg-[#251a12] text-stone-700 dark:text-stone-300'
                           }`}
                         >
                           {tier.badge}
                         </span>
-                        {isCurrent && (
+                        {isCurrent ? (
                           <span className="text-[10px] font-bold text-[#8f5f2c] dark:text-amber-400 flex items-center gap-1">
                             <Check className="w-3 h-3 stroke-[3]" /> Active
                           </span>
-                        )}
+                        ) : bannerDetail?.requiredPlanId === tier.id ? (
+                          <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                            Required Plan
+                          </span>
+                        ) : null}
                       </div>
 
                       <h4 className="text-sm font-bold text-stone-900 dark:text-stone-50">{tier.name}</h4>

@@ -41,6 +41,7 @@ export const SUBSCRIPTION_TIERS: SubscriptionTier[] = [
     badge: '₹300/mo · ₹3,600/yr',
     description: 'Complete AI-powered command center: exclusive Gemini AI tutor, unlimited docs, all 5 Almirahs & unlimited favourites.',
     features: [
+      'Voice Note Recording (Mic) inside Create Note',
       'Exclusive Gemini AI Tutor, Mnemonics Generator & Live News',
       'Unlimited PDF / Document Uploads & Unlimited Notes',
       'All 5 Showpiece 3D Almirahs',

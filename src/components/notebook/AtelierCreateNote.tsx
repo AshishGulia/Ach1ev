@@ -96,11 +96,12 @@ import {
   Camera,
   Eraser,
   SquarePen,
+  Crown,
 } from 'lucide-react';
 import { Notebook, DesignId, MedicalBook } from '../../types';
 import { AUTO_NOTE_TEMPLATES, AutoNoteTemplate } from '../../data/noteTemplates';
 import { createDefaultSampleNotebook } from '../../data/defaultSampleNote';
-import { getPlanLimits, openSubscriptionUpgradeModal } from '../../utils/subscriptionLimits';
+import { getPlanLimits, openSubscriptionUpgradeModal, type PlanLimits } from '../../utils/subscriptionLimits';
 import { getDrivePreviewUrl } from '../../services/googleDriveService';
 import { SmartDocumentFrame } from '../common/SmartDocumentFrame';
 import { useAuth } from '../../contexts/AuthContext';
@@ -558,6 +559,40 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   activeDesign = '1',
 }) => {
   const { user, googleUser, phoneUser, exitGuestToLogin } = useAuth();
+  const resolvedAuthEmail = user?.email || googleUser?.email || null;
+  const [activePlanLimits, setActivePlanLimits] = useState<PlanLimits>(() =>
+    getPlanLimits(undefined, resolvedAuthEmail)
+  );
+  const [showVoiceUpgradeBanner, setShowVoiceUpgradeBanner] = useState<boolean>(false);
+
+  useEffect(() => {
+    const syncPlanLimits = () => {
+      const next = getPlanLimits(undefined, resolvedAuthEmail);
+      setActivePlanLimits(next);
+      if (next.canRecordVoiceNotes) {
+        setShowVoiceUpgradeBanner(false);
+      }
+    };
+    syncPlanLimits();
+    window.addEventListener('achiev_tier_updated', syncPlanLimits);
+    window.addEventListener('achiev_owner_friends_updated', syncPlanLimits);
+    window.addEventListener('storage', syncPlanLimits);
+    return () => {
+      window.removeEventListener('achiev_tier_updated', syncPlanLimits);
+      window.removeEventListener('achiev_owner_friends_updated', syncPlanLimits);
+      window.removeEventListener('storage', syncPlanLimits);
+    };
+  }, [resolvedAuthEmail]);
+
+  const openChiefFellowVoiceUpgrade = useCallback(() => {
+    openSubscriptionUpgradeModal({
+      title: 'Upgrade to Chief Fellow Master to record voice notes',
+      message:
+        'Live microphone voice-note recording with compact storage inside Create Note is exclusive to Chief Fellow Master (₹300/mo). Audio file attachments (Attach → Audio) remain available on all plans.',
+      requiredPlanId: 'master-ultimate',
+      featureKey: 'voice-notes',
+    });
+  }, []);
 
   const [noteSurroundMode, setNoteSurroundMode] = useState<NoteSurroundMode>(() => {
     try {
@@ -3739,6 +3774,16 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   }, [showToast]);
 
   const startVoiceNoteRecording = async () => {
+    const liveLimits = getPlanLimits(undefined, resolvedAuthEmail);
+    setActivePlanLimits(liveLimits);
+    if (!liveLimits.canRecordVoiceNotes) {
+      if (isRecordingVoice) {
+        stopVoiceNoteRecording(false);
+      }
+      setShowVoiceUpgradeBanner(true);
+      showToast('Upgrade to Chief Fellow Master to record voice notes');
+      return;
+    }
     if (isRecordingVoice) {
       stopVoiceNoteRecording(false);
       return;
@@ -3751,7 +3796,20 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaStreamRef.current = stream;
       audioChunksRef.current = [];
-      const mr = new MediaRecorder(stream);
+      let mr: MediaRecorder;
+      try {
+        const preferredMime =
+          typeof MediaRecorder.isTypeSupported === 'function' &&
+          MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : undefined;
+        mr = new MediaRecorder(stream, {
+          ...(preferredMime ? { mimeType: preferredMime } : {}),
+          audioBitsPerSecond: 32000,
+        });
+      } catch {
+        mr = new MediaRecorder(stream);
+      }
       mediaRecorderRef.current = mr;
       const startedAt = Date.now();
       mr.ondataavailable = (ev) => {
@@ -5498,14 +5556,28 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
                 <button
                   type="button"
-                  className={`an-icon-btn ${isRecordingVoice ? 'text-red-600 dark:text-red-400 font-bold' : ''}`}
-                  title="Record a voice note directly in this note (up to 15 minutes)"
+                  className={`an-icon-btn relative ${isRecordingVoice ? 'text-red-600 dark:text-red-400 font-bold' : ''}`}
+                  title={
+                    activePlanLimits.canRecordVoiceNotes
+                      ? 'Record a voice note directly in this note (up to 15 minutes)'
+                      : 'Upgrade to Chief Fellow Master to record voice notes'
+                  }
+                  aria-label={
+                    activePlanLimits.canRecordVoiceNotes
+                      ? 'Record voice note'
+                      : 'Upgrade to Chief Fellow Master to record voice notes'
+                  }
                   onClick={() => void startVoiceNoteRecording()}
                 >
                   {isRecordingVoice ? (
                     <MicOff className="w-4 h-4 text-red-600 animate-pulse" />
                   ) : (
-                    <Mic className="w-4 h-4" />
+                    <>
+                      <Mic className="w-4 h-4" />
+                      {!activePlanLimits.canRecordVoiceNotes && (
+                        <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 absolute -top-0.5 -right-0.5" />
+                      )}
+                    </>
                   )}
                 </button>
 
@@ -6620,6 +6692,59 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   }}
                 />
 
+                {/* Voice Note Upgrade Callout for Free Scholar & Scholar Pro */}
+                {!activePlanLimits.canRecordVoiceNotes && showVoiceUpgradeBanner && (
+                  <div className="my-3 rounded-xl border border-amber-500/45 bg-amber-500/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3 relative z-20">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-800 dark:text-amber-300 shrink-0 mt-0.5">
+                        <Crown className="w-4 h-4" />
+                      </span>
+                      <div className="text-xs leading-snug">
+                        <div className="font-bold text-stone-900 dark:text-stone-100">
+                          Upgrade to Chief Fellow Master to record voice notes
+                        </div>
+                        <p className="text-[11px] text-stone-700 dark:text-stone-300 mt-0.5">
+                          Live microphone voice-note recording is exclusive to Chief Fellow Master. Existing audio files can still be added via Attach → Audio.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 ml-auto">
+                      <button
+                        type="button"
+                        onClick={openChiefFellowVoiceUpgrade}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#6b3810] hover:bg-[#52290a] text-white text-xs font-bold cursor-pointer shadow-xs transition-colors"
+                      >
+                        Upgrade to Chief Fellow Master
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowVoiceUpgradeBanner(false)}
+                        aria-label="Dismiss voice note upgrade notice"
+                        className="p-1 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Live Voice Note Recording Banner inside Create Note (Max 15:00) */}
+                {isRecordingVoice && activePlanLimits.canRecordVoiceNotes && (
+                  <div className="my-3 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 flex items-center justify-between gap-3 relative z-20">
+                    <div className="flex items-center gap-2 text-xs font-bold text-red-700 dark:text-red-300">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
+                      <span>Recording Voice Note · {formatTime(voiceRecSeconds)} / 15:00 max</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => stopVoiceNoteRecording(false)}
+                      className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Stop &amp; Save
+                    </button>
+                  </div>
+                )}
+
                 {/* MS Word-Like Table Control Bar (Rows/Cols, Resize Controls & MS Word Table Color Formats) */}
                 {activeTableEl && (
                   <div className="an-table-word-bar" role="toolbar" aria-label="Table MS Word Controls">
@@ -6816,23 +6941,6 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       strokes={[...sheetInkStrokes, ...(liveSheetStroke ? [liveSheetStroke] : [])]}
                     />
                   </svg>
-                )}
-
-                {/* Live Voice Note Recording Banner inside Create Note (Max 15:00) */}
-                {isRecordingVoice && (
-                  <div className="my-3 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-red-700 dark:text-red-300">
-                      <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
-                      <span>Recording Voice Note · {formatTime(voiceRecSeconds)} / 15:00 max</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => stopVoiceNoteRecording(false)}
-                      className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
-                    >
-                      Stop &amp; Save
-                    </button>
-                  </div>
                 )}
 
                 {/* Vector Book Screenshots Copied onto Paper (Annotatable directly by Stylus / Pencil) */}
@@ -8190,6 +8298,23 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       }}
                     />
                   </label>
+                  {attachType === 'audio' && !activePlanLimits.canRecordVoiceNotes && (
+                    <div className="mt-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-medium text-stone-800 dark:text-stone-200">
+                        Want live mic voice-note recording inside notes? Upgrade to <strong>Chief Fellow Master</strong>.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsAttachOpen(false);
+                          openChiefFellowVoiceUpgrade();
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#6b3810] hover:bg-[#52290a] text-white font-bold shrink-0 cursor-pointer"
+                      >
+                        Upgrade
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
