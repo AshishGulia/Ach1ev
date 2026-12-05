@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { UserProfile, BreakTimerConfig, DesignId, AppLanguage, SidebarSettings, OwnerFriendEntry } from '../../types';
 import {
   INDIAN_LANGUAGES,
@@ -41,6 +41,10 @@ import {
   validateDiscountCode,
   type DiscountCodeResult,
 } from '../../utils/discountCodes';
+import {
+  generateCoolUsername,
+  isDefaultOrEmptyUsername,
+} from '../../utils/usernameGenerator';
 import {
   GOALS_UPDATED_EVENT,
   formatDurationWords,
@@ -408,7 +412,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   // Custom Workspace Wallpaper Studio state
   const [customWallpaper, setCustomWallpaper] = useState<string>(() => {
     try {
-      return localStorage.getItem('achiev_custom_wallpaper_v1') || '';
+      const saved = localStorage.getItem('achiev_custom_wallpaper_v1') || '';
+      if (saved.includes('wallpaper_1_beas.webp')) {
+        const migrated = 'url("/assets/aistudio/wallpaper_1_fuji.webp")';
+        localStorage.setItem('achiev_custom_wallpaper_v1', migrated);
+        return migrated;
+      }
+      return saved;
     } catch {
       return '';
     }
@@ -499,6 +509,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const [profileForm, setProfileForm] = useState<UserProfile>(userProfile);
   const [savedFeedback, setSavedFeedback] = useState<boolean>(false);
+  const [usernameVariant, setUsernameVariant] = useState<number>(0);
+  const usernameCustomizedRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (isOpen && initialTab) {
@@ -507,7 +519,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }, [isOpen, initialTab]);
 
   useEffect(() => {
-    setProfileForm(userProfile);
+    const autoHandle = generateCoolUsername(userProfile.name, userProfile.email);
+    const hasCustomHandle =
+      !isDefaultOrEmptyUsername(userProfile.username) &&
+      userProfile.username !== autoHandle;
+    usernameCustomizedRef.current = hasCustomHandle;
+    setProfileForm({
+      ...userProfile,
+      phone:
+        userProfile.phone === '+91 9876543210' || userProfile.phone === '9876543210'
+          ? ''
+          : userProfile.phone,
+      username: isDefaultOrEmptyUsername(userProfile.username)
+        ? autoHandle
+        : userProfile.username,
+    });
   }, [userProfile]);
 
   const persistConnectedDrives = (next: ConnectedDriveItem[]) => {
@@ -895,7 +921,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   // Owner-only Friends Access State (Name, Date, Email)
   const [ownerFriends, setOwnerFriends] = useState<OwnerFriendEntry[]>(() => readOwnerFriends());
-  const [friendsDirty, setFriendsDirty] = useState<boolean>(false);
+  const ownerFriendsLatestRef = useRef<OwnerFriendEntry[]>(ownerFriends);
+  ownerFriendsLatestRef.current = ownerFriends;
+  const friendsAutoSaveTimerRef = useRef<number | null>(null);
   const [showAddFriendForm, setShowAddFriendForm] = useState<boolean>(false);
   const [newFriendName, setNewFriendName] = useState<string>('');
   const [newFriendDate, setNewFriendDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
@@ -916,10 +944,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   useEffect(() => {
     const syncLocal = () => {
       setOwnerFriends(readOwnerFriends());
-      setFriendsDirty(false);
     };
     window.addEventListener(OWNER_FRIENDS_UPDATED_EVENT, syncLocal);
-    return () => window.removeEventListener(OWNER_FRIENDS_UPDATED_EVENT, syncLocal);
+    return () => {
+      window.removeEventListener(OWNER_FRIENDS_UPDATED_EVENT, syncLocal);
+      if (friendsAutoSaveTimerRef.current) {
+        window.clearTimeout(friendsAutoSaveTimerRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -929,7 +961,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       void fetchOwnerFriendsFromServer(token).then((res) => {
         if (res.friends) {
           setOwnerFriends(res.friends);
-          setFriendsDirty(false);
         }
       });
     } else {
@@ -943,7 +974,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const token = getOwnerBearerToken();
     const res = await syncOwnerFriendsToServer(nextList, token);
     setOwnerFriends(res.friends);
-    setFriendsDirty(false);
     setIsSyncingFriends(false);
     if (res.synced) {
       setFriendsFeedback({ type: 'ok', text: `${successLabel} Synced across website & app.` });
@@ -966,9 +996,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setFriendsFeedback({ type: 'err', text: 'Please enter a valid friend email address.' });
       return;
     }
-    if (ownerFriends.some((f) => normalizeEmail(f.email) === cleanEmail)) {
+    if (ownerFriendsLatestRef.current.some((f) => normalizeEmail(f.email) === cleanEmail)) {
       setFriendsFeedback({ type: 'err', text: `${cleanEmail} is already in your Existing Friends list.` });
       return;
+    }
+
+    if (friendsAutoSaveTimerRef.current) {
+      window.clearTimeout(friendsAutoSaveTimerRef.current);
+      friendsAutoSaveTimerRef.current = null;
     }
 
     const entry: OwnerFriendEntry = {
@@ -978,38 +1013,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       email: cleanEmail,
       updatedAt: new Date().toISOString(),
     };
-    const nextList = [entry, ...ownerFriends];
+    const nextList = [entry, ...ownerFriendsLatestRef.current];
+    ownerFriendsLatestRef.current = nextList;
+    setOwnerFriends(nextList);
     setNewFriendName('');
     setNewFriendEmail('');
     setNewFriendDate(new Date().toISOString().split('T')[0]);
     setShowAddFriendForm(false);
-    await persistOwnerFriends(nextList, `Added ${entry.name} (${entry.email}).`);
+    await persistOwnerFriends(nextList, `Granted full access to ${entry.name} (${entry.email}).`);
   };
 
-  const handleUpdateFriendField = (id: string, field: 'name' | 'date' | 'email', value: string) => {
-    setFriendsDirty(true);
-    setOwnerFriends((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
-    );
-  };
-
-  const handleSaveEditedFriends = async () => {
+  const autoSaveValidatedFriends = async (rows: OwnerFriendEntry[], showInvalidErr = false) => {
     const seen = new Set<string>();
     const validated: OwnerFriendEntry[] = [];
-    for (const row of ownerFriends) {
+    for (const row of rows) {
       const cleanEmail = normalizeEmail(row.email);
       if (!cleanEmail || !isValidFriendEmail(cleanEmail)) {
-        setFriendsFeedback({
-          type: 'err',
-          text: `Invalid email address "${row.email}". Fix it before saving.`,
-        });
+        if (showInvalidErr) {
+          setFriendsFeedback({
+            type: 'err',
+            text: `Invalid email address "${row.email}". Fix it to save changes.`,
+          });
+        }
         return;
       }
       if (seen.has(cleanEmail)) {
-        setFriendsFeedback({
-          type: 'err',
-          text: `Duplicate email "${cleanEmail}" found. Each friend email must be unique.`,
-        });
+        if (showInvalidErr) {
+          setFriendsFeedback({
+            type: 'err',
+            text: `Duplicate email "${cleanEmail}" found. Each friend email must be unique.`,
+          });
+        }
         return;
       }
       seen.add(cleanEmail);
@@ -1024,9 +1058,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     await persistOwnerFriends(validated, 'Updated existing friends list.');
   };
 
+  const handleUpdateFriendField = (id: string, field: 'name' | 'date' | 'email', value: string) => {
+    const updated = ownerFriendsLatestRef.current.map((item) =>
+      item.id === id ? { ...item, [field]: value } : item
+    );
+    ownerFriendsLatestRef.current = updated;
+    setOwnerFriends(updated);
+    if (friendsAutoSaveTimerRef.current) {
+      window.clearTimeout(friendsAutoSaveTimerRef.current);
+    }
+    friendsAutoSaveTimerRef.current = window.setTimeout(() => {
+      void autoSaveValidatedFriends(ownerFriendsLatestRef.current, false);
+    }, 700);
+  };
+
+  const handleFriendRowBlur = () => {
+    if (friendsAutoSaveTimerRef.current) {
+      window.clearTimeout(friendsAutoSaveTimerRef.current);
+      friendsAutoSaveTimerRef.current = null;
+    }
+    void autoSaveValidatedFriends(ownerFriendsLatestRef.current, true);
+  };
+
   const handleRemoveFriend = async (id: string) => {
-    const target = ownerFriends.find((f) => f.id === id);
-    const nextList = ownerFriends.filter((f) => f.id !== id);
+    if (friendsAutoSaveTimerRef.current) {
+      window.clearTimeout(friendsAutoSaveTimerRef.current);
+      friendsAutoSaveTimerRef.current = null;
+    }
+    const target = ownerFriendsLatestRef.current.find((f) => f.id === id);
+    const nextList = ownerFriendsLatestRef.current.filter((f) => f.id !== id);
+    ownerFriendsLatestRef.current = nextList;
+    setOwnerFriends(nextList);
     await persistOwnerFriends(
       nextList,
       target ? `Removed ${target.name} (${target.email}).` : 'Friend removed.'
@@ -1063,7 +1125,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    onUpdateProfile(profileForm);
+    const resolvedUsername = isDefaultOrEmptyUsername(profileForm.username)
+      ? generateCoolUsername(profileForm.name, activeAccountEmail, usernameVariant)
+      : profileForm.username;
+    const finalized: UserProfile = {
+      ...profileForm,
+      username: resolvedUsername,
+    };
+    setProfileForm(finalized);
+    onUpdateProfile(finalized);
     setSavedFeedback(true);
     setTimeout(() => setSavedFeedback(false), 2000);
   };
@@ -1616,8 +1686,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {[
                     {
                       id: 'wp-1',
-                      title: 'Beas',
-                      path: '/assets/aistudio/wallpaper_1_beas.webp',
+                      title: 'Fuji',
+                      path: '/assets/aistudio/wallpaper_1_fuji.webp',
                     },
                     {
                       id: 'wp-2',
@@ -3372,8 +3442,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <input
                       type="text"
                       value={profileForm.name}
-                      onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                      onChange={(e) => {
+                        const nextName = e.target.value;
+                        const nextAuto = generateCoolUsername(nextName, activeAccountEmail, usernameVariant);
+                        setProfileForm((prev) => ({
+                          ...prev,
+                          name: nextName,
+                          username:
+                            !usernameCustomizedRef.current || isDefaultOrEmptyUsername(prev.username)
+                              ? nextAuto
+                              : prev.username,
+                        }));
+                      }}
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-[var(--th-accent)]"
                     />
                   </div>
 
@@ -3382,22 +3463,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                       Username (searchable by friends in Achiever's Hub):
                     </label>
-                    <div className="relative">
+                    <div className="relative flex items-center">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold" style={themeAccentIconStyle}>
                         @
                       </span>
                       <input
                         type="text"
                         value={profileForm.username || ''}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const val = e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '');
+                          usernameCustomizedRef.current = Boolean(val);
                           setProfileForm({
                             ...profileForm,
-                            username: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''),
-                          })
-                        }
-                        placeholder="your_username"
-                        className="w-full bg-stone-50 dark:bg-[#18110c] pl-7 pr-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs font-mono text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                            username: val,
+                          });
+                        }}
+                        placeholder={generateCoolUsername(profileForm.name, activeAccountEmail)}
+                        className="w-full bg-stone-50 dark:bg-[#18110c] pl-7 pr-9 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs font-mono text-stone-800 dark:text-stone-200 outline-none focus:border-[var(--th-accent)]"
                       />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextVar = usernameVariant + 1;
+                          setUsernameVariant(nextVar);
+                          usernameCustomizedRef.current = false;
+                          const nextHandle = generateCoolUsername(profileForm.name, activeAccountEmail, nextVar);
+                          const updatedProfile = { ...profileForm, username: nextHandle };
+                          setProfileForm(updatedProfile);
+                          onUpdateProfile(updatedProfile);
+                        }}
+                        title="Generate another cool username from your name"
+                        className="raw-icon-btn absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md hover:opacity-80 transition-opacity cursor-pointer"
+                        style={themeAccentIconStyle}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -3411,7 +3511,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="text"
                       value={profileForm.institution}
                       onChange={(e) => setProfileForm({ ...profileForm, institution: e.target.value })}
-                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-[var(--th-accent)]"
                     />
                   </div>
 
@@ -3423,8 +3523,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="tel"
                       value={profileForm.phone || ''}
                       onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                      placeholder="+91 9876543210"
-                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                      placeholder=""
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-[var(--th-accent)]"
                     />
                   </div>
                 </div>
@@ -3438,7 +3538,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="text"
                       value={profileForm.currentYear}
                       onChange={(e) => setProfileForm({ ...profileForm, currentYear: e.target.value })}
-                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-[var(--th-accent)]"
                     />
                   </div>
 
@@ -3450,7 +3550,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="text"
                       value={profileForm.specialityGoal}
                       onChange={(e) => setProfileForm({ ...profileForm, specialityGoal: e.target.value })}
-                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-amber-500"
+                      className="w-full bg-stone-50 dark:bg-[#18110c] px-3 py-2 rounded-xl border border-stone-200 dark:border-[#382518] text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-[var(--th-accent)]"
                     />
                   </div>
                 </div>
@@ -3459,13 +3559,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="p-4 rounded-2xl bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100">
-                      <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <Crown className="w-4 h-4 shrink-0" style={themeAccentIconStyle} />
                       <span>Attached Subscription &amp; Duration</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_subscription'))}
-                      className="px-2.5 py-1 rounded-lg bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 dark:text-amber-300 text-[11px] font-bold cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition-opacity hover:opacity-85"
+                      style={themeAccentSoftBadgeStyle}
                     >
                       Manage Plan
                     </button>
@@ -3527,35 +3628,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* OWNER-ONLY SECTION: Friends Name & ID (Full Subscription Access) */}
               {isOwnerAccount && (
-                <div className="p-4 sm:p-5 rounded-2xl border border-amber-500/35 bg-amber-50/45 dark:bg-[#19110b] space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-[#352317]">
+                <div className="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] space-y-4">
+                  <div
+                    className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-[#352317]"
+                    style={{ borderColor: 'var(--th-border)' }}
+                  >
                     <div>
                       <div className="flex items-center gap-2">
-                        <Users className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+                        <Users className="w-4 h-4 shrink-0" style={themeAccentIconStyle} />
                         <h5 className="text-sm font-bold text-stone-900 dark:text-stone-100">
                           Friends Name &amp; ID
                         </h5>
-                        <span className="px-2 py-0.5 rounded-md bg-amber-600/15 text-amber-900 dark:text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                        <span
+                          className="px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider"
+                          style={themeAccentSoftBadgeStyle}
+                        >
                           Owner Only
                         </span>
                       </div>
-                      <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-1">
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
                         Emails added below automatically unlock Full Version Subscription Mode (Master Ultimate) on both the website and app.
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {friendsDirty && (
-                        <button
-                          type="button"
-                          onClick={handleSaveEditedFriends}
-                          disabled={isSyncingFriends}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{isSyncingFriends ? 'Saving...' : 'Save Changes'}</span>
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -3563,7 +3659,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           setFriendsFeedback(null);
                         }}
                         className="themed-accent-btn px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
-                        style={{ background: sb.activeBtnBg, color: sb.activeBtnText }}
+                        style={{
+                          background: sb.activeBtnBg,
+                          color: sb.activeBtnText,
+                          borderColor: sb.activeBtnBorder,
+                        }}
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>Add New Friend</span>
@@ -3573,13 +3673,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   {friendsFeedback && (
                     <div
-                      className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
                         friendsFeedback.type === 'err'
-                          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
                           : friendsFeedback.type === 'warn'
-                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
-                          : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
+                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
+                          : ''
                       }`}
+                      style={friendsFeedback.type === 'ok' ? themeAccentSoftBadgeStyle : undefined}
                     >
                       {friendsFeedback.type === 'ok' ? (
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -3592,8 +3693,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   {/* Add New Friend Inline Builder */}
                   {showAddFriendForm && (
-                    <div className="p-3.5 rounded-xl bg-white dark:bg-[#120c08] border border-amber-500/35 space-y-3">
-                      <div className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                    <div className="p-3.5 rounded-xl bg-white dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#352317] space-y-3">
+                      <div className="text-xs font-bold text-stone-900 dark:text-stone-100">
                         New Friend Details
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -3605,8 +3706,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             type="text"
                             value={newFriendName}
                             onChange={(e) => setNewFriendName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void handleAddNewFriend();
+                              }
+                            }}
                             placeholder="Friend's full name"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#1a110b] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-[var(--th-accent)]"
                           />
                         </div>
                         <div>
@@ -3617,7 +3724,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             type="date"
                             value={newFriendDate}
                             onChange={(e) => setNewFriendDate(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#1a110b] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void handleAddNewFriend();
+                              }
+                            }}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-[var(--th-accent)]"
                           />
                         </div>
                         <div>
@@ -3628,8 +3741,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             type="email"
                             value={newFriendEmail}
                             onChange={(e) => setNewFriendEmail(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void handleAddNewFriend();
+                              }
+                            }}
                             placeholder="friend@gmail.com"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#1a110b] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] text-xs text-stone-900 dark:text-stone-100 outline-none focus:border-[var(--th-accent)]"
                           />
                         </div>
                       </div>
@@ -3637,7 +3756,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowAddFriendForm(false)}
-                          className="px-3 py-1.5 rounded-lg bg-stone-200 dark:bg-[#251a12] text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-stone-200 dark:bg-[#251a12] hover:bg-stone-300 dark:hover:bg-[#322318] text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -3645,7 +3764,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           type="button"
                           onClick={handleAddNewFriend}
                           disabled={isSyncingFriends}
-                          className="px-3.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                          className="themed-accent-btn px-3.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                          style={{
+                            background: sb.activeBtnBg,
+                            color: sb.activeBtnText,
+                            borderColor: sb.activeBtnBorder,
+                          }}
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Grant Full Access</span>
@@ -3660,43 +3784,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
                         Existing Friends ({ownerFriends.length})
                       </span>
-                      {ownerFriends.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleSaveEditedFriends}
-                          disabled={isSyncingFriends}
-                          className="px-2.5 py-1 rounded-lg bg-stone-200/80 dark:bg-[#251a12] hover:bg-stone-300 dark:hover:bg-[#322318] text-stone-800 dark:text-stone-200 text-[11px] font-bold cursor-pointer disabled:opacity-60"
-                        >
-                          {isSyncingFriends ? 'Saving...' : 'Save Table'}
-                        </button>
+                      {isSyncingFriends && (
+                        <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                          Saving...
+                        </span>
                       )}
                     </div>
 
                     {ownerFriends.length === 0 ? (
-                      <div className="p-4 rounded-xl border border-dashed border-stone-300 dark:border-[#3b2719] text-center text-xs text-stone-500 dark:text-stone-400">
+                      <div className="p-4 rounded-xl border border-dashed border-stone-300 dark:border-[#382518] bg-white dark:bg-[#140e0a] text-center text-xs text-stone-500 dark:text-stone-400">
                         No existing friends added yet. Click &ldquo;Add New Friend&rdquo; to add a friend&rsquo;s name, date, and email.
                       </div>
                     ) : (
-                      <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-[#382518] bg-white dark:bg-[#120c08]">
+                      <div className="overflow-x-auto rounded-xl border border-stone-200/80 dark:border-[#352317] bg-white dark:bg-[#140e0a]">
                         <table className="w-full text-left border-collapse min-w-[540px]">
                           <thead>
-                            <tr className="border-b border-stone-200 dark:border-[#2e1e13] bg-stone-100/80 dark:bg-[#1a110b] text-[10px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+                            <tr
+                              className="border-b border-stone-200/80 dark:border-[#352317] bg-stone-100/80 dark:bg-[#231912] text-[10px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400"
+                              style={{ borderColor: 'var(--th-border)' }}
+                            >
                               <th className="py-2 px-3 w-[28%]">Name</th>
                               <th className="py-2 px-3 w-[24%]">Date</th>
                               <th className="py-2 px-3 w-[38%]">Email</th>
                               <th className="py-2 px-2 text-right w-[10%]">Action</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-stone-200/70 dark:divide-[#2a1b12]">
+                          <tbody className="divide-y divide-stone-200/70 dark:divide-[#352317]">
                             {ownerFriends.map((friend) => (
-                              <tr key={friend.id} className="hover:bg-stone-50/70 dark:hover:bg-[#18100a]">
+                              <tr key={friend.id} className="hover:bg-stone-50/70 dark:hover:bg-[#211710]">
                                 <td className="p-2">
                                   <input
                                     type="text"
                                     value={friend.name}
                                     aria-label="Friend Name"
                                     onChange={(e) => handleUpdateFriendField(friend.id, 'name', e.target.value)}
-                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#1b120c] border border-stone-200/80 dark:border-[#382518] text-xs font-medium text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                                    onBlur={handleFriendRowBlur}
+                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] text-xs font-medium text-stone-900 dark:text-stone-100 outline-none focus:border-[var(--th-accent)]"
                                   />
                                 </td>
                                 <td className="p-2">
@@ -3705,7 +3828,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     value={friend.date}
                                     aria-label="Friend Added Date"
                                     onChange={(e) => handleUpdateFriendField(friend.id, 'date', e.target.value)}
-                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#1b120c] border border-stone-200/80 dark:border-[#382518] text-xs font-mono text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                                    onBlur={handleFriendRowBlur}
+                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] text-xs font-mono text-stone-900 dark:text-stone-100 outline-none focus:border-[var(--th-accent)]"
                                   />
                                 </td>
                                 <td className="p-2">
@@ -3714,7 +3838,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     value={friend.email}
                                     aria-label="Friend Email ID"
                                     onChange={(e) => handleUpdateFriendField(friend.id, 'email', e.target.value)}
-                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#1b120c] border border-stone-200/80 dark:border-[#382518] text-xs font-mono text-stone-900 dark:text-stone-100 outline-none focus:border-amber-500"
+                                    onBlur={handleFriendRowBlur}
+                                    className="w-full px-2 py-1 rounded-lg bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] text-xs font-mono text-stone-900 dark:text-stone-100 outline-none focus:border-[var(--th-accent)]"
                                   />
                                 </td>
                                 <td className="p-2 text-right">
@@ -3722,7 +3847,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     type="button"
                                     onClick={() => handleRemoveFriend(friend.id)}
                                     title={`Remove ${friend.email}`}
-                                    className="inline-flex items-center justify-center p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
+                                    className="raw-icon-btn inline-flex items-center justify-center p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>

@@ -464,7 +464,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
       <div className={isModal ? 'contents' : 'relative z-10 w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 items-center my-auto'}>
         {/* Left: Centered Hero Brand & Tagline */}
         <div className="lg:col-span-6 flex flex-col items-center justify-center text-center px-2 py-4 sm:py-8 relative">
-          <h1 className="sr-only">Ach1ev (Achiev Notes) — Notes, Split Textbook Reader &amp; Focus Study Platform</h1>
+          <h1 className="sr-only">Ach1ev (Achiev Med Notes) — Notes, Split Textbook Reader &amp; Focus Study Platform</h1>
           <div className="flex flex-col items-center justify-center text-center gap-3 w-full max-w-md mx-auto">
             <div className="relative flex items-center justify-center mb-0.5 select-none max-w-full">
               <div

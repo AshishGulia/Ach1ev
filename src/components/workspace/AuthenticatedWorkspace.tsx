@@ -43,6 +43,11 @@ import {
 } from '../../utils/subscriptionLimits';
 import { ensureWorkspaceFontsLoaded } from '../../utils/fontLoader';
 import { getThemeMeta } from '../../data/themeMeta';
+import {
+  generateCoolUsername,
+  isDefaultOrEmptyUsername,
+  resolveInitialDisplayName,
+} from '../../utils/usernameGenerator';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   deleteNotebookPermanentlyInCloud,
@@ -144,13 +149,21 @@ export const AuthenticatedWorkspace: React.FC = () => {
     };
   }, [activeView, isEditingNote]);
 
-  const [customWallpaperUri, setCustomWallpaperUri] = useState<string>(() => {
+  const readNormalizedWallpaper = () => {
     try {
-      return localStorage.getItem('achiev_custom_wallpaper_v1') || '';
+      const saved = localStorage.getItem('achiev_custom_wallpaper_v1') || '';
+      if (saved.includes('wallpaper_1_beas.webp')) {
+        const migrated = 'url("/assets/aistudio/wallpaper_1_fuji.webp")';
+        localStorage.setItem('achiev_custom_wallpaper_v1', migrated);
+        return migrated;
+      }
+      return saved;
     } catch {
       return '';
     }
-  });
+  };
+
+  const [customWallpaperUri, setCustomWallpaperUri] = useState<string>(() => readNormalizedWallpaper());
   const [customWallpaperOpacity, setCustomWallpaperOpacity] = useState<number>(() => {
     try {
       const n = Number(localStorage.getItem('achiev_custom_wallpaper_opacity_v1'));
@@ -163,7 +176,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
   useEffect(() => {
     const syncWallpaper = () => {
       try {
-        setCustomWallpaperUri(localStorage.getItem('achiev_custom_wallpaper_v1') || '');
+        setCustomWallpaperUri(readNormalizedWallpaper());
         const n = Number(localStorage.getItem('achiev_custom_wallpaper_opacity_v1'));
         setCustomWallpaperOpacity(Number.isFinite(n) && n >= 0.1 && n <= 1 ? n : 0.85);
       } catch {}
@@ -178,22 +191,51 @@ export const AuthenticatedWorkspace: React.FC = () => {
 
   const [currentSubject, setCurrentSubject] = useState<SubjectCourse>('Pharmacology');
   const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    const storedSub = getStoredSubscription();
     try {
       const raw = localStorage.getItem('medden_user_profile');
       if (raw) {
         const parsed = JSON.parse(raw);
+        const sanitizedPhone =
+          parsed?.phone === '+91 9876543210' || parsed?.phone === '9876543210'
+            ? ''
+            : parsed?.phone;
+        const resolvedName = parsed?.name || INITIAL_USER_PROFILE.name;
+        const resolvedUsername = isDefaultOrEmptyUsername(parsed?.username)
+          ? generateCoolUsername(resolvedName, parsed?.email)
+          : parsed.username;
         return {
           ...INITIAL_USER_PROFILE,
           ...parsed,
-          subscription: parsed?.subscription || getStoredSubscription() || undefined,
+          name: resolvedName,
+          username: resolvedUsername,
+          phone: sanitizedPhone,
+          subscription: parsed?.subscription || storedSub || undefined,
         };
       }
     } catch {}
-    const storedSub = getStoredSubscription();
-    return storedSub ? { ...INITIAL_USER_PROFILE, subscription: storedSub } : INITIAL_USER_PROFILE;
+    return {
+      ...INITIAL_USER_PROFILE,
+      username: generateCoolUsername(INITIAL_USER_PROFILE.name),
+      ...(storedSub ? { subscription: storedSub } : {}),
+    };
   });
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState<boolean>(false);
   const [subscriptionBanner, setSubscriptionBanner] = useState<UpgradeBannerDetail | null>(null);
+
+  const handleUpdateProfile = useCallback((nextProfile: UserProfile) => {
+    const resolvedUsername = isDefaultOrEmptyUsername(nextProfile.username)
+      ? generateCoolUsername(nextProfile.name, nextProfile.email || user?.email || googleUser?.email)
+      : nextProfile.username;
+    const finalized: UserProfile = {
+      ...nextProfile,
+      username: resolvedUsername,
+    };
+    setUserProfile(finalized);
+    try {
+      localStorage.setItem('medden_user_profile', JSON.stringify(finalized));
+    } catch {}
+  }, [user?.email, googleUser?.email]);
 
   useEffect(() => {
     const authEmail = user?.email || googleUser?.email || userProfile.email || null;
@@ -203,36 +245,64 @@ export const AuthenticatedWorkspace: React.FC = () => {
     if (authEmail && !owner) {
       void refreshFriendAccessStatus(authEmail);
     }
-    if (authEmail || owner) {
-      setUserProfile((prev) => {
-        const nextEmail = authEmail || prev.email;
-        const fallbackStored = getStoredSubscription(nextEmail);
-        const nextSub = owner
-          ? getOwnerSubscriptionRecord(nextEmail || undefined)
-          : friendEntry
-          ? getFriendSubscriptionRecord(nextEmail, friendEntry)
-          : prev.subscription?.transactionId?.startsWith('FRIEND-')
-          ? fallbackStored || undefined
-          : prev.subscription || fallbackStored || undefined;
-        if (
-          prev.email === nextEmail &&
-          prev.subscription?.transactionId === nextSub?.transactionId &&
-          prev.subscription?.status === nextSub?.status
-        ) {
-          return prev;
-        }
-        const updated: UserProfile = {
-          ...prev,
-          ...(nextEmail ? { email: nextEmail } : {}),
-          subscription: nextSub,
-        };
-        try {
-          localStorage.setItem('medden_user_profile', JSON.stringify(updated));
-        } catch {}
-        return updated;
+    setUserProfile((prev) => {
+      const nextEmail = authEmail || prev.email;
+      const fallbackStored = getStoredSubscription(nextEmail);
+      const nextSub = owner
+        ? getOwnerSubscriptionRecord(nextEmail || undefined)
+        : friendEntry
+        ? getFriendSubscriptionRecord(nextEmail, friendEntry)
+        : prev.subscription?.transactionId?.startsWith('FRIEND-')
+        ? fallbackStored || undefined
+        : prev.subscription || fallbackStored || undefined;
+      const nextName = resolveInitialDisplayName({
+        profileName: prev.name,
+        googleName: googleUser?.name,
+        supaMeta: user?.user_metadata,
+        phoneDisplayName: phoneUser?.displayName,
+        email: nextEmail,
       });
-    }
-  }, [user?.email, googleUser?.email, userProfile.email]);
+      const nextUsername = isDefaultOrEmptyUsername(prev.username)
+        ? generateCoolUsername(nextName, nextEmail)
+        : prev.username;
+      const nextAvatar =
+        prev.avatarUrl ||
+        googleUser?.picture ||
+        (typeof user?.user_metadata?.avatar_url === 'string' ? user.user_metadata.avatar_url : undefined) ||
+        (typeof user?.user_metadata?.picture === 'string' ? user.user_metadata.picture : undefined);
+
+      if (
+        prev.email === nextEmail &&
+        prev.name === nextName &&
+        prev.username === nextUsername &&
+        prev.avatarUrl === nextAvatar &&
+        prev.subscription?.transactionId === nextSub?.transactionId &&
+        prev.subscription?.status === nextSub?.status
+      ) {
+        return prev;
+      }
+      const updated: UserProfile = {
+        ...prev,
+        ...(nextEmail ? { email: nextEmail } : {}),
+        name: nextName,
+        username: nextUsername,
+        ...(nextAvatar ? { avatarUrl: nextAvatar } : {}),
+        subscription: nextSub,
+      };
+      try {
+        localStorage.setItem('medden_user_profile', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  }, [
+    user?.email,
+    user?.user_metadata,
+    googleUser?.email,
+    googleUser?.name,
+    googleUser?.picture,
+    phoneUser?.displayName,
+    userProfile.email,
+  ]);
 
   useEffect(() => {
     const handleTierUpdated = (ev: Event) => {
@@ -715,9 +785,26 @@ export const AuthenticatedWorkspace: React.FC = () => {
         }
 
         if (snap.profile) {
+          const cloudEmail = snap.profile.email || user?.email || googleUser?.email;
+          const cloudName = resolveInitialDisplayName({
+            profileName: snap.profile.name,
+            googleName: googleUser?.name,
+            supaMeta: user?.user_metadata,
+            phoneDisplayName: phoneUser?.displayName,
+            email: cloudEmail,
+          });
+          const cloudUsername = isDefaultOrEmptyUsername(snap.profile.username)
+            ? generateCoolUsername(cloudName, cloudEmail)
+            : snap.profile.username;
           const mergedProfile: UserProfile = {
             ...snap.profile,
-            ...(user?.email || googleUser?.email ? { email: snap.profile.email || user?.email || googleUser?.email } : {}),
+            name: cloudName,
+            username: cloudUsername,
+            phone:
+              snap.profile.phone === '+91 9876543210' || snap.profile.phone === '9876543210'
+                ? ''
+                : snap.profile.phone,
+            ...(cloudEmail ? { email: cloudEmail } : {}),
             ...(resolvedSub ? { subscription: resolvedSub } : {}),
           };
           setUserProfile(mergedProfile);
@@ -1886,7 +1973,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
                           onSyncNow={handleSyncAllNow}
                           onClose={() => setActiveView('home')}
                           userProfile={userProfile}
-                          onUpdateProfile={setUserProfile}
+                          onUpdateProfile={handleUpdateProfile}
                           breakTimerConfig={breakConfig}
                           onUpdateBreakConfig={setBreakConfig}
                           onExportNotes={handleExportNotes}
@@ -2107,7 +2194,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
             onSyncNow={handleSyncAllNow}
             onClose={() => setIsSettingsOpen(false)}
             userProfile={userProfile}
-            onUpdateProfile={setUserProfile}
+            onUpdateProfile={handleUpdateProfile}
             breakTimerConfig={breakConfig}
             onUpdateBreakConfig={setBreakConfig}
             onExportNotes={handleExportNotes}

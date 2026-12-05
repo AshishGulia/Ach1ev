@@ -482,8 +482,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <AchievBrand variant="compact" isDarkMode={isNightMode} />
                 </div>
 
-                {/* Compact Scholar Mini-Strip when avatar or username is customized */}
-                {(userProfile.avatarUrl || userProfile.username) && (
+                {/* Compact Scholar Mini-Strip showing active user name & @username */}
+                {(userProfile.avatarUrl || userProfile.username || (userProfile.name && userProfile.name !== 'User')) && (
                   <div
                     className="flex items-center gap-1.5 px-1.5 py-1 rounded-lg border"
                     style={{

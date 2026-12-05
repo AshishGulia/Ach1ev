@@ -1,4 +1,4 @@
-# Ach1ev (Achiev Notes)
+# Ach1ev (Achiev Med Notes)
 [![Live App](https://img.shields.io/badge/Live_App-ach1ev.com-3B2F2F?style=for-the-badge)](https://ach1ev.com)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)

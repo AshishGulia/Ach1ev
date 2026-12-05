@@ -105,8 +105,8 @@ const PRODUCT_FAQS = [
     a: 'Yes. Click "Skip and create note" right below the login form to open a ruled sheet immediately, then sign in anytime to save and sync your notebooks.',
   },
   {
-    q: 'Looking for Achiev Notes or Achieve Notes? What is Ach1ev?',
-    a: 'Ach1ev (also searched as Achiev Notes or Achieve Notes) is our official study notes workspace at ach1ev.com, offering side-by-side textbooks, picture-to-table AI, and focus tools.',
+    q: 'Looking for Achiev Med Notes or Achieve Notes? What is Ach1ev?',
+    a: 'Ach1ev (also searched as Achiev Med Notes or Achieve Notes) is our official study notes workspace at ach1ev.com, offering side-by-side textbooks, picture-to-table AI, and focus tools.',
   },
 ];
 
@@ -116,8 +116,26 @@ const SHOWCASE_CSS = `
     to { opacity: 1; transform: none; }
   }
   @keyframes pdsPopUp {
-    0% { opacity: 0; transform: translateY(16px) scale(0.98); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+    0% { opacity: 0; transform: translateY(14px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .pds-feature-item {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+  .pds-feature-item.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pds-feature-item {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+      transition-delay: 0ms !important;
+    }
   }
   .pds-arrow-col,
   .pds-arrow-col:hover,
@@ -304,14 +322,11 @@ export const ProductDemoShowcase: React.FC = () => {
           ].map((item, idx) => (
             <div
               key={item.num}
-              className="pt-3.5 border-t border-[#f5d093]/15 flex items-start gap-3"
+              className={`pds-feature-item pt-3.5 border-t border-[#f5d093]/15 flex items-start gap-3${bulletsVisible ? ' is-visible' : ''}`}
               style={
                 bulletsVisible
-                  ? {
-                      animation: 'pdsPopUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both',
-                      animationDelay: `${idx * 0.08}s`,
-                    }
-                  : { opacity: 0, transform: 'translateY(16px) scale(0.98)' }
+                  ? { transitionDelay: `${idx * 80}ms` }
+                  : undefined
               }
             >
               <span className="text-xs font-mono font-bold text-[#f5d093] pt-0.5 shrink-0 tabular-nums drop-shadow-[0_1px_4px_rgba(8,2,0,0.8)]">
@@ -646,8 +661,8 @@ export const ProductDemoShowcase: React.FC = () => {
       <footer className="max-w-4xl mx-auto pt-6 pb-4 border-t border-[#6b3810]/30 space-y-3 text-xs text-[#2c1206]">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <span className="font-bold">© {new Date().getFullYear()} Ach1ev (Achiev Notes) — Settle Ideas</span>
-            <span className="opacity-75 ml-2">· Official Achieve Notes workspace at ach1ev.com</span>
+            <span className="font-bold">© {new Date().getFullYear()} Ach1ev (Achiev Med Notes) — Settle Ideas</span>
+            <span className="opacity-75 ml-2">· Official Achiev Med Notes workspace at ach1ev.com</span>
           </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4 font-bold text-[#190802]">
             <button
@@ -704,7 +719,7 @@ export const ProductDemoShowcase: React.FC = () => {
         {showAboutInfo && (
           <div className="rounded-xl border border-[#C7A474]/70 bg-[#FFFBF4]/90 px-4 py-3 text-xs text-[#2c1206] leading-relaxed flex items-start justify-between gap-3">
             <p>
-              <strong className="text-[#190802]">Ach1ev (Achiev Notes)</strong> is an academic note-making and focus workspace built for global students and medical scholars to settle ideas, read textbooks side-by-side with ruled notes, organize 3D bookshelf almirahs, and track daily study goals without distraction.
+              <strong className="text-[#190802]">Ach1ev (Achiev Med Notes)</strong> is an academic note-making and focus workspace built for global students and medical scholars to settle ideas, read textbooks side-by-side with ruled notes, organize 3D bookshelf almirahs, and track daily study goals without distraction.
             </p>
             <button
               type="button"

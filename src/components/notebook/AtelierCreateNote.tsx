@@ -5512,7 +5512,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 <button
                   type="button"
                   className="an-icon-btn"
-                  title="Choose from 5 auto-created Achiev note templates"
+                  title="Choose from 5 auto-created Achiev Med Notes templates"
                   onClick={() => setIsTemplatePickerOpen(true)}
                 >
                   <LayoutTemplate className="w-4 h-4" />
@@ -8728,7 +8728,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         </div>
       )}
 
-      {/* Choose Note Template Modal (5 Auto-Created Ach1ev Benefit Notes) */}
+      {/* Choose Note Template Modal (5 Auto-Created Achiev Med Notes) */}
       {isTemplatePickerOpen && (
         <div
           className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
@@ -8750,7 +8750,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               <div>
                 <h2 className="text-lg font-extrabold flex items-center gap-2">
                   <LayoutTemplate className="w-5 h-5 text-[#A47C43]" />
-                  <span>Choose Template · 5 Auto-Created Ach1ev Notes</span>
+                  <span>Choose Template · 5 Auto-Created Achiev Med Notes</span>
                 </h2>
                 <p className="text-xs opacity-75 mt-0.5">
                   Handwriting, Sans-Serif &amp; Serif notes preloaded with Ach1ev benefits, embedded diagrams, timestamped YouTube links &amp; stacked text boxes.
