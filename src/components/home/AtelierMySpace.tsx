@@ -1380,7 +1380,7 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
                     aria-label={todayPanels.minimized.cal ? `Expand ${currentMonthLabel}` : `Minimise ${currentMonthLabel}`}
                     title={todayPanels.minimized.cal ? 'Expand' : 'Minimise'}
                   >
-                    {todayPanels.minimized.cal ? <Maximize2 className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
+                    {todayPanels.minimized.cal ? <ChevronRight className="w-3.5 h-3.5" /> : <Minus className="w-3 h-3" />}
                   </button>
                   <button
                     type="button"
@@ -1487,7 +1487,7 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
                     aria-label={todayPanels.minimized.tasks ? 'Expand Tasks' : 'Minimise Tasks'}
                     title={todayPanels.minimized.tasks ? 'Expand' : 'Minimise'}
                   >
-                    {todayPanels.minimized.tasks ? <Maximize2 className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
+                    {todayPanels.minimized.tasks ? <ChevronRight className="w-3.5 h-3.5" /> : <Minus className="w-3 h-3" />}
                   </button>
                   <button
                     type="button"
@@ -1619,7 +1619,7 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
                     aria-label={todayPanels.minimized.reminders ? 'Expand Reminders' : 'Minimise Reminders'}
                     title={todayPanels.minimized.reminders ? 'Expand' : 'Minimise'}
                   >
-                    {todayPanels.minimized.reminders ? <Maximize2 className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
+                    {todayPanels.minimized.reminders ? <ChevronRight className="w-3.5 h-3.5" /> : <Minus className="w-3 h-3" />}
                   </button>
                   <button
                     type="button"

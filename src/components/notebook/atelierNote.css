@@ -705,6 +705,10 @@ html[data-design="1"].dark .atelier-note-root .an-seg button[aria-pressed="true"
   padding-left: 6px;
   border-left: 1px solid var(--an-line);
   flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+  pointer-events: auto !important;
+  touch-action: manipulation;
 }
 
 .an-win-btn {
@@ -718,6 +722,9 @@ html[data-design="1"].dark .atelier-note-root .an-seg button[aria-pressed="true"
   cursor: pointer;
   background: transparent;
   transition: all 0.15s ease;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  user-select: none;
 }
 
 .an-win-btn:hover {
@@ -1325,6 +1332,44 @@ mark.hit {
   padding: 4px 8px;
   font-size: 11px;
   border-radius: 7px;
+}
+
+.an-font-btn-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 4px 0 6px;
+  border-radius: 8px;
+  border: 1.5px solid var(--an-line);
+  background: var(--an-paper);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.an-font-btn-wrap:hover {
+  border-color: var(--an-brass);
+}
+
+.an-font-btn-wrap:focus-within {
+  border-color: var(--an-brass);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--an-brass) 20%, transparent);
+}
+
+.an-font-btn-wrap .an-font-select {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  width: 76px !important;
+  max-width: 76px !important;
+  min-width: 0 !important;
+  font-size: 11px !important;
+  padding: 2px 14px 2px 2px !important;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--an-ink);
 }
 
 .an-font-select {
@@ -3587,7 +3632,7 @@ html[data-design] .atelier-note-root .an-card {
   height: 100%;
   z-index: 12;
   pointer-events: none;
-  touch-action: none;
+  touch-action: auto;
 }
 
 .an-sheet.pencil-draw-armed .an-sheet-ink-svg,

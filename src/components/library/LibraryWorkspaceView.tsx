@@ -818,8 +818,14 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
 
   return (
     <div className="themed-workspace-surface flex-1 h-[calc(100dvh-44px)] max-h-full w-full overflow-hidden flex flex-col bg-transparent">
-      {/* Top Library Header & Switcher */}
-      <header className="themed-glass-bar shrink-0 px-3 sm:px-4 py-1 border-b border-stone-200/70 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-end gap-1.5">
+      {/* Top Combined Library & Folder Ribbon */}
+      <header className="themed-glass-bar shrink-0 px-3 sm:px-4 py-1 border-b border-stone-200/70 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-1.5">
+        <div className="flex items-center gap-2 mr-auto">
+          <FolderOpen className="w-3.5 h-3.5 text-[#A47C43]" />
+          <h2 className="font-serif font-bold text-xs sm:text-sm text-stone-900 dark:text-[#efe4d4] tracking-tight">
+            Library
+          </h2>
+        </div>
 
         {/* Category Switcher + Search + Quick Actions */}
         <div className="flex flex-wrap items-center gap-1.5">
@@ -966,8 +972,8 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
         {/* Folders Column */}
         <aside
-          className={`shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-stone-800 bg-white/45 dark:bg-stone-900/65 p-2 sm:p-3 overflow-y-auto custom-scrollbar transition-all ${
-            isRailMinimized ? 'md:w-14 flex flex-col justify-between h-full' : 'md:w-36 lg:w-40 space-y-1.5'
+          className={`shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-stone-800 bg-white/45 dark:bg-stone-900/65 overflow-y-auto custom-scrollbar transition-all ${
+            isRailMinimized ? 'md:w-7 sm:w-8 px-0.5 py-2 flex flex-col justify-between h-full' : 'md:w-36 lg:w-40 p-2 sm:p-3 space-y-1.5'
           }`}
         >
           {isRailMinimized ? (
@@ -977,17 +983,17 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsRailMinimized(false)}
-                  className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-stone-600 dark:text-stone-300 cursor-pointer mx-auto"
+                  className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-stone-600 dark:text-stone-300 cursor-pointer mx-auto"
                   title="Expand folders column"
                 >
-                  <Minimize2 className="w-3.5 h-3.5" />
+                  <Minimize2 className="w-3 h-3" />
                 </button>
               </div>
 
               {/* Bottom: Rotated 180° Folders Text */}
               <div className="mt-auto pb-4 flex justify-center w-full">
                 <span
-                  className="text-[10px] font-mono uppercase tracking-widest font-bold text-stone-500 dark:text-stone-400 select-none py-2"
+                  className="text-[8.5px] font-mono uppercase tracking-widest font-bold text-stone-500 dark:text-stone-400 select-none py-1"
                   style={{
                     writingMode: 'vertical-rl',
                     transform: 'rotate(180deg)',
@@ -1011,12 +1017,6 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
                 </button>
-              </div>
-
-              <div className="flex items-center justify-between px-1.5 pb-1">
-                <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-stone-400">
-                  {activeTab === 'notes' ? 'Notes Folders' : 'File Folders'}
-                </span>
               </div>
 
               {(activeTab === 'notes' ? notesFolders : fileFolders).map((folder) => {

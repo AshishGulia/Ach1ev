@@ -449,6 +449,52 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
     return () => el.removeEventListener('wheel', handleWheelZoom);
   }, []);
 
+  // Hold-and-Drag Pan on Flowchart Canvas with Grab / Grabbing Hand Cursor
+  const [isCanvasDragging, setIsCanvasDragging] = useState(false);
+  const canvasDragStartRef = useRef<{ x: number; y: number; scrollLeft: number; scrollTop: number } | null>(null);
+
+  const handleCanvasMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    // Don't drag pan if user clicked an interactive button, input, popover, or modal
+    if (target.closest('button, input, select, textarea, a, [role="button"], [role="dialog"], .popover')) {
+      return;
+    }
+    if (!canvasScrollRef.current) return;
+    setIsCanvasDragging(true);
+    canvasDragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      scrollLeft: canvasScrollRef.current.scrollLeft,
+      scrollTop: canvasScrollRef.current.scrollTop,
+    };
+  };
+
+  const handleCanvasMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isCanvasDragging || !canvasDragStartRef.current || !canvasScrollRef.current) return;
+    e.preventDefault();
+    const dx = e.clientX - canvasDragStartRef.current.x;
+    const dy = e.clientY - canvasDragStartRef.current.y;
+    canvasScrollRef.current.scrollLeft = canvasDragStartRef.current.scrollLeft - dx;
+    canvasScrollRef.current.scrollTop = canvasDragStartRef.current.scrollTop - dy;
+  };
+
+  const handleCanvasMouseUp = () => {
+    if (isCanvasDragging) {
+      setIsCanvasDragging(false);
+      canvasDragStartRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    const handleGlobalMouseUp = () => {
+      setIsCanvasDragging(false);
+      canvasDragStartRef.current = null;
+    };
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
+  }, []);
+
   // Modals & Popovers
   const [newChartModalOpen, setNewChartModalOpen] = useState(false);
   const [photoPickerOpen, setPhotoPickerOpen] = useState(false);
@@ -996,11 +1042,18 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
           )}
           <div
             ref={canvasScrollRef}
-            className="flex-1 overflow-auto p-6 relative custom-scrollbar"
+            onMouseDown={handleCanvasMouseDown}
+            onMouseMove={handleCanvasMouseMove}
+            onMouseUp={handleCanvasMouseUp}
+            className={`flex-1 overflow-auto p-6 relative custom-scrollbar select-none ${
+              isCanvasDragging ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
             style={{
               overflowX: 'auto',
               overflowY: 'auto',
               touchAction: 'pan-x pan-y pinch-zoom',
+              cursor: isCanvasDragging ? 'grabbing' : 'grab',
+              userSelect: isCanvasDragging ? 'none' : undefined,
               backgroundColor: canvasCustomColor || (isDarkThemeMode ? '#0e0907' : '#f8f5ee'),
               backgroundImage: (() => {
                 switch (canvasPatternId) {

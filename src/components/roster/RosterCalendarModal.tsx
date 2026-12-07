@@ -103,15 +103,6 @@ export const DEFAULT_COLOUR_CODES: ColourCodeItem[] = [
     darkBg: 'rgba(234, 179, 8, 0.26)',
     border: '#ca8a04',
   },
-  {
-    id: 'red',
-    label: 'Red',
-    meaning: "don't attend the session",
-    hex: '#ef4444',
-    lightBg: '#fee2e2',
-    darkBg: 'rgba(239, 68, 68, 0.26)',
-    border: '#dc2626',
-  },
 ];
 
 export const DATE_BADGE_COLORS = [
@@ -232,13 +223,16 @@ export const RosterCalendarModal: React.FC<RosterCalendarModalProps> = ({
   const [studioCompact, setStudioCompact] = useState<boolean>(false);
   const [showDateColorColumns, setShowDateColorColumns] = useState<boolean>(false);
 
-  // User Extensible Colour Code List (defaults strictly to ONLY 2 colors: Yellow & Red)
+  // User Extensible Colour Code List (defaults strictly to ONLY Yellow)
   const [colourCodes, setColourCodes] = useState<ColourCodeItem[]>(() => {
     try {
-      const saved = localStorage.getItem('medden_calendar_colour_codes_v1');
+      const saved = localStorage.getItem('medden_calendar_colour_codes_v2') || localStorage.getItem('medden_calendar_colour_codes_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const filtered = parsed.filter((c: any) => c && c.id !== 'red');
+          if (filtered.length > 0) return filtered;
+        }
       }
     } catch {}
     return DEFAULT_COLOUR_CODES;
@@ -246,7 +240,7 @@ export const RosterCalendarModal: React.FC<RosterCalendarModalProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem('medden_calendar_colour_codes_v1', JSON.stringify(colourCodes));
+      localStorage.setItem('medden_calendar_colour_codes_v2', JSON.stringify(colourCodes));
     } catch {}
   }, [colourCodes]);
 

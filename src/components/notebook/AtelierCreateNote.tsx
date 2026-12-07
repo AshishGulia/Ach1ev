@@ -782,9 +782,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
   // Page-to-Page Chain Connections within the same Note Document
   const pageLinksStorageKey = `achiev_note_page_links_v1_${notebook?.id || 'draft'}`;
+  const pageLinkLocksStorageKey = `achiev_note_page_link_locks_v1_${notebook?.id || 'draft'}`;
   const [pageLinks, setPageLinks] = useState<Record<number, number[]>>(() => {
     try {
       const raw = localStorage.getItem(`achiev_note_page_links_v1_${notebook?.id || 'draft'}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {}
+    return {};
+  });
+
+  const [pageLinkLocks, setPageLinkLocks] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem(`achiev_note_page_link_locks_v1_${notebook?.id || 'draft'}`);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') return parsed;
@@ -800,11 +812,42 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           setPageLinks(parsed);
-          return;
+        }
+      }
+      const rawLocks = localStorage.getItem(pageLinkLocksStorageKey);
+      if (rawLocks) {
+        const parsedLocks = JSON.parse(rawLocks);
+        if (parsedLocks && typeof parsedLocks === 'object') {
+          setPageLinkLocks(parsedLocks);
         }
       }
     } catch {}
-  }, [pageLinksStorageKey]);
+  }, [pageLinksStorageKey, pageLinkLocksStorageKey]);
+
+  const togglePageLinkLock = (fromIdx: number, toIdx: number) => {
+    const [minIdx, maxIdx] = fromIdx < toIdx ? [fromIdx, toIdx] : [toIdx, fromIdx];
+    const lockKey = `${minIdx}-${maxIdx}`;
+    setPageLinkLocks((prev) => {
+      const nextLocked = !prev[lockKey];
+      const updated = { ...prev, [lockKey]: nextLocked };
+      try {
+        localStorage.setItem(pageLinkLocksStorageKey, JSON.stringify(updated));
+      } catch {}
+      showToast(
+        nextLocked
+          ? `Position locked for Page ${fromIdx + 1} ↔ Page ${toIdx + 1}`
+          : `Position unlocked for Page ${fromIdx + 1} ↔ Page ${toIdx + 1}`
+      );
+      return updated;
+    });
+  };
+
+  const [activeLinkedPreviewModal, setActiveLinkedPreviewModal] = useState<{
+    sourcePageIdx: number;
+    targetPageIdx: number;
+  } | null>(null);
+  const [isSinglePagePickerOpen, setIsSinglePagePickerOpen] = useState<boolean>(true);
+  const verticalWheelScrollRef = useRef<HTMLDivElement>(null);
 
   const savePageLinks = (next: Record<number, number[]>) => {
     setPageLinks(next);
@@ -864,37 +907,48 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     const linked = (pageLinks[pageIdx] || []).filter((idx) => idx >= 0 && idx < notePages.length && idx !== pageIdx);
     if (linked.length === 0) return null;
     return (
-      <div className="inline-flex flex-wrap items-center gap-1.5" contentEditable={false}>
-        {linked.map((targetIdx) => (
-          <span
-            key={`plink-${pageIdx}-${targetIdx}`}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300 border border-[#A47C43]/45 shadow-2xs"
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                jumpToLinkedPage(targetIdx);
-              }}
-              className="inline-flex items-center gap-1 hover:underline cursor-pointer"
-              title={`Connected Page ${pageIdx + 1} to Page ${targetIdx + 1} — Click to jump to Page ${targetIdx + 1}`}
+      <div className="flex flex-col items-end gap-1.5" contentEditable={false}>
+        {linked.map((targetIdx) => {
+          const [minIdx, maxIdx] = pageIdx < targetIdx ? [pageIdx, targetIdx] : [targetIdx, pageIdx];
+          const lockKey = `${minIdx}-${maxIdx}`;
+          const isLocked = !!pageLinkLocks[lockKey];
+
+          return (
+            <span
+              key={`plink-${pageIdx}-${targetIdx}`}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold border shadow-xs transition-all ${
+                isLocked
+                  ? 'bg-amber-500/20 text-[#8f5f2c] dark:text-amber-200 border-amber-500/60 ring-1 ring-amber-400/40'
+                  : 'bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300 border-[#A47C43]/45 hover:bg-[#A47C43]/25'
+              }`}
             >
-              <Link2 className="w-3 h-3 text-[#A47C43] shrink-0" />
-              <span>Page {pageIdx + 1} ↔ Page {targetIdx + 1}</span>
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                togglePageLink(pageIdx, targetIdx);
-              }}
-              className="ml-0.5 opacity-65 hover:opacity-100 hover:text-red-600 cursor-pointer"
-              title={`Unlink Page ${targetIdx + 1}`}
-            >
-              ×
-            </button>
-          </span>
-        ))}
+              {isLocked && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveLinkedPreviewModal({ sourcePageIdx: pageIdx, targetPageIdx: targetIdx });
+                }}
+                className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+                title={`Page ${pageIdx + 1} ↔ Page ${targetIdx + 1} — Click to view thumbnail preview & manage link`}
+              >
+                <Link2 className="w-3 h-3 text-[#A47C43] shrink-0" />
+                <span>Page {pageIdx + 1} ↔ Page {targetIdx + 1}</span>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  togglePageLink(pageIdx, targetIdx);
+                }}
+                className="ml-0.5 opacity-65 hover:opacity-100 hover:text-red-600 cursor-pointer text-xs leading-none"
+                title={`Unlink Page ${targetIdx + 1}`}
+              >
+                ×
+              </button>
+            </span>
+          );
+        })}
       </div>
     );
   };
@@ -4223,6 +4277,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       sheetRef.current;
     if (!sheetEl) return;
 
+    // Tablet touch handling: finger touch must ONLY scroll/move the page unless pen drawing is armed
+    if (e.pointerType === 'touch' && !isPencilManualDraw) {
+      return;
+    }
+
     setCurrentActivePageIndex(pIdx);
     if (pageEditorRefs.current[pid]) {
       editorRef.current = pageEditorRefs.current[pid];
@@ -4308,6 +4367,10 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   };
 
   const startSnapInkDraw = (snap: VectorScreenshotCard, e: React.PointerEvent<SVGSVGElement>) => {
+    // Tablet touch handling: finger touch must ONLY scroll/move unless pen drawing is armed
+    if (e.pointerType === 'touch' && !isPencilManualDraw) {
+      return;
+    }
     const svgEl = e.currentTarget;
     const rect = svgEl.getBoundingClientRect();
     const scaleX = snap.width / Math.max(1, rect.width);
@@ -5185,7 +5248,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 <span>
                   {pane.tag}: {doc?.short || doc?.title}
                 </span>
-                <Maximize2 className="w-3 h-3 text-stone-400" />
+                <ChevronRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#A47C43] transition-colors" />
               </button>
             );
           })}
@@ -5193,7 +5256,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           {/* Minimized Note */}
           {isNoteMinimized && (
             <button
-              className="an-dock-pill note"
+              className="an-dock-pill note group"
               onClick={() => {
                 setIsNoteMinimized(false);
                 setIsNoteClosed(false);
@@ -5203,7 +5266,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               <span className="an-dock-dot note" />
               <PenLine className="w-3.5 h-3.5 text-[#A47C43]" />
               <span>Note: {noteTitle}</span>
-              <Maximize2 className="w-3 h-3 text-stone-400" />
+              <ChevronRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#A47C43] transition-colors" />
             </button>
           )}
 
@@ -5439,9 +5502,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       aria-label={isPaneMaximized ? 'Restore' : 'Maximise'}
                     >
                       {isPaneMaximized ? (
-                        <Minimize2 className="w-3.5 h-3.5" />
+                        <Minimize2 className="w-3.5 h-3.5 pointer-events-none" />
                       ) : (
-                        <Maximize2 className="w-3.5 h-3.5" />
+                        <ChevronRight className="w-3.5 h-3.5 pointer-events-none" />
                       )}
                     </button>
                     <button
@@ -5777,34 +5840,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       </div>
                     </div>
 
-                    {/* Size Spectrum Presets */}
-                    <div className="space-y-1.5">
-                      <div className="text-[10px] font-semibold text-[var(--an-muted)]">Size Spectrum Presets</div>
-                      <div className="grid grid-cols-4 gap-1">
-                        {[
-                          { label: 'Fine', size: 8 },
-                          { label: 'Medium', size: 18 },
-                          { label: 'Broad', size: 32 },
-                          { label: 'Max', size: 50 },
-                        ].map((preset) => (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => {
-                              setEraserSize(preset.size);
-                              setIsEraserActive(true);
-                            }}
-                            className={`py-1 rounded-lg text-[10px] font-medium border text-center cursor-pointer transition-colors ${
-                              eraserSize === preset.size
-                                ? 'bg-[#A47C43] text-white border-[#A47C43] font-bold shadow-xs'
-                                : 'bg-[var(--an-page)] border-[var(--an-line)] hover:bg-amber-500/10'
-                            }`}
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+
 
                     {/* Size Spectrum Range Slider & Visual Tip Indicator */}
                     <div className="space-y-1 pt-0.5">
@@ -5945,30 +5981,35 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 </button>
 
                 <span className="an-vsep" />
-                {/* Compact Categorized Font Picker */}
-                <select
-                  className="an-select-sm an-font-select"
-                  value={normalizeNoteFontKey(fontStyle)}
-                  onChange={(e) => {
-                    const nextKey = e.target.value;
-                    setFontStyle(nextKey);
-                    const matched = NOTE_FONT_OPTIONS.find((f) => f.key === nextKey);
-                    if (matched) showToast(`Font: ${matched.short}`);
-                    triggerSave();
-                  }}
-                  aria-label="Note font family"
-                  title="Choose font"
+                {/* Font Selector Button with Icon and Distinct Border Boundary */}
+                <div
+                  className="an-font-btn-wrap"
+                  title="Choose note font family"
                 >
-                  {(['Handwriting', 'Casual', 'Official'] as const).map((cat) => (
-                    <optgroup key={cat} label={cat}>
-                      {NOTE_FONT_OPTIONS.filter((f) => f.category === cat).map((f) => (
-                        <option key={f.key} value={f.key} style={{ fontFamily: f.family }}>
-                          {f.short}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                  <Type className="w-3.5 h-3.5 text-[var(--an-muted)] shrink-0 pointer-events-none" />
+                  <select
+                    className="an-font-select"
+                    value={normalizeNoteFontKey(fontStyle)}
+                    onChange={(e) => {
+                      const nextKey = e.target.value;
+                      setFontStyle(nextKey);
+                      const matched = NOTE_FONT_OPTIONS.find((f) => f.key === nextKey);
+                      if (matched) showToast(`Font: ${matched.short}`);
+                      triggerSave();
+                    }}
+                    aria-label="Note font family"
+                  >
+                    {(['Handwriting', 'Casual', 'Official'] as const).map((cat) => (
+                      <optgroup key={cat} label={cat}>
+                        {NOTE_FONT_OPTIONS.filter((f) => f.category === cat).map((f) => (
+                          <option key={f.key} value={f.key} style={{ fontFamily: f.family }}>
+                            {f.short}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
 
                 {/* Base & Selected Text Size Controls */}
                 <div className="inline-flex items-center overflow-hidden h-[28px] shrink-0" title="Decrease / Increase note text size">
@@ -6318,11 +6359,18 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   <span>More</span>
                 </button>
 
-                <div className="an-win-controls" role="toolbar" aria-label="Note window controls">
+                <div
+                  className="an-win-controls"
+                  role="toolbar"
+                  aria-label="Note window controls"
+                  onPointerDownCapture={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
                   <button
                     type="button"
                     className="an-win-btn min"
                     title="Minimise note"
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => {
                       setMaximizedWindowId(null);
                       setIsNoteMinimized(true);
@@ -6330,27 +6378,29 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     }}
                     aria-label="Minimise note"
                   >
-                    <Minus className="w-3.5 h-3.5" />
+                    <Minus className="w-3.5 h-3.5 pointer-events-none" />
                   </button>
                   <button
                     type="button"
                     className="an-win-btn max"
                     title={maximizedWindowId === 'note' ? 'Restore note pane layout' : 'Maximise note pane'}
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={() =>
                       setMaximizedWindowId((prev) => (prev === 'note' ? null : 'note'))
                     }
                     aria-label={maximizedWindowId === 'note' ? 'Restore note pane' : 'Maximise note pane'}
                   >
                     {maximizedWindowId === 'note' ? (
-                      <Minimize2 className="w-3.5 h-3.5" />
+                      <Minimize2 className="w-3.5 h-3.5 pointer-events-none" />
                     ) : (
-                      <Maximize2 className="w-3.5 h-3.5" />
+                      <Maximize2 className="w-3.5 h-3.5 pointer-events-none" />
                     )}
                   </button>
                   <button
                     type="button"
                     className="an-win-btn close"
                     title="Close note"
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => {
                       setMaximizedWindowId(null);
                       setIsNoteClosed(true);
@@ -6358,7 +6408,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     }}
                     aria-label="Close note"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-3.5 h-3.5 pointer-events-none" />
                   </button>
                 </div>
               </div>
@@ -6400,6 +6450,22 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
               return (
             <div className="an-note-split-body flex flex-row items-stretch" style={noteSplitStyle}>
+              {/* Re-expand Pages sidebar button when closed */}
+              {!isThumbnailPaneOpen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsThumbnailPaneOpen(true);
+                    setIsThumbnailMinimized(false);
+                  }}
+                  className="absolute top-16 left-0 z-30 p-1.5 rounded-r-lg bg-[var(--an-paper)] border-y border-r border-[var(--an-line)] text-[#A47C43] hover:bg-[#A47C43]/15 cursor-pointer shadow-md flex items-center justify-center group"
+                  title="Expand Pages panel"
+                  aria-label="Expand Pages panel"
+                >
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              )}
+
               {/* MS Word-Style Left Vertical Slide Bar (Page Thumbnails Pane) */}
               {isThumbnailPaneOpen && (
                 <div
@@ -6424,10 +6490,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       <button
                         type="button"
                         onClick={() => setIsThumbnailMinimized(false)}
-                        className="p-2 rounded-xl bg-[#A47C43]/15 text-[#A47C43] hover:bg-[#A47C43]/25 cursor-pointer flex items-center justify-center shadow-2xs"
+                        className="p-2 rounded-xl bg-[#A47C43]/15 text-[#A47C43] hover:bg-[#A47C43]/25 cursor-pointer flex items-center justify-center shadow-2xs group"
                         title="Expand Pages panel"
+                        aria-label="Expand Pages panel"
                       >
-                        <FileText className="w-4 h-4" />
+                        <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                       </button>
                       <span className="text-[10px] font-mono font-bold text-[var(--an-muted)] [writing-mode:vertical-rl] rotate-180">
                         Pages ({notePages.length})
@@ -6689,7 +6756,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                 }
                               }}
                               onPointerDownCapture={(e) => {
-                                if (isEraserActive || (!isPencilDisabled && e.pointerType === 'pen')) {
+                                if (e.pointerType === 'touch' && !isPencilManualDraw) return;
+                                if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
                                   const targetEl = e.target as HTMLElement;
                                   if (
                                     !targetEl.closest('.an-vector-snap-card') &&
@@ -6708,9 +6776,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                   <span className="text-xs font-mono font-bold text-[#A47C43]">
                                     Page {idx + 1}
                                   </span>
-                                  {renderPageLinkBadges(idx)}
                                 </div>
                                 <div className="flex items-center gap-2 ml-auto">
+                                  {renderPageLinkBadges(idx)}
                                   <span className="text-xs font-mono opacity-70">{todayDate}</span>
                                   <button
                                     type="button"
@@ -6809,7 +6877,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                               {(pageStrokes.length > 0 || activeLive || isInkArmed) && (
                                 <svg
                                   className={`an-sheet-ink-svg pen-cursor-${isEraserActive ? 'eraser' : penMode}`}
+                                  style={{ touchAction: isPencilManualDraw ? 'none' : 'auto' }}
                                   onPointerDown={(e) => {
+                                    if (e.pointerType === 'touch' && !isPencilManualDraw) return;
                                     if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
                                       startSheetInkDraw(e, page.id, idx, pageSheetRefs.current[page.id]);
                                     }
@@ -6921,7 +6991,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 data-hand={activeFontObj.isHandwriting ? 'true' : undefined}
                 data-hover-edge={hoverSheetEdge || undefined}
                 onPointerDownCapture={(e) => {
-                  if (isEraserActive || (!isPencilDisabled && e.pointerType === 'pen')) {
+                  if (e.pointerType === 'touch' && !isPencilManualDraw) return;
+                  if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
                     const targetEl = e.target as HTMLElement;
                     if (
                       !targetEl.closest('.an-vector-snap-card') &&
@@ -7010,8 +7081,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   <div className="an-sheet-width-pill">{sheetWidthPx} × {sheetMinHeightPx} px</div>
                 )}
 
-                {/* Top-Right Paper Quick Tools: Speech to Text, Correct Spellings & Link Page */}
+                {/* Top-Right Paper Quick Tools: Speech to Text, Correct Spellings, Link Page & Linked Page Badges */}
                 <div className="an-sheet-quick-tools">
+                  {/* Linked page badges shifted to right side with other 3 buttons */}
+                  {renderPageLinkBadges(pageIdx)}
+
                   {(() => {
                     const isDarkPaper = paperColor === 'dark' || (paperColor?.startsWith('#') && (() => {
                       const c = paperColor.replace('#', '');
@@ -7082,11 +7156,10 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   })()}
                 </div>
 
-                {/* Meta row — Linked Page Chain Connection Badges + Today Date (Page number removed) */}
+                {/* Meta row — Today Date (Linked page badges shifted to right side with other 3 buttons) */}
                 <div className="an-meta-row flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span>{todayDate}</span>
-                    {renderPageLinkBadges(pageIdx)}
                   </div>
                 </div>
 
@@ -7382,7 +7455,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 {(pageStrokes.length > 0 || activeLive || isInkArmed) && (
                   <svg
                     className={`an-sheet-ink-svg pen-cursor-${isEraserActive ? 'eraser' : penMode}`}
+                    style={{ touchAction: isPencilManualDraw ? 'none' : 'auto' }}
                     onPointerDown={(e) => {
+                      if (e.pointerType === 'touch' && !isPencilManualDraw) return;
                       if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
                         startSheetInkDraw(e, page.id, pageIdx, pageSheetRefs.current[page.id]);
                       }
@@ -8738,88 +8813,144 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             </div>
           </div>
 
-          {/* Link Pages inside More Drawer */}
+          {/* Link Pages inside More Drawer with Vertical Roller Wheel Window */}
           <div id="an-more-link-pages-section" className="an-grp">
-            <span className="eyebrow">Link Pages</span>
-            <div className="p-2.5 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] space-y-2.5">
-              {/* Page Number Buttons Only */}
-              <div className="flex flex-wrap gap-1.5">
-                {notePages.map((pg, idx) => {
-                  const isPressed = selectedLinkTargetIdx === idx;
-                  const isLinked = (pageLinks[currentActivePageIndex] || []).includes(idx);
-                  return (
-                    <button
-                      key={pg.id}
-                      type="button"
-                      onClick={() => setSelectedLinkTargetIdx(idx)}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all cursor-pointer active:scale-95 ${
-                        isPressed
-                          ? 'bg-[#A47C43] text-white border-[#A47C43] shadow-sm'
-                          : isLinked
-                            ? 'border-[#A47C43] bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300'
-                            : 'border-[var(--an-line)] hover:border-[#A47C43]/70 text-[var(--an-ink)]'
-                      }`}
-                    >
-                      Page {idx + 1}
-                    </button>
-                  );
-                })}
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-1.5">
+                <span className="eyebrow" style={{ marginBottom: 0 }}>Pages</span>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300 border border-[#A47C43]/30">
+                  Total {notePages.length}
+                </span>
               </div>
 
-              {/* Mini Scrollable Bar Showing Total Number of Pages in Document */}
-              <div className="border-t border-[var(--an-line)] pt-2">
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin text-[11px] font-mono text-[var(--an-muted)]">
-                  <span className="shrink-0 font-bold text-[var(--an-ink)]">
-                    Total Pages in Document: {notePages.length}
+              {/* Single Page button that triggers/toggles vertical window pop up */}
+              <button
+                type="button"
+                onClick={() => setIsSinglePagePickerOpen((prev) => !prev)}
+                className={`px-2.5 py-1 rounded-lg border text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 ${
+                  isSinglePagePickerOpen
+                    ? 'bg-[#A47C43] text-white border-[#A47C43] shadow-xs'
+                    : 'border-[var(--an-line)] hover:border-[#A47C43] text-[var(--an-ink)] bg-[var(--an-card)]'
+                }`}
+                title="Single Page link window"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Single Page</span>
+                <ChevronDown className={`w-3 h-3 transition-transform ${isSinglePagePickerOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+
+            {/* Vertical Window Pop Up */}
+            {isSinglePagePickerOpen && (
+              <div className="p-3 rounded-2xl border border-[var(--an-line)] bg-[var(--an-card)] space-y-3 shadow-md relative overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between text-xs font-mono border-b border-[var(--an-line)] pb-2 select-none">
+                  <span className="text-[var(--an-muted)]">
+                    Current: <strong className="text-[#A47C43]">Page {currentActivePageIndex + 1}</strong>
                   </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {notePages.map((pg, idx) => (
-                      <button
-                        key={`mini-scroll-${pg.id}`}
-                        type="button"
-                        onClick={() => setSelectedLinkTargetIdx(idx)}
-                        className={`px-2 py-0.5 rounded border text-[10px] font-mono cursor-pointer transition-colors ${
-                          selectedLinkTargetIdx === idx
-                            ? 'border-[#A47C43] bg-[#A47C43] text-white font-bold'
-                            : idx === currentActivePageIndex
-                              ? 'border-[#A47C43]/60 bg-[#A47C43]/12 text-[#8f5f2c] dark:text-amber-300 font-bold'
-                              : 'border-[var(--an-line)] hover:border-[#A47C43]/60 text-[var(--an-ink)]'
-                        }`}
-                      >
-                        P.{idx + 1}
-                      </button>
-                    ))}
+                  <span className="text-[10.5px] font-bold text-[var(--an-muted)]">
+                    {selectedLinkTargetIdx !== null ? `Selected: Page ${selectedLinkTargetIdx + 1}` : 'Scroll & pick page'}
+                  </span>
+                </div>
+
+                {/* Vertical Mini Scroll Column with top and bottom transparent fade effect */}
+                <div className="relative py-1 select-none">
+                  {/* Top Transparent Fade Mask */}
+                  <div
+                    className="pointer-events-none absolute top-0 left-0 right-0 h-14 z-20 rounded-t-xl"
+                    style={{
+                      background: 'linear-gradient(to bottom, var(--an-card) 0%, rgba(0,0,0,0) 100%)',
+                    }}
+                  />
+
+                  {/* Middle Indicator Bar highlighting the center focus area */}
+                  <div
+                    className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-2 right-2 h-10 rounded-xl border border-[#A47C43]/40 bg-[#A47C43]/10 z-10"
+                  />
+
+                  {/* Bottom Transparent Fade Mask */}
+                  <div
+                    className="pointer-events-none absolute bottom-0 left-0 right-0 h-14 z-20 rounded-b-xl"
+                    style={{
+                      background: 'linear-gradient(to top, var(--an-card) 0%, rgba(0,0,0,0) 100%)',
+                    }}
+                  />
+
+                  {/* Scrollable vertical column with barrel wheel fade */}
+                  <div
+                    ref={verticalWheelScrollRef}
+                    className="h-44 overflow-y-auto scroll-smooth snap-y snap-mandatory py-14 flex flex-col items-center gap-1.5 custom-scrollbar"
+                    style={{
+                      WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 20%, black 50%, rgba(0,0,0,0.85) 80%, transparent 100%)',
+                      maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 20%, black 50%, rgba(0,0,0,0.85) 80%, transparent 100%)',
+                    }}
+                  >
+                    {notePages.map((pg, idx) => {
+                      const isSelected = selectedLinkTargetIdx === idx;
+                      const isCurrent = currentActivePageIndex === idx;
+                      const isLinked = (pageLinks[currentActivePageIndex] || []).includes(idx);
+
+                      return (
+                        <button
+                          key={`vscroll-${pg.id}`}
+                          type="button"
+                          onClick={() => setSelectedLinkTargetIdx(idx)}
+                          className={`snap-center w-52 h-9 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer flex items-center justify-between px-3.5 shrink-0 active:scale-95 ${
+                            isSelected
+                              ? 'bg-[#A47C43] text-white shadow-md scale-105 z-10 ring-2 ring-[#A47C43]/40'
+                              : isCurrent
+                                ? 'bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300 border border-[#A47C43]/40'
+                                : isLinked
+                                  ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+                                  : 'hover:bg-black/5 dark:hover:bg-white/5 text-[var(--an-ink)] opacity-70 hover:opacity-100'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <FileText className="w-3.5 h-3.5 opacity-70" />
+                            <span>Page {idx + 1}</span>
+                          </span>
+                          <span className="text-[10px] font-mono">
+                            {isCurrent ? '(You)' : isLinked ? '(Linked)' : isSelected ? '✓' : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              </div>
 
-              {/* Link Action Button Revealed Below When Any Page Button Is Pressed */}
-              {selectedLinkTargetIdx !== null && (
-                <div className="pt-1">
-                  {selectedLinkTargetIdx === currentActivePageIndex ? (
-                    <div className="text-[11px] font-mono text-[var(--an-muted)] text-center py-1">
-                      You are on Page {currentActivePageIndex + 1} — press another page number above to link
+                {/* Confirming Button Below */}
+                <div className="pt-2 border-t border-[var(--an-line)]">
+                  {selectedLinkTargetIdx === null ? (
+                    <div className="py-2 px-3 text-center text-xs font-mono text-[var(--an-muted)] border border-dashed border-[var(--an-line)] rounded-xl">
+                      Scroll and press any page number above to link with Page {currentActivePageIndex + 1}
+                    </div>
+                  ) : selectedLinkTargetIdx === currentActivePageIndex ? (
+                    <div className="py-2 px-3 text-center text-xs font-mono text-[var(--an-muted)] bg-black/5 dark:bg-white/5 rounded-xl">
+                      You are currently on Page {currentActivePageIndex + 1}. Select a different page number above.
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => {
                         togglePageLink(currentActivePageIndex, selectedLinkTargetIdx);
-                        setSelectedLinkTargetIdx(null);
+                        showToast(
+                          (pageLinks[currentActivePageIndex] || []).includes(selectedLinkTargetIdx)
+                            ? `Unlinked Page ${currentActivePageIndex + 1} & Page ${selectedLinkTargetIdx + 1}`
+                            : `Linked current Page ${currentActivePageIndex + 1} with Page ${selectedLinkTargetIdx + 1}`
+                        );
                       }}
-                      className="w-full py-2 px-3 rounded-lg bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-all"
+                      className="w-full py-2.5 px-3 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-mono font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer active:scale-95 transition-all"
                     >
-                      <Link2 className="w-3.5 h-3.5" />
+                      <Link2 className="w-4 h-4 shrink-0" />
                       <span>
                         {(pageLinks[currentActivePageIndex] || []).includes(selectedLinkTargetIdx)
-                          ? `Unlink Page ${currentActivePageIndex + 1} & Page ${selectedLinkTargetIdx + 1}`
-                          : `Link (Page ${currentActivePageIndex + 1} ↔ Page ${selectedLinkTargetIdx + 1})`}
+                          ? `Unlink Current Page (${currentActivePageIndex + 1}) & Page ${selectedLinkTargetIdx + 1}`
+                          : `Confirm: Link Current Page (${currentActivePageIndex + 1}) with Page ${selectedLinkTargetIdx + 1}`}
                       </span>
                     </button>
                   )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {TOOL_GROUPS.map((group) => {
@@ -9173,6 +9304,141 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           </div>
         </div>
       )}
+
+      {/* LINKED PAGE MINI PREVIEW POPUP WINDOW */}
+      {activeLinkedPreviewModal && (() => {
+        const { sourcePageIdx, targetPageIdx } = activeLinkedPreviewModal;
+        const targetPage = notePages[targetPageIdx];
+        if (!targetPage) return null;
+        const [minIdx, maxIdx] = sourcePageIdx < targetPageIdx ? [sourcePageIdx, targetPageIdx] : [targetPageIdx, sourcePageIdx];
+        const lockKey = `${minIdx}-${maxIdx}`;
+        const isLocked = !!pageLinkLocks[lockKey];
+
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = targetPage.contentHtml || '';
+        const textPreview = tempDiv.textContent || tempDiv.innerText || 'No text content written on this page yet.';
+        const snippet = textPreview.trim().slice(0, 220);
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
+            onClick={() => setActiveLinkedPreviewModal(null)}
+          >
+            <div
+              className="relative w-full max-w-sm bg-[var(--an-card)] border border-[var(--an-line)] rounded-2xl shadow-2xl p-4.5 text-[var(--an-ink)] flex flex-col gap-3.5 animate-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-[var(--an-line)] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="p-1.5 rounded-lg bg-[#A47C43]/15 text-[#A47C43]">
+                    <Link2 className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h4 className="text-xs font-mono font-bold text-[var(--an-ink)]">
+                      Linked Page Connection
+                    </h4>
+                    <div className="text-[10.5px] font-mono text-[var(--an-muted)]">
+                      Page {sourcePageIdx + 1} ↔ Page {targetPageIdx + 1}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveLinkedPreviewModal(null)}
+                  className="p-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer transition-colors"
+                  title="Close preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Mini Thumbnail Preview of Linked Page */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--an-muted)] font-bold">
+                    Page Thumbnail Preview
+                  </span>
+                  <span className="text-[10px] font-mono text-[var(--an-muted)]">
+                    Page {targetPageIdx + 1} of {notePages.length}
+                  </span>
+                </div>
+                <div
+                  onClick={() => {
+                    jumpToLinkedPage(targetPageIdx);
+                    setActiveLinkedPreviewModal(null);
+                  }}
+                  className="group relative cursor-pointer p-3.5 rounded-xl border border-[var(--an-line)] bg-amber-500/5 hover:border-[#A47C43] hover:shadow-md transition-all select-none overflow-hidden"
+                  style={{
+                    minHeight: '120px',
+                    backgroundImage: paperStyle === 'ruled'
+                      ? 'linear-gradient(transparent 21px, rgba(164, 124, 67, 0.12) 22px)'
+                      : undefined,
+                    backgroundSize: paperStyle === 'ruled' ? '100% 22px' : undefined,
+                  }}
+                  title={`Click to jump to Page ${targetPageIdx + 1}`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="px-2 py-0.5 rounded-md bg-[#A47C43] text-white text-[10px] font-mono font-bold shadow-2xs">
+                      Page {targetPageIdx + 1}
+                    </span>
+                    <span className="text-[10px] font-mono text-[#A47C43] group-hover:underline flex items-center gap-1 font-bold">
+                      Open Page <ExternalLink className="w-2.5 h-2.5" />
+                    </span>
+                  </div>
+                  <h5 className="font-bold text-xs line-clamp-1 mb-1 text-[var(--an-ink)]">
+                    {targetPage.title || `Page ${targetPageIdx + 1} (Untitled)`}
+                  </h5>
+                  <p className="text-[11px] text-[var(--an-muted)] line-clamp-3 leading-relaxed">
+                    {snippet || 'Empty page body'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Actions: Position Lock & Delete Link */}
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--an-line)]">
+                {/* Position Lock toggle button */}
+                <button
+                  type="button"
+                  onClick={() => togglePageLinkLock(sourcePageIdx, targetPageIdx)}
+                  className={`flex-1 py-1.5 px-2.5 rounded-lg border text-xs font-mono font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all ${
+                    isLocked
+                      ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                      : 'border-[var(--an-line)] hover:border-[#A47C43]/60 text-[var(--an-ink)]'
+                  }`}
+                  title={isLocked ? 'Click to unlock badge position' : 'Click to lock badge position'}
+                >
+                  {isLocked ? (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      <span>Position Locked</span>
+                    </>
+                  ) : (
+                    <>
+                      <Unlock className="w-3.5 h-3.5 opacity-60" />
+                      <span>Lock Position</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Delete Link button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    togglePageLink(sourcePageIdx, targetPageIdx);
+                    setActiveLinkedPreviewModal(null);
+                  }}
+                  className="py-1.5 px-3 rounded-lg border border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10 text-xs font-mono font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                  title="Delete this link connection"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Link</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* IN-APP HYPERLINK MODAL (replaces native window.prompt) */}
       {isLinkModalOpen && (
