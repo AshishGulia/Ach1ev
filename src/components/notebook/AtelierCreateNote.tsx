@@ -5154,7 +5154,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             }}
             title="Focus — note only (Default)"
           >
-            <Square className="w-4 h-4" />
+            <Square className="w-3.5 h-3.5" />
             <span>Focus</span>
           </button>
           <button
@@ -5167,16 +5167,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             }}
             title="Split — documents beside note"
           >
-            <Columns2 className="w-4 h-4" />
+            <Columns2 className="w-3.5 h-3.5" />
             <span>Split</span>
           </button>
         </div>
 
-
-
         {/* Open Book Button in Header */}
         <button
-          className="an-btn flex items-center gap-1.5"
+          className="an-btn flex items-center gap-1"
           style={{ borderColor: 'var(--an-brass)', color: 'var(--an-brass)' }}
           onClick={() => {
             setBookPickerTab('shelf');
@@ -5184,21 +5182,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           }}
           title="Open book in side add-on window beside note"
         >
-          <BookOpen className="w-4 h-4" />
+          <BookOpen className="w-3.5 h-3.5" />
           <span className="lbl">Side Book Window</span>
         </button>
-
-
-
-
-
-
-
-
-
-
-
-
 
         {/* Attach Button in Header */}
         <button
@@ -5208,7 +5194,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           onClick={() => setIsAttachOpen(true)}
           title="Attach a resource (YouTube, Web, PDF, Image, Audio)"
         >
-          <Paperclip className="w-4 h-4" />
+          <Paperclip className="w-3.5 h-3.5" />
           <span className="lbl">Attach</span>
         </button>
 
@@ -5220,7 +5206,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           title="Toggle attachments panel"
           aria-pressed={isAttachmentsDrawerOpen}
         >
-          <Layers className="w-4 h-4 text-[#A47C43]" />
+          <Layers className="w-3.5 h-3.5 text-[#A47C43]" />
         </button>
       </header>
 
