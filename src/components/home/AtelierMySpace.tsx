@@ -1103,7 +1103,10 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
             <i
               key={k}
               className={k < onBars ? 'on' : ''}
-              style={{ height: `${30 + k * 5}%` }}
+              style={{
+                height: `${30 + k * 5}%`,
+                background: k < onBars ? 'var(--acc)' : undefined,
+              }}
             />
           ))}
         </div>
@@ -1195,7 +1198,14 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
     return (
       <div className="atelier-v-dots">
         {Array.from({ length: totalDots }, (_, k) => (
-          <i key={k} className={k < onDots ? 'on' : ''} />
+          <i
+            key={k}
+            className={k < onDots ? 'on' : ''}
+            style={{
+              background: k < onDots ? 'var(--acc)' : undefined,
+              borderColor: k < onDots ? 'var(--acc)' : undefined,
+            }}
+          />
         ))}
       </div>
     );

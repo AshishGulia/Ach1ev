@@ -120,9 +120,9 @@ export const DEFAULT_SIDEBAR_SETTINGS: SidebarSettings = {
   showCalendar: true,
   showLibrary: true,
   showMyLibrary: true,
-  showMnemonics: false,
+  showMnemonics: true,
   showCommunity: true,
-  showLeisure: false,
+  showLeisure: true,
   showTalkToDev: true,
 };
 
