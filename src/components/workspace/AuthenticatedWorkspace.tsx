@@ -1957,7 +1957,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
                     )}
 
                     {activeView === 'roster' && (
-                      <div className="flex-1 h-full w-full overflow-hidden p-3 md:p-6 bg-transparent">
+                      <div className="flex-1 h-full w-full overflow-hidden p-1 sm:p-1.5 md:p-2 bg-transparent">
                         <RosterCalendarModal
                           isOpen={true}
                           isFullView={true}

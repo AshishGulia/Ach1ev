@@ -335,9 +335,14 @@ html[data-design="1"].dark .atelier-note-root .an-seg button[aria-pressed="true"
   flex: 1;
   min-height: 0;
   display: grid;
-  gap: 14px;
-  padding: 14px 18px 18px;
+  gap: 0;
+  padding: 0;
   overflow: hidden;
+}
+
+.an-ws.has-open-book {
+  gap: 14px;
+  padding: 10px 14px 14px;
 }
 
 .an-ws[data-layout="split"] {
@@ -358,6 +363,8 @@ html[data-design="1"].dark .atelier-note-root .an-seg button[aria-pressed="true"
 
 .an-ws[data-layout="focus"] {
   grid-template-columns: minmax(0, 1fr);
+  padding: 0 !important;
+  gap: 0 !important;
 }
 .an-ws[data-layout="focus"] .an-doc {
   display: none;
@@ -367,6 +374,7 @@ html[data-design="1"].dark .atelier-note-root .an-seg button[aria-pressed="true"
 .an-ws.has-maximized {
   grid-template-columns: 1fr !important;
   grid-template-rows: 1fr !important;
+  padding: 0 !important;
 }
 .an-ws.has-maximized .an-pane:not(.is-maximized) {
   display: none !important;
@@ -377,15 +385,45 @@ html[data-design="1"].dark .atelier-note-root .an-seg button[aria-pressed="true"
   height: 100% !important;
   width: 100% !important;
   z-index: 30;
+  border-radius: 0 !important;
+  border: none !important;
+  border-top: 1px solid var(--an-line) !important;
 }
 
 /* Windows Folder Style Mouse Cursor Resize Joystick Layout */
 .an-ws.has-resizer {
   display: grid !important;
   gap: 0 !important;
-  padding: 14px 18px 18px;
+  padding: 0;
   overflow: hidden;
   position: relative;
+}
+
+.an-ws.has-resizer.has-open-book {
+  padding: 10px 14px 14px !important;
+}
+
+.an-ws.has-resizer.no-book,
+.an-ws.has-resizer:not(.has-open-book),
+.an-ws.no-book,
+.an-ws:not(.has-open-book) {
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+.an-ws.no-book .an-pane.an-note,
+.an-ws:not(.has-open-book) .an-pane.an-note,
+.an-ws[data-layout="focus"] .an-pane.an-note {
+  border-radius: 0 !important;
+  border: none !important;
+  border-top: 1px solid var(--an-line) !important;
+  box-shadow: none !important;
+}
+
+.an-ws.has-open-book .an-pane {
+  border-radius: 16px !important;
+  border: 1px solid var(--an-line) !important;
+  box-shadow: var(--an-shadow) !important;
 }
 
 .an-ws.has-resizer[data-layout="stacked"] {
@@ -1290,10 +1328,15 @@ mark.hit {
 }
 
 .an-font-select {
-  max-width: 120px;
+  width: 82px !important;
+  max-width: 82px !important;
+  min-width: 0 !important;
   font-size: 11px !important;
-  padding: 4px 20px 4px 7px !important;
+  padding: 3px 18px 3px 6px !important;
   font-weight: 500;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .an-paper-mini-pills {
@@ -2216,14 +2259,30 @@ html.dark .an-ed .an-hand-underline {
   gap: 5px;
   font-family: var(--an-mono);
   font-size: 11.5px;
-  padding: 1px 9px;
+  padding: 1.5px 9px;
   border-radius: 999px;
   background: var(--an-sage-soft);
   color: var(--an-sage);
   vertical-align: 1px;
   line-height: 20px;
+  cursor: grab;
+  border: 1px solid color-mix(in srgb, var(--an-sage) 35%, transparent);
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.an-ed .ts:hover {
+  background: color-mix(in srgb, var(--an-sage) 24%, transparent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.an-ed .ts.is-locked {
   cursor: pointer;
-  border: 0;
+  border-style: solid;
+}
+
+.an-ed .ts:active {
+  cursor: grabbing;
 }
 
 .an-ed .flash {

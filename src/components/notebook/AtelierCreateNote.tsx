@@ -323,13 +323,8 @@ const CUSTOMIZABLE_RIBBON_TOOLS: Array<{
   { id: 'superscript', label: 'x² Superscript', icon: Superscript, title: 'Superscript' },
   { id: 'subscript', label: 'x₂ Subscript', icon: Subscript, title: 'Subscript' },
   { id: 'indent', label: 'Indent +/-', icon: IndentIncrease, title: 'Indent controls' },
-  { id: 'cloze', label: 'Cloze', icon: EyeOff, title: 'Hide selected text' },
-  { id: 'toggle', label: 'Toggle', icon: ChevronsDownUp, title: 'Collapsible toggle section' },
   { id: 'equation', label: 'Equation', icon: Sigma, title: 'Equation block' },
   { id: 'code', label: 'Code', icon: FileText, title: 'Code / formula block' },
-  { id: 'divider', label: 'Divider', icon: Minus, title: 'Divider line' },
-  { id: 'link', label: 'Link', icon: LinkIcon, title: 'Insert hyperlink' },
-  { id: 'date', label: 'Date Stamp', icon: CalendarClock, title: 'Insert date & time' },
   { id: 'youtube', label: 'YouTube', icon: CirclePlay, title: 'Attach YouTube video' },
   { id: 'image', label: 'Image', icon: ImageIcon, title: 'Insert image' },
   { id: 'clear', label: 'Clear Format', icon: RemoveFormatting, title: 'Clear formatting' },
@@ -363,20 +358,8 @@ const TOOL_GROUPS: Array<{
       { id: 'mnemonic', icon: Brain, label: 'Mnemonic block' },
       { id: 'flash', icon: Layers, label: 'Flashcard Q / A' },
       { id: 'hy', icon: Star, label: 'High-Yield badge' },
-      { id: 'cloze', icon: EyeOff, label: 'Cloze hide' },
-      { id: 'toggle', icon: ChevronsDownUp, label: 'Collapsible toggle' },
       { id: 'equation', icon: Sigma, label: 'Equation block' },
       { id: 'code', icon: FileText, label: 'Code / formula block' },
-      { id: 'divider', icon: Minus, label: 'Divider line' },
-    ],
-  },
-  {
-    category: 'Insert Link & Stamps',
-    items: [
-      { id: 'link', icon: LinkIcon, label: 'Insert link', kbd: 'Ctrl+L' },
-      { id: 'link-page', icon: Link2, label: 'Link Pages' },
-      { id: 'date', icon: CalendarClock, label: 'Date & time stamp' },
-      { id: 'timestamp', icon: Clock, label: 'Video timestamp' },
     ],
   },
   {
@@ -2581,11 +2564,26 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     );
   };
 
+  // Floating Timestamp Options Popover (Video Name, Relocate, Lock Position, Play Jump)
+  const [activeTsPopover, setActiveTsPopover] = useState<{
+    targetEl: HTMLElement;
+    resId?: string;
+    vidId?: string;
+    videoTitle: string;
+    timeSec: number;
+    isLocked: boolean;
+    isRelocating: boolean;
+    x: number;
+    y: number;
+  } | null>(null);
+  const draggedTsElementRef = useRef<HTMLElement | null>(null);
+
   const stampVideoTimestamp = (vid: VideoWindowState) => {
     const formatted = formatTime(vid.currentTime);
-    const stampHtml = `<button class="ts" contenteditable="false" data-res="${vid.id}" data-vid="${vid.vid}" data-t="${Math.floor(
+    const videoTitle = vid.title || 'Lecture Video';
+    const stampHtml = `<button class="ts" contenteditable="false" draggable="true" data-res="${vid.id}" data-vid="${vid.vid}" data-title="${encodeURIComponent(videoTitle)}" data-t="${Math.floor(
       vid.currentTime
-    )}"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play"><polygon points="6 3 20 12 6 21 6 3"/></svg>${formatted}</button>&nbsp;`;
+    )}" data-locked="false" title="Click for timestamp options & relocation"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>${formatted}</span></button>&nbsp;`;
     insertHtmlAtCursor(stampHtml);
     showToast(`Timestamp ${formatted} added to note`);
   };
@@ -3230,27 +3228,100 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       return;
     }
 
-    // Timestamp jump
+    // If currently relocating a timestamp, relocate it to the clicked position
+    if (activeTsPopover?.isRelocating && activeTsPopover.targetEl) {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        range.insertNode(activeTsPopover.targetEl);
+        const space = document.createTextNode('\u00A0');
+        activeTsPopover.targetEl.after(space);
+        triggerSave();
+        showToast('Timestamp relocated');
+        setActiveTsPopover(null);
+        return;
+      }
+    }
+
+    // Timestamp click: Open options popover (Video Name, Relocate, Lock Position, Play)
     const tsBtn = target.closest('.ts') as HTMLElement;
     if (tsBtn) {
       const resId = tsBtn.dataset.res;
       const targetTime = Number(tsBtn.dataset.t || '0');
       const fallbackVid = tsBtn.dataset.vid;
-      const targetRes = resources.find((r) => r.id === resId);
-      if (targetRes) {
-        openVideoWindow(targetRes, targetTime);
-      } else if (fallbackVid) {
-        const synthesized: AttachedResource = {
-          id: resId || `yt-${fallbackVid}`,
-          type: 'youtube',
-          title: 'Embedded Lecture Video',
-          vid: fallbackVid,
-          meta: 'YouTube',
-        };
-        setResources((prev) => (prev.some((r) => r.id === synthesized.id) ? prev : [...prev, synthesized]));
-        openVideoWindow(synthesized, targetTime);
-      } else {
-        showToast('That video is no longer attached');
+      const isLocked = tsBtn.dataset.locked === 'true';
+      const storedTitle = tsBtn.dataset.title ? decodeURIComponent(tsBtn.dataset.title) : '';
+      const matchedRes = resources.find((r) => r.id === resId);
+      const matchedWin = videoWindows.find((v) => v.id === resId || v.vid === fallbackVid);
+      const videoTitle = storedTitle || matchedRes?.title || matchedWin?.title || 'Lecture Video';
+
+      const rect = tsBtn.getBoundingClientRect();
+      setActiveTsPopover({
+        targetEl: tsBtn,
+        resId,
+        vidId: fallbackVid,
+        videoTitle,
+        timeSec: targetTime,
+        isLocked,
+        isRelocating: false,
+        x: Math.max(16, Math.min(window.innerWidth - 280, rect.left)),
+        y: Math.min(window.innerHeight - 200, rect.bottom + 8),
+      });
+      return;
+    }
+  };
+
+  const handleEditorTsDragStart = (e: React.DragEvent) => {
+    const target = e.target as HTMLElement;
+    const tsBtn = target?.closest('.ts') as HTMLElement | null;
+    if (tsBtn) {
+      if (tsBtn.dataset.locked === 'true') {
+        e.preventDefault();
+        showToast('Timestamp position is locked. Unlock in options to drag.');
+        return;
+      }
+      e.dataTransfer.setData('text/plain', tsBtn.dataset.t || '0');
+      e.dataTransfer.setData('application/achiev-ts-html', tsBtn.outerHTML);
+      draggedTsElementRef.current = tsBtn;
+    }
+  };
+
+  const handleEditorTsDragOver = (e: React.DragEvent) => {
+    if (draggedTsElementRef.current) {
+      e.preventDefault();
+    }
+  };
+
+  const handleEditorTsDrop = (e: React.DragEvent) => {
+    const tsHtml = e.dataTransfer.getData('application/achiev-ts-html');
+    if (tsHtml && draggedTsElementRef.current) {
+      e.preventDefault();
+      try {
+        draggedTsElementRef.current.remove();
+      } catch {}
+      draggedTsElementRef.current = null;
+      let range: Range | null = null;
+      if (document.caretRangeFromPoint) {
+        range = document.caretRangeFromPoint(e.clientX, e.clientY);
+      } else if ((document as any).caretPositionFromPoint) {
+        const pos = (document as any).caretPositionFromPoint(e.clientX, e.clientY);
+        if (pos) {
+          range = document.createRange();
+          range.setStart(pos.offsetNode, pos.offset);
+          range.collapse(true);
+        }
+      }
+      if (range) {
+        const temp = document.createElement('div');
+        temp.innerHTML = tsHtml;
+        const newEl = temp.firstElementChild;
+        if (newEl) {
+          range.insertNode(newEl);
+          const space = document.createTextNode('\u00A0');
+          newEl.after(space);
+          triggerSave();
+          showToast('Timestamp relocated');
+        }
       }
     }
   };
@@ -4875,24 +4946,34 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
   // Dynamic Grid Style for Workspace with Windows Folder Mouse Cursor Resize Joystick & Swappable Split Order
   const getDynamicWsStyle = (): React.CSSProperties => {
-    const padStyle: React.CSSProperties =
-      wsLeftPadPct > 0 || wsRightPadPct > 0
+    const isBookActive = visiblePanes.length > 0 && layout !== 'focus' && maximizedWindowId !== 'note';
+    const basePadding: React.CSSProperties = isBookActive
+      ? { padding: '10px 14px 14px' }
+      : { padding: 0 };
+    const padStyle: React.CSSProperties = {
+      ...basePadding,
+      ...(wsLeftPadPct > 0 || wsRightPadPct > 0
         ? {
-            paddingLeft: wsLeftPadPct > 0 ? `${wsLeftPadPct}%` : undefined,
-            paddingRight: wsRightPadPct > 0 ? `${wsRightPadPct}%` : undefined,
+            paddingLeft: wsLeftPadPct > 0 ? `${wsLeftPadPct}%` : isBookActive ? '14px' : '0px',
+            paddingRight: wsRightPadPct > 0 ? `${wsRightPadPct}%` : isBookActive ? '14px' : '0px',
           }
-        : {};
+        : {}),
+    };
     const isNoteFirst = noteSplitOrder === 'note-first';
 
     if (maximizedWindowId) {
       return {
         gridTemplateColumns: '1fr',
         gridTemplateRows: '1fr',
+        padding: 0,
+        gap: 0,
       };
     }
-    if (layout === 'focus') {
+    if (layout === 'focus' || !isBookActive) {
       return {
         gridTemplateColumns: '1fr',
+        padding: 0,
+        gap: 0,
         ...padStyle,
       };
     }
@@ -5184,7 +5265,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       {/* 2. Main Workspace Layout */}
       <section
         ref={wsRef as any}
-        className={`an-ws has-resizer ${maximizedWindowId ? 'has-maximized' : ''} ${
+        className={`an-ws has-resizer ${
+          visiblePanes.length > 0 && layout !== 'focus' && maximizedWindowId !== 'note'
+            ? 'has-open-book'
+            : 'no-book'
+        } ${maximizedWindowId ? 'has-maximized' : ''} ${
           isDraggingWsSplitter ? 'is-resizing' : ''
         }`}
         data-layout={layout}
@@ -6693,6 +6778,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                   triggerSave();
                                 }}
                                 onClick={handleEditorClick}
+                                onDragStart={handleEditorTsDragStart}
+                                onDragOver={handleEditorTsDragOver}
+                                onDrop={handleEditorTsDrop}
                                 onMouseMove={handleEditorMouseMove}
                                 onPointerDown={handleEditorPointerDown}
                                 onKeyDown={(e) => {
@@ -7251,6 +7339,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     triggerSave();
                   }}
                   onClick={handleEditorClick}
+                  onDragStart={handleEditorTsDragStart}
+                  onDragOver={handleEditorTsDragOver}
+                  onDrop={handleEditorTsDrop}
                   onMouseMove={handleEditorMouseMove}
                   onPointerDown={handleEditorPointerDown}
                   onKeyDown={(e) => {
@@ -8492,11 +8583,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               <span className="grow" />
               <button
                 className="stamp"
-                title="Insert timestamp into note"
+                title="Insert current video timestamp into note (relocatable)"
                 onClick={() => stampVideoTimestamp(win)}
               >
                 <Clock className="w-3.5 h-3.5" />
-                Timestamp
+                <span>+ Stamp @ {formatTime(win.currentTime)}</span>
               </button>
             </div>
           </div>
@@ -9738,6 +9829,126 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         onClose={() => setCloudSaveTarget(null)}
         onUploaded={({ webViewLink }) => showToast(`Uploaded to Drive (${webViewLink})`)}
       />
+
+      {/* Interactive Timestamp Options Popover (Video Name at Top, Relocate, Lock Position, Play) */}
+      {activeTsPopover && (
+        <div
+          className="fixed z-50 rounded-2xl p-3 shadow-2xl border text-xs animate-in fade-in duration-150"
+          style={{
+            left: `${activeTsPopover.x}px`,
+            top: `${activeTsPopover.y}px`,
+            minWidth: '240px',
+            maxWidth: '300px',
+            backgroundColor: 'var(--an-paper)',
+            borderColor: 'var(--an-line)',
+            color: 'var(--an-ink)',
+            boxShadow: '0 12px 32px -4px rgba(0,0,0,0.28)',
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Top Header: Video Name */}
+          <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[var(--an-line)]">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <CirclePlay className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span className="font-semibold truncate text-[11.5px]" title={activeTsPopover.videoTitle}>
+                {activeTsPopover.videoTitle}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTsPopover(null)}
+              className="p-1 rounded-md text-[var(--an-muted)] hover:text-[var(--an-ink)] hover:bg-[var(--an-line)]/30 cursor-pointer"
+              title="Close options"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            {/* Play Button */}
+            <button
+              type="button"
+              onClick={() => {
+                const { resId, vidId, timeSec } = activeTsPopover;
+                setActiveTsPopover(null);
+                const targetRes = resources.find((r) => r.id === resId);
+                if (targetRes) {
+                  openVideoWindow(targetRes, timeSec);
+                } else if (vidId) {
+                  const synthesized: AttachedResource = {
+                    id: resId || `yt-${vidId}`,
+                    type: 'youtube',
+                    title: activeTsPopover.videoTitle,
+                    vid: vidId,
+                    meta: 'YouTube',
+                  };
+                  setResources((prev) => (prev.some((r) => r.id === synthesized.id) ? prev : [...prev, synthesized]));
+                  openVideoWindow(synthesized, timeSec);
+                } else {
+                  showToast('That video is no longer attached');
+                }
+              }}
+              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl font-medium bg-[#A47C43]/15 text-[#A47C43] dark:text-[#f3d9a8] hover:bg-[#A47C43]/25 cursor-pointer transition-colors"
+            >
+              <Play className="w-3.5 h-3.5 shrink-0" />
+              <span>Play Video @ {formatTime(activeTsPopover.timeSec)}</span>
+            </button>
+
+            {/* Relocate Option */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTsPopover({ ...activeTsPopover, isRelocating: true });
+                showToast('Click anywhere in note to relocate timestamp, or drag the badge directly');
+              }}
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl font-medium hover:bg-[var(--an-line)]/30 cursor-pointer transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <Move className="w-3.5 h-3.5 text-[var(--an-muted)] shrink-0" />
+                <span>Relocate It</span>
+              </div>
+              <span className="text-[10px] text-[var(--an-muted)]">
+                {activeTsPopover.isRelocating ? 'Click Note' : 'Drag or Click'}
+              </span>
+            </button>
+
+            {/* Lock Position Button */}
+            <button
+              type="button"
+              onClick={() => {
+                const nextLocked = !activeTsPopover.isLocked;
+                activeTsPopover.targetEl.dataset.locked = nextLocked ? 'true' : 'false';
+                activeTsPopover.targetEl.setAttribute('draggable', nextLocked ? 'false' : 'true');
+                if (nextLocked) {
+                  activeTsPopover.targetEl.classList.add('is-locked');
+                } else {
+                  activeTsPopover.targetEl.classList.remove('is-locked');
+                }
+                setActiveTsPopover({ ...activeTsPopover, isLocked: nextLocked });
+                triggerSave();
+                showToast(nextLocked ? 'Timestamp position locked' : 'Timestamp position unlocked (draggable)');
+              }}
+              className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl font-medium cursor-pointer transition-colors ${
+                activeTsPopover.isLocked
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  : 'hover:bg-[var(--an-line)]/30 text-[var(--an-ink)]'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {activeTsPopover.isLocked ? (
+                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                ) : (
+                  <Unlock className="w-3.5 h-3.5 text-[var(--an-muted)] shrink-0" />
+                )}
+                <span>{activeTsPopover.isLocked ? 'Position Locked' : 'Lock Position'}</span>
+              </div>
+              <span className="text-[10px] opacity-75">
+                {activeTsPopover.isLocked ? 'Locked' : 'Unlocked'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 9. Toast Feedback Popup */}
       <div className={`an-toast ${isToastVisible ? 'on' : ''}`} role="status">

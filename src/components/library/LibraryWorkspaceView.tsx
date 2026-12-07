@@ -1281,7 +1281,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                                 flashBanner('Open Note Shelf to delete this notebook.');
                               }
                             }}
-                            className="p-1.5 rounded-lg text-stone-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 cursor-pointer transition-colors"
+                            className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 hover:border-rose-500/50 cursor-pointer transition-colors shadow-xs shrink-0 flex items-center justify-center"
                             title="Delete note"
                             aria-label={`Delete ${nb.title}`}
                           >
@@ -1472,7 +1472,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                                 setSelectedFileIds((prev) => prev.filter((x) => x !== doc.id));
                                 flashBanner(`Deleted "${doc.title || doc.fileName}".`);
                               }}
-                              className="p-1.5 rounded-lg text-stone-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                              className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 hover:border-rose-500/50 cursor-pointer transition-colors shadow-xs shrink-0 flex items-center justify-center"
                               title="Delete file"
                               aria-label={`Delete ${doc.title}`}
                             >

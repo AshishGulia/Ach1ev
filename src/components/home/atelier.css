@@ -955,14 +955,14 @@ html.dark .atelier-sticky,
 
 .atelier-sticky .atelier-task {
   min-height: 28px;
-  height: 28px;
-  padding: 0 6px;
+  height: auto;
+  padding: 2px 6px;
   margin: 0;
   border-radius: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .atelier-sticky .atelier-task:hover {
@@ -973,15 +973,17 @@ html.dark .atelier-sticky,
   font-family: "Caveat", cursive;
   font-size: 16.5px;
   font-weight: 500;
-  line-height: 28px;
-  height: 28px;
+  line-height: 1.35;
+  height: auto;
   margin: 0;
-  padding: 0;
+  padding: 2px 0;
   flex: 1;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
+  overflow-x: hidden;
+  overflow-y: visible;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   cursor: pointer;
   color: var(--note-ink);
 }
@@ -990,7 +992,7 @@ html.dark .atelier-sticky,
   appearance: none;
   width: 13px;
   height: 13px;
-  margin-top: 0;
+  margin-top: 5px;
   border-radius: 50%;
   border: 1.5px solid var(--note-ink);
   flex-shrink: 0;

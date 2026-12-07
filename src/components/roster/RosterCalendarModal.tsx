@@ -630,8 +630,8 @@ export const RosterCalendarModal: React.FC<RosterCalendarModalProps> = ({
 
   const mainCard = (
     <div
-      className={`themed-workspace-surface bg-[#fcfbf8] dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#382518] rounded-3xl shadow-xl w-full flex flex-col overflow-hidden relative transition-colors ${
-        isFullView ? 'h-full flex-1' : 'max-w-5xl h-[90vh]'
+      className={`themed-workspace-surface bg-[#fcfbf8] dark:bg-[#140e0a] border border-stone-200/80 dark:border-[#382518] rounded-xl md:rounded-2xl shadow-xl w-full flex flex-col overflow-hidden relative transition-colors ${
+        isFullView ? 'h-full flex-1' : 'max-w-6xl h-[94vh] sm:h-[96vh]'
       }`}
     >
       {/* Sleek Top Bar (No duplicate "My Space" button, no long banners, only right-end action buttons) */}
@@ -1646,7 +1646,7 @@ export const RosterCalendarModal: React.FC<RosterCalendarModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-1.5 sm:p-2.5 animate-in fade-in duration-150">
       {mainCard}
     </div>
   );
