@@ -49,6 +49,7 @@ import {
   HardDrive,
   Clock,
   ArrowLeft,
+  Minimize2,
 } from 'lucide-react';
 import { WebViewDocumentModal, WebViewDocPayload } from '../common/WebViewDocumentModal';
 import { CloudDriveSaveModal, CloudDriveTargetFile } from '../common/CloudDriveSaveModal';
@@ -141,10 +142,11 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
     });
   }, [notebooks]);
 
-  // Create folder dialog state
+  // Create folder dialog state & folders rail minimize state
   const [isNewFolderOpen, setIsNewFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderColor, setNewFolderColor] = useState(FOLDER_PALETTE[0]);
+  const [isRailMinimized, setIsRailMinimized] = useState(false);
 
   // Upload & preview state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -837,15 +839,12 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
           <div className="flex items-center p-1 rounded-xl bg-stone-100 dark:bg-[#231912] border border-stone-200 dark:border-[#3a281b]">
             <button
               type="button"
-              onClick={() => setActiveTab('notes')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-                activeTab === 'notes'
-                  ? 'themed-accent-btn bg-[#8f5f2c] text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
-              }`}
+              onClick={() => setIsNewFolderOpen(true)}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-[#A47C43]/15 text-[#735222] dark:text-amber-300 hover:bg-[#A47C43]/25 cursor-pointer"
+              title="Create New Folder"
             >
-              <StickyNote className="w-3.5 h-3.5" />
-              <span>Notes ({notebooks.length})</span>
+              <FolderPlus className="w-3.5 h-3.5" />
+              <span>New Folder</span>
             </button>
             <button
               type="button"
@@ -988,85 +987,89 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
       {/* Main Split Explorer Workspace: Left Folders Rail + Device-Height Scrollable Details List */}
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
         {/* Folders Column */}
-        <aside className="md:w-36 lg:w-40 shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-[#382518] bg-white/45 dark:bg-[#140d09]/65 p-3 overflow-y-auto custom-scrollbar space-y-1.5">
-          <div className="pb-2 mb-1 border-b border-stone-200 dark:border-[#382518]">
+        <aside className={`shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-stone-800 bg-white/45 dark:bg-stone-900/65 p-3 overflow-y-auto custom-scrollbar space-y-1.5 transition-all ${isRailMinimized ? 'md:w-14' : 'md:w-36 lg:w-40'}`}>
+          <div className="pb-2 mb-1 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+            {!isRailMinimized && (
+              <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-stone-400">
+                Folders
+              </span>
+            )}
             <button
               type="button"
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  const evt = new CustomEvent('medden_navigate', { detail: { view: 'home' } });
-                  window.dispatchEvent(evt);
-                }
-              }}
-              title="Back to Dashboard"
-              className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-stone-300 dark:border-[#3d291c] bg-white/80 dark:bg-[#1f150f] hover:border-[#A47C43] text-stone-700 dark:text-[#e6d6c3] text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+              onClick={() => setIsRailMinimized((v) => !v)}
+              className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-stone-600 dark:text-stone-300 cursor-pointer mx-auto"
+              title={isRailMinimized ? 'Expand folders column' : 'Minimize folders column'}
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#A47C43]" />
-              <span>Back</span>
+              <Minimize2 className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="flex items-center justify-between px-1.5 pb-1">
-            <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-[#a69079]">
-              {activeTab === 'notes' ? 'Notes Folders' : 'File Folders'}
-            </span>
-          </div>
 
-          {(activeTab === 'notes' ? notesFolders : fileFolders).map((folder) => {
-            const isSelected =
-              activeTab === 'notes'
-                ? selectedNotesFolderId === folder.id
-                : selectedFilesFolderId === folder.id;
-            const isDefault =
-              folder.id === DEFAULT_NOTES_FOLDER_ID || folder.id === DEFAULT_FILES_FOLDER_ID;
-            const itemCount =
-              activeTab === 'notes'
-                ? folder.id === DEFAULT_NOTES_FOLDER_ID
-                  ? notebooks.length
-                  : notebooks.filter((n) => notebookFolderMap[n.id] === folder.id).length
-                : folder.id === DEFAULT_FILES_FOLDER_ID
-                ? uploadedDocs.length
-                : uploadedDocs.filter((d) => d.folderId === folder.id).length;
-
-            return (
-              <div
-                key={folder.id}
-                onClick={() =>
-                  activeTab === 'notes'
-                    ? setSelectedNotesFolderId(folder.id)
-                    : setSelectedFilesFolderId(folder.id)
-                }
-                className={`group flex items-center justify-between gap-2 px-3 py-2 rounded-xl border cursor-pointer transition-all ${
-                  isSelected
-                    ? 'bg-[#A47C43]/16 border-[#A47C43]/50 text-stone-900 dark:text-[#f6e8d4] font-semibold shadow-2xs'
-                    : 'bg-white/60 dark:bg-[#1c140e]/60 border-stone-200/70 dark:border-[#352317] text-stone-700 dark:text-[#cbb9a3] hover:border-[#A47C43]/35'
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <Folder
-                    className="w-4 h-4 shrink-0"
-                    style={{ color: folder.color, fill: `${folder.color}33` }}
-                  />
-                  <span className="text-xs truncate">{folder.name}</span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[10px] font-mono opacity-75 tabular-nums">{itemCount}</span>
-                  {!isDefault && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteCustomFolder(folder.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 text-stone-400 hover:text-red-500 cursor-pointer"
-                      title="Delete folder"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
+          {!isRailMinimized && (
+            <>
+              <div className="flex items-center justify-between px-1.5 pb-1">
+                <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-stone-400">
+                  {activeTab === 'notes' ? 'Notes Folders' : 'File Folders'}
+                </span>
               </div>
-            );
-          })}
+
+              {(activeTab === 'notes' ? notesFolders : fileFolders).map((folder) => {
+                const isSelected =
+                  activeTab === 'notes'
+                    ? selectedNotesFolderId === folder.id
+                    : selectedFilesFolderId === folder.id;
+                const isDefault =
+                  folder.id === DEFAULT_NOTES_FOLDER_ID || folder.id === DEFAULT_FILES_FOLDER_ID;
+                const itemCount =
+                  activeTab === 'notes'
+                    ? folder.id === DEFAULT_NOTES_FOLDER_ID
+                      ? notebooks.length
+                      : notebooks.filter((n) => notebookFolderMap[n.id] === folder.id).length
+                    : folder.id === DEFAULT_FILES_FOLDER_ID
+                    ? uploadedDocs.length
+                    : uploadedDocs.filter((d) => d.folderId === folder.id).length;
+
+                return (
+                  <div
+                    key={folder.id}
+                    onClick={() =>
+                      activeTab === 'notes'
+                        ? setSelectedNotesFolderId(folder.id)
+                        : setSelectedFilesFolderId(folder.id)
+                    }
+                    className={`group flex items-center justify-between gap-2 px-3 py-2 rounded-xl border cursor-pointer transition-all ${
+                      isSelected
+                        ? 'bg-[#A47C43]/16 border-[#A47C43]/50 text-stone-900 dark:text-[#f6e8d4] font-semibold shadow-2xs'
+                        : 'bg-white/60 dark:bg-stone-900/60 border-stone-200/70 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-[#A47C43]/35'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Folder
+                        className="w-4 h-4 shrink-0"
+                        style={{ color: folder.color, fill: `${folder.color}33` }}
+                      />
+                      <span className="text-xs truncate">{folder.name}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[10px] font-mono opacity-75 tabular-nums">{itemCount}</span>
+                      {!isDefault && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteCustomFolder(folder.id);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 p-0.5 text-stone-400 hover:text-red-500 cursor-pointer"
+                          title="Delete folder"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
         </aside>
 
         {/* Scrollable Viewport-Fitted Explorer Detail List */}

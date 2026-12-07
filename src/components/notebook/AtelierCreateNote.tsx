@@ -5032,16 +5032,19 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
         {/* Open Book Button in Header */}
         <button
-          className="an-btn"
+          className="an-btn flex items-center gap-1.5"
           style={{ borderColor: 'var(--an-brass)', color: 'var(--an-brass)' }}
           onClick={() => {
             setBookPickerTab('shelf');
             setIsBookPickerOpen(true);
           }}
-          title="Open a book or upload document"
+          title="Open book in side add-on window beside note"
         >
-          <BookOpen className="w-4 h-4" />
-          <span className="lbl">Book</span>
+          <div className="flex items-center gap-1 relative">
+            <BookOpen className="w-4 h-4" />
+            <Columns2 className="w-3 h-3 opacity-80" />
+          </div>
+          <span className="lbl">Side Book Window</span>
         </button>
 
 
