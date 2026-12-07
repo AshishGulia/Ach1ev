@@ -105,6 +105,7 @@ import {
   Image as ImageIcon,
   Users,
   UserPlus,
+  Minimize2,
 } from 'lucide-react';
 
 export type SettingsTabId =
@@ -1348,8 +1349,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   style={settingsToggleBtnStyle}
                   className="raw-icon-btn hidden sm:flex w-full group items-center justify-center py-1 transition-all hover:brightness-110 active:scale-[0.97] cursor-pointer shadow-2xs"
                 >
-                  <ArrowLeft
-                    className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:-translate-x-1"
+                  <Minimize2
+                    className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:scale-95"
                     style={{ color: sb.toggleBtnText }}
                   />
                 </button>
@@ -1362,8 +1363,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 style={settingsToggleBtnStyle}
                 className="raw-icon-btn sm:hidden w-full group flex items-center justify-center py-1 cursor-pointer transition-all hover:brightness-110"
               >
-                <ArrowLeft
-                  className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:-translate-x-1"
+                <Minimize2
+                  className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:scale-95"
                   style={{ color: sb.toggleBtnText }}
                 />
               </button>

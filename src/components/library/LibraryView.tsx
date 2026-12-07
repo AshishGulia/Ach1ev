@@ -1013,15 +1013,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               </div>
             </div>
 
-            {/* Hide Column Button matching Main Sidebar */}
+            {/* Minimize Column Button matching Main Sidebar */}
             <button
               type="button"
               onClick={() => setIsAsideOpen(false)}
               className="themed-soft-pill w-full group flex items-center justify-center py-1 mb-2 rounded-lg bg-[#e6d9c4] hover:bg-[#dacab0] dark:bg-black/40 dark:hover:bg-black/60 border border-[#b8975a]/45 dark:border-amber-900/40 text-[#4a321f] dark:text-amber-300 dark:hover:text-amber-100 transition-all shadow-xs active:scale-[0.97] cursor-pointer"
-              title="Hide Library Sections Column to expand Almirah"
-              aria-label="Hide column"
+              title="Minimize Library Sections Column to expand Almirah"
+              aria-label="Minimize column"
             >
-              <ArrowLeft className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:-translate-x-1" />
+              <Minimize2 className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:scale-95" />
             </button>
 
             <div className="shelfwise-stats">

@@ -19,6 +19,7 @@ import {
   MoreHorizontal,
   FolderOpen,
   Target,
+  Minimize2,
 } from 'lucide-react';
 
 // Authentic Bookshelf / Almirah SVG Icon
@@ -539,8 +540,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   style={toggleBtnStyle}
                   className={`raw-icon-btn w-full group flex items-center justify-center py-1 transition-all shadow-xs hover:brightness-110 active:scale-[0.97] cursor-pointer ${leatherBtnCls}`}
                 >
-                  <ArrowLeft
-                    className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:-translate-x-1"
+                  <Minimize2
+                    className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:scale-95"
                     style={{ color: sb.toggleBtnText }}
                   />
                 </button>

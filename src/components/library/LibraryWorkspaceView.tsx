@@ -819,42 +819,42 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   return (
     <div className="themed-workspace-surface flex-1 h-[calc(100dvh-44px)] max-h-full w-full overflow-hidden flex flex-col bg-transparent">
       {/* Top Library Header & Switcher */}
-      <header className="themed-glass-bar shrink-0 px-4 sm:px-6 py-3 border-b border-stone-200/80 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-end gap-3">
+      <header className="themed-glass-bar shrink-0 px-3 sm:px-4 py-1 border-b border-stone-200/70 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-end gap-1.5">
 
         {/* Category Switcher + Search + Quick Actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center p-1 rounded-xl bg-stone-100 dark:bg-[#231912] border border-stone-200 dark:border-[#3a281b]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center p-0.5 rounded-lg bg-stone-100 dark:bg-[#231912] border border-stone-200 dark:border-[#3a281b]">
             <button
               type="button"
               onClick={() => setIsNewFolderOpen(true)}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-[#A47C43]/15 text-[#735222] dark:text-amber-300 hover:bg-[#A47C43]/25 cursor-pointer"
+              className="px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 bg-[#A47C43]/15 text-[#735222] dark:text-amber-300 hover:bg-[#A47C43]/25 cursor-pointer"
               title="Create New Folder"
             >
-              <FolderPlus className="w-3.5 h-3.5" />
+              <FolderPlus className="w-3 h-3" />
               <span>New Folder</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('files')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer ${
                 activeTab === 'files'
-                  ? 'themed-accent-btn bg-[#8f5f2c] text-white shadow-xs'
+                  ? 'themed-accent-btn bg-[#8f5f2c] text-white shadow-2xs'
                   : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-3 h-3" />
               <span>Recent Files ({uploadedDocs.length + uploadedWorkspaceBooks.length})</span>
             </button>
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3 h-3 text-stone-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={activeTab === 'notes' ? 'Search notes...' : 'Search files...'}
-              className="pl-8 pr-3 py-1.5 rounded-xl border border-stone-200 dark:border-[#382518] bg-white/90 dark:bg-[#1a120d] text-xs text-stone-800 dark:text-stone-100 outline-none focus:border-[#A47C43] w-40 sm:w-52"
+              className="pl-7 pr-2.5 py-1 rounded-lg border border-stone-200 dark:border-[#382518] bg-white/90 dark:bg-[#1a120d] text-[11px] text-stone-800 dark:text-stone-100 outline-none focus:border-[#A47C43] w-36 sm:w-48 h-7"
             />
           </div>
 
@@ -862,10 +862,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
             type="button"
             onClick={handleChangeDestinationClick}
             title={`Current device save folder: ${destLabel}. Click to change destination folder.`}
-            className="themed-soft-pill px-3 py-1.5 rounded-xl border border-stone-300 dark:border-[#3d291c] bg-white/80 dark:bg-[#1f150f] hover:border-[#A47C43] text-stone-700 dark:text-[#e6d6c3] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            className="themed-soft-pill px-2.5 py-1 rounded-lg border border-stone-300 dark:border-[#3d291c] bg-white/80 dark:bg-[#1f150f] hover:border-[#A47C43] text-stone-700 dark:text-[#e6d6c3] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer h-7"
           >
-            <HardDrive className="w-3.5 h-3.5 text-[#A47C43]" />
-            <span className="hidden sm:inline max-w-[160px] truncate">{destLabel}</span>
+            <HardDrive className="w-3 h-3 text-[#A47C43]" />
+            <span className="hidden sm:inline max-w-[140px] truncate">{destLabel}</span>
             <span className="text-[#8f5f2c] dark:text-amber-300 font-bold">· Change Destination</span>
           </button>
 
@@ -882,12 +882,12 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                 type="button"
                 disabled={isUploading}
                 onClick={handleUploadClick}
-                className="themed-accent-btn px-3 py-1.5 rounded-xl bg-[#8f5f2c] hover:bg-[#734a1f] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
+                className="themed-accent-btn px-2.5 py-1 rounded-lg bg-[#8f5f2c] hover:bg-[#734a1f] text-white text-[11px] font-semibold flex items-center gap-1 shadow-2xs cursor-pointer disabled:opacity-60 h-7"
               >
                 {isUploading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-3 h-3 animate-spin" />
                 ) : (
-                  <UploadCloud className="w-3.5 h-3.5" />
+                  <UploadCloud className="w-3 h-3" />
                 )}
                 <span>{isUploading ? 'Scanning...' : 'Upload PDF / File'}</span>
               </button>
@@ -965,32 +965,54 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
       {/* Main Split Explorer Workspace: Left Folders Rail + Device-Height Scrollable Details List */}
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
         {/* Folders Column */}
-        <aside className={`shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-stone-800 bg-white/45 dark:bg-stone-900/65 p-3 overflow-y-auto custom-scrollbar space-y-1.5 transition-all ${isRailMinimized ? 'md:w-14' : 'md:w-36 lg:w-40'}`}>
-          <div className="pb-2 mb-1 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
-            {!isRailMinimized ? (
-              <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-stone-400">
-                Folders
-              </span>
-            ) : (
-              <span
-                className="text-[10px] font-mono uppercase tracking-widest font-bold text-stone-500 dark:text-stone-400 mx-auto py-2"
-                style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
-              >
-                Folders
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsRailMinimized((v) => !v)}
-              className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-stone-600 dark:text-stone-300 cursor-pointer mx-auto"
-              title={isRailMinimized ? 'Expand folders column' : 'Minimize folders column'}
-            >
-              <Minimize2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {!isRailMinimized && (
+        <aside
+          className={`shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-stone-800 bg-white/45 dark:bg-stone-900/65 p-2 sm:p-3 overflow-y-auto custom-scrollbar transition-all ${
+            isRailMinimized ? 'md:w-14 flex flex-col justify-between h-full' : 'md:w-36 lg:w-40 space-y-1.5'
+          }`}
+        >
+          {isRailMinimized ? (
             <>
+              {/* Top: Expand Toggle */}
+              <div className="flex justify-center pb-2 border-b border-stone-200 dark:border-stone-800 w-full">
+                <button
+                  type="button"
+                  onClick={() => setIsRailMinimized(false)}
+                  className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-stone-600 dark:text-stone-300 cursor-pointer mx-auto"
+                  title="Expand folders column"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Bottom: Rotated 180° Folders Text */}
+              <div className="mt-auto pb-4 flex justify-center w-full">
+                <span
+                  className="text-[10px] font-mono uppercase tracking-widest font-bold text-stone-500 dark:text-stone-400 select-none py-2"
+                  style={{
+                    writingMode: 'vertical-rl',
+                    transform: 'rotate(180deg)',
+                  }}
+                >
+                  Folders
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="pb-2 mb-1 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+                <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-stone-400">
+                  Folders
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsRailMinimized(true)}
+                  className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-stone-600 dark:text-stone-300 cursor-pointer"
+                  title="Minimize folders column"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
               <div className="flex items-center justify-between px-1.5 pb-1">
                 <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-stone-400">
                   {activeTab === 'notes' ? 'Notes Folders' : 'File Folders'}
@@ -1099,34 +1121,30 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="themed-glass-card flex-1 min-h-0 flex flex-col rounded-2xl border border-stone-200/90 dark:border-[#382518] bg-white/88 dark:bg-[#17100b]/92 overflow-hidden shadow-xs">
-                {/* Sticky Explorer Column Header */}
-                <div className="shrink-0 grid grid-cols-[36px_minmax(0,1fr)_96px_150px] md:grid-cols-[40px_minmax(220px,2.2fr)_90px_145px_110px_138px] items-center gap-2 px-3 sm:px-4 py-2.5 border-b border-stone-200/90 dark:border-[#362417] bg-stone-100/80 dark:bg-[#22160f]/95 text-[11px] font-mono uppercase tracking-wider font-bold text-stone-600 dark:text-[#b79a79]">
+              <div className="flex-1 min-h-0 flex flex-col bg-transparent overflow-hidden">
+                {/* Explorer Column Header - directly printed on background */}
+                <div className="shrink-0 grid grid-cols-[24px_minmax(0,1fr)_96px_150px] md:grid-cols-[24px_minmax(220px,2.2fr)_90px_145px_110px_138px] items-center gap-2 px-2 sm:px-3 py-2 border-b border-stone-300/60 dark:border-stone-700/60 bg-transparent text-[11px] font-mono uppercase tracking-wider font-bold text-stone-600 dark:text-[#b79a79]">
                   <div className="flex items-center justify-center">
-                    <button
-                      type="button"
-                      onClick={toggleSelectAllNotes}
+                    <input
+                      type="checkbox"
+                      ref={(el) => {
+                        if (el) el.indeterminate = someNotesSelected;
+                      }}
+                      checked={allNotesSelected}
+                      onChange={toggleSelectAllNotes}
                       aria-label={allNotesSelected ? 'Deselect all notes' : 'Select all notes'}
-                      className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer text-[#8f5f2c] dark:text-amber-300"
-                    >
-                      {allNotesSelected ? (
-                        <CheckSquare className="w-4 h-4" />
-                      ) : someNotesSelected ? (
-                        <MinusSquare className="w-4 h-4" />
-                      ) : (
-                        <Square className="w-4 h-4 opacity-70" />
-                      )}
-                    </button>
+                      className="w-3.5 h-3.5 rounded border border-stone-400 dark:border-stone-600 cursor-pointer accent-[#8f5f2c]"
+                    />
                   </div>
                   <div>Name &amp; Inner Text</div>
                   <div className="hidden md:block">Type</div>
                   <div className="hidden sm:block">Folder</div>
                   <div className="hidden md:block">Modified</div>
-                  <div className="text-right pr-1">Actions</div>
+                  <div></div>
                 </div>
 
-                {/* Device-Sized Scrollable Note Detail Rows */}
-                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-stone-200/75 dark:divide-[#2e1e13]">
+                {/* Device-Sized Scrollable Note Detail Rows - directly printed on background */}
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-stone-300/40 dark:divide-stone-700/40">
                   {filteredNotebooks.map((nb) => {
                     const currentFolderId = notebookFolderMap[nb.id] || DEFAULT_NOTES_FOLDER_ID;
                     const firstPage = nb.pages?.[0];
@@ -1137,29 +1155,24 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                       <div
                         key={nb.id}
                         onClick={() => onOpenNotebook(nb)}
-                        className={`grid grid-cols-[36px_minmax(0,1fr)_96px_150px] md:grid-cols-[40px_minmax(220px,2.2fr)_90px_145px_110px_138px] items-center gap-2 px-3 sm:px-4 py-3.5 min-h-[78px] cursor-pointer transition-colors ${
+                        className={`grid grid-cols-[24px_minmax(0,1fr)_96px_150px] md:grid-cols-[24px_minmax(220px,2.2fr)_90px_145px_110px_138px] items-center gap-2 px-2 sm:px-3 py-3 min-h-[72px] cursor-pointer transition-colors ${
                           isChecked
                             ? 'bg-[#A47C43]/14 dark:bg-[#A47C43]/16'
-                            : 'hover:bg-stone-100/70 dark:hover:bg-[#231810]/85'
+                            : 'hover:bg-stone-500/10 dark:hover:bg-white/5'
                         }`}
                       >
-                        {/* Tickbox */}
+                        {/* Tickbox - clean inner small selection box */}
                         <div
                           className="flex items-center justify-center"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <button
-                            type="button"
-                            onClick={() => toggleSelectNote(nb.id)}
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleSelectNote(nb.id)}
                             aria-label={`Select note ${nb.title}`}
-                            className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer text-[#8f5f2c] dark:text-amber-300"
-                          >
-                            {isChecked ? (
-                              <CheckSquare className="w-4 h-4" />
-                            ) : (
-                              <Square className="w-4 h-4 opacity-55" />
-                            )}
-                          </button>
+                            className="w-3.5 h-3.5 rounded border border-stone-400 dark:border-stone-600 cursor-pointer accent-[#8f5f2c]"
+                          />
                         </div>
 
                         {/* Name + Visible Multi-Line Content Preview */}
@@ -1302,24 +1315,20 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                   </button>
                 </div>
               ) : (
-                <div className="themed-glass-card flex-1 min-h-0 flex flex-col rounded-2xl border border-stone-200/90 dark:border-[#382518] bg-white/88 dark:bg-[#17100b]/92 overflow-hidden shadow-xs">
-                  {/* Sticky File Explorer Column Header */}
-                  <div className="shrink-0 grid grid-cols-[36px_minmax(0,1fr)_148px] md:grid-cols-[40px_minmax(220px,2.2fr)_80px_135px_125px_156px] items-center gap-2 px-3 sm:px-4 py-2.5 border-b border-stone-200/90 dark:border-[#362417] bg-stone-100/80 dark:bg-[#22160f]/95 text-[11px] font-mono uppercase tracking-wider font-bold text-stone-600 dark:text-[#b79a79]">
+                <div className="flex-1 min-h-0 flex flex-col bg-transparent overflow-hidden">
+                  {/* Sticky File Explorer Column Header - directly printed on background */}
+                  <div className="shrink-0 grid grid-cols-[24px_minmax(0,1fr)_148px] md:grid-cols-[24px_minmax(220px,2.2fr)_80px_135px_125px_156px] items-center gap-2 px-2 sm:px-3 py-2 border-b border-stone-300/60 dark:border-stone-700/60 bg-transparent text-[11px] font-mono uppercase tracking-wider font-bold text-stone-600 dark:text-[#b79a79]">
                     <div className="flex items-center justify-center">
-                      <button
-                        type="button"
-                        onClick={toggleSelectAllFiles}
+                      <input
+                        type="checkbox"
+                        ref={(el) => {
+                          if (el) el.indeterminate = someFilesSelected;
+                        }}
+                        checked={allFilesSelected}
+                        onChange={toggleSelectAllFiles}
                         aria-label={allFilesSelected ? 'Deselect all files' : 'Select all files'}
-                        className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer text-[#8f5f2c] dark:text-amber-300"
-                      >
-                        {allFilesSelected ? (
-                          <CheckSquare className="w-4 h-4" />
-                        ) : someFilesSelected ? (
-                          <MinusSquare className="w-4 h-4" />
-                        ) : (
-                          <Square className="w-4 h-4 opacity-70" />
-                        )}
-                      </button>
+                        className="w-3.5 h-3.5 rounded border border-stone-400 dark:border-stone-600 cursor-pointer accent-[#8f5f2c]"
+                      />
                     </div>
                     <div>File Name &amp; Details</div>
                     <div className="hidden md:block">Type</div>
@@ -1328,8 +1337,8 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                     <div></div>
                   </div>
 
-                  {/* Viewport-Fitted Scrollable Explorer List */}
-                  <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-stone-200/75 dark:divide-[#2e1e13]">
+                  {/* Viewport-Fitted Scrollable Explorer List - directly printed on background */}
+                  <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-stone-300/40 dark:divide-stone-700/40">
                     {filteredDocs.map((doc) => {
                       const currentFolder = fileFolders.find(
                         (f) => f.id === (doc.folderId || DEFAULT_FILES_FOLDER_ID)
@@ -1345,29 +1354,24 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                             setOpenMenuDocId(null);
                             handleSingleClickDoc(doc);
                           }}
-                          className={`relative grid grid-cols-[36px_minmax(0,1fr)_148px] md:grid-cols-[40px_minmax(220px,2.2fr)_80px_135px_125px_156px] items-center gap-2 px-3 sm:px-4 py-3 min-h-[68px] cursor-pointer transition-colors ${
+                          className={`relative grid grid-cols-[24px_minmax(0,1fr)_148px] md:grid-cols-[24px_minmax(220px,2.2fr)_80px_135px_125px_156px] items-center gap-2 px-2 sm:px-3 py-3 min-h-[64px] cursor-pointer transition-colors ${
                             isChecked
                               ? 'bg-[#A47C43]/14 dark:bg-[#A47C43]/16'
-                              : 'hover:bg-stone-100/70 dark:hover:bg-[#231810]/85'
+                              : 'hover:bg-stone-500/10 dark:hover:bg-white/5'
                           }`}
                         >
-                          {/* Multi-Select Checkbox */}
+                          {/* Multi-Select Checkbox - clean inner small selection box */}
                           <div
                             className="flex items-center justify-center"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <button
-                              type="button"
-                              onClick={() => toggleSelectFile(doc.id)}
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleSelectFile(doc.id)}
                               aria-label={`Select file ${doc.title || doc.fileName}`}
-                              className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer text-[#8f5f2c] dark:text-amber-300"
-                            >
-                              {isChecked ? (
-                                <CheckSquare className="w-4 h-4" />
-                              ) : (
-                                <Square className="w-4 h-4 opacity-55" />
-                              )}
-                            </button>
+                              className="w-3.5 h-3.5 rounded border border-stone-400 dark:border-stone-600 cursor-pointer accent-[#8f5f2c]"
+                            />
                           </div>
 
                           {/* Icon + Detail Name + Preview */}
