@@ -5555,6 +5555,9 @@ export interface ShelfRoomProps {
   notebooks?: Notebook[];
   driveBooks?: MedicalBook[];
   almirahsOnly?: boolean;
+  shelfZoom?: number;
+  onChangeShelfZoom?: React.Dispatch<React.SetStateAction<number>>;
+  hideInlineZoomBar?: boolean;
 }
 
 export default function ShelfRoom({
@@ -5564,6 +5567,9 @@ export default function ShelfRoom({
   notebooks = [],
   driveBooks = [],
   almirahsOnly = false,
+  shelfZoom: externalShelfZoom,
+  onChangeShelfZoom,
+  hideInlineZoomBar = false,
 }: ShelfRoomProps) {
   const [data, save] = useStored();
   const [internalNight, setInternalNight] = useState<boolean>(() => {
@@ -5647,7 +5653,7 @@ export default function ShelfRoom({
   const idx = Math.max(0, Math.min(at, Math.max(data.length - 1, 0)));
   const current = data[idx] ?? data[0];
 
-  const [shelfZoom, setShelfZoom] = useState<number>(() => {
+  const [internalShelfZoom, setInternalShelfZoom] = useState<number>(() => {
     try {
       const saved = parseInt(
         localStorage.getItem('achiev_shelf_zoom_pct') ?? localStorage.getItem('ach1ev_shelf_zoom_pct') ?? '100',
@@ -5657,6 +5663,9 @@ export default function ShelfRoom({
     } catch {}
     return 100;
   });
+
+  const shelfZoom = externalShelfZoom !== undefined ? externalShelfZoom : internalShelfZoom;
+  const setShelfZoom = onChangeShelfZoom ?? setInternalShelfZoom;
 
   useEffect(() => {
     try {
@@ -6001,77 +6010,81 @@ export default function ShelfRoom({
     data.flatMap((a) => a.shelves).find((s) => s.id === activeAddTargetFolder?.shelfId);
 
   return (
-    <div style={{ maxWidth: 1180, margin: '0 auto', padding: '6px 6px', font: '14px system-ui', position: 'relative' }}>
+    <div style={{ maxWidth: 1180, margin: '0 auto', padding: '2px 2px', font: '14px system-ui', position: 'relative' }}>
       <style>{CSS}</style>
 
-      {/* Floating Shelf Pick-and-Drop Banner + Zoom Control Bar */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1"
-        style={{ position: 'relative', zIndex: 25 }}
-      >
-        {pickedBook ? (
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border shadow-sm backdrop-blur-md text-xs font-semibold"
-            style={{
-              background: night ? 'rgba(68, 42, 16, 0.9)' : 'rgba(254, 243, 199, 0.95)',
-              borderColor: 'rgba(245, 158, 11, 0.7)',
-              color: night ? '#fef3c7' : '#78350f',
-            }}
-          >
-            <Move className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span className="truncate max-w-[230px]">
-              Picked &ldquo;{pickedBook.book.title}&rdquo; · Drag or click Drop Here on any open section
-            </span>
-            <button
-              type="button"
-              onClick={() => setPickedBook(null)}
-              className="px-2 py-0.5 rounded-full bg-black/15 hover:bg-black/25 text-[10.5px] font-bold cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <span />
-        )}
+      {/* Floating Shelf Pick-and-Drop Banner (Zoom moved up to top ribbon when hideInlineZoomBar is true) */}
+      {(pickedBook || !hideInlineZoomBar) && (
         <div
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-full border shadow-sm backdrop-blur-md"
-          style={{
-            background: night ? 'rgba(20, 14, 10, 0.78)' : 'rgba(253, 250, 244, 0.85)',
-            borderColor: night ? 'rgba(212, 175, 55, 0.3)' : 'rgba(139, 98, 45, 0.25)',
-            color: night ? '#efe4d4' : '#2b2118',
-          }}
+          className="flex flex-wrap items-center justify-between gap-2 mb-1.5 px-1"
+          style={{ position: 'relative', zIndex: 25 }}
         >
-          <button
-            type="button"
-            onClick={() => setShelfZoom((z) => Math.max(60, z - 10))}
-            disabled={shelfZoom <= 60}
-            className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
-            title="Zoom out Shelf"
-            aria-label="Zoom out shelf"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShelfZoom(100)}
-            className="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer flex items-center gap-1"
-            title="Reset Shelf Zoom to 100%"
-          >
-            <span>Shelf {shelfZoom}%</span>
-            {shelfZoom !== 100 && <RotateCcw className="w-2.5 h-2.5 opacity-70" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShelfZoom((z) => Math.min(160, z + 10))}
-            disabled={shelfZoom >= 160}
-            className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
-            title="Zoom in Shelf"
-            aria-label="Zoom in shelf"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
+          {pickedBook ? (
+            <div
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border shadow-sm backdrop-blur-md text-xs font-semibold"
+              style={{
+                background: night ? 'rgba(68, 42, 16, 0.9)' : 'rgba(254, 243, 199, 0.95)',
+                borderColor: 'rgba(245, 158, 11, 0.7)',
+                color: night ? '#fef3c7' : '#78350f',
+              }}
+            >
+              <Move className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span className="truncate max-w-[230px]">
+                Picked &ldquo;{pickedBook.book.title}&rdquo; · Drag or click Drop Here on any open section
+              </span>
+              <button
+                type="button"
+                onClick={() => setPickedBook(null)}
+                className="px-2 py-0.5 rounded-full bg-black/15 hover:bg-black/25 text-[10.5px] font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <span />
+          )}
+          {!hideInlineZoomBar && (
+            <div
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full border shadow-sm backdrop-blur-md"
+              style={{
+                background: night ? 'rgba(20, 14, 10, 0.78)' : 'rgba(253, 250, 244, 0.85)',
+                borderColor: night ? 'rgba(212, 175, 55, 0.3)' : 'rgba(139, 98, 45, 0.25)',
+                color: night ? '#efe4d4' : '#2b2118',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setShelfZoom((z) => Math.max(60, z - 10))}
+                disabled={shelfZoom <= 60}
+                className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                title="Zoom out Shelf"
+                aria-label="Zoom out shelf"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShelfZoom(100)}
+                className="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer flex items-center gap-1"
+                title="Reset Shelf Zoom to 100%"
+              >
+                <span>Shelf {shelfZoom}%</span>
+                {shelfZoom !== 100 && <RotateCcw className="w-2.5 h-2.5 opacity-70" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShelfZoom((z) => Math.min(160, z + 10))}
+                disabled={shelfZoom >= 160}
+                className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                title="Zoom in Shelf"
+                aria-label="Zoom in shelf"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       {/* ULTRA REALISTIC ROOM ENVIRONMENT (Pinch-Zoom & Interactive Scale Container) */}
       <div className="sh-zoom-stage sh-scroll">

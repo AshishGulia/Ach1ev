@@ -58,15 +58,15 @@ export const ACHIEV_FEATURES_GUIDE_PAGES: GuidePage[] = [
     subtitle: 'Transparent Student-Friendly Plans Powered by Razorpay & Supabase',
     sections: [
       {
-        title: 'Free Scholar Plan — ₹0 / month',
+        title: 'Basic Plan — ₹0 / month',
         body: 'Includes Create Note (up to 10 notes), Shelf reading & Library (up to 5 PDF/document uploads), 1st 3D Almirah cabinet, 1 Peaceful Ambience sound (Gentle Rain), Cockpit trackers & Calendar. Excludes Achiever’s Club & Gemini AI.',
       },
       {
-        title: 'Scholar Pro Plan — ₹100 / month (₹1,200 / year)',
+        title: 'Pro Plan — ₹100 / month (₹1,200 / year)',
         body: 'Unlocks up to 50 total uploaded documents, unlimited notes, first 3 3D Almirahs, all 10 Peaceful Ambience sounds, Achiever’s Club community, and up to 5 pinned Leisure Favourites.',
       },
       {
-        title: 'Master Ultimate Plan — ₹300 / month (₹3,600 / year)',
+        title: 'Ultimate Plan — ₹300 / month (₹3,600 / year)',
         body: 'Unlocks full Gemini AI clinical tutor & Picture-to-Table, all 5 3D Almirahs, unlimited PDF/document uploads, unlimited Leisure Favourites, priority Google Drive vault sync, and direct Developer Hotline.',
       },
     ],

@@ -1169,6 +1169,34 @@ export const AuthenticatedWorkspace: React.FC = () => {
     return () => clearInterval(interval);
   }, [breakConfig.intervalMinutes]);
 
+  // Prevent window, document, or fixed layout shells from ever scrolling sidebars/headers off-screen
+  useEffect(() => {
+    const clampShellScroll = (e: Event) => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
+      if (document.documentElement.scrollTop !== 0) {
+        document.documentElement.scrollTop = 0;
+      }
+      if (document.body.scrollTop !== 0) {
+        document.body.scrollTop = 0;
+      }
+      const rootEl = document.getElementById('root');
+      if (rootEl && rootEl.scrollTop !== 0) {
+        rootEl.scrollTop = 0;
+      }
+      const target = e.target as HTMLElement | null;
+      if (target && target instanceof HTMLElement && target.scrollTop !== 0) {
+        const computed = window.getComputedStyle(target);
+        if (computed.overflowY === 'hidden' || computed.overflow === 'hidden') {
+          target.scrollTop = 0;
+        }
+      }
+    };
+    window.addEventListener('scroll', clampShellScroll, { capture: true, passive: true });
+    return () => window.removeEventListener('scroll', clampShellScroll, { capture: true });
+  }, []);
+
   const formatCountdown = (secs: number) => {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
@@ -1473,8 +1501,8 @@ export const AuthenticatedWorkspace: React.FC = () => {
     const limits = getPlanLimits();
     if (notebooks.length >= limits.maxNotes) {
       openSubscriptionUpgradeModal({
-        title: `Free Plan Limit Reached (${limits.maxNotes} Notes)`,
-        message: 'You have created 10 notes on the Free plan. Upgrade to ₹100/mo Scholar Pro for unlimited notebooks.',
+        title: `Basic Plan Limit Reached (${limits.maxNotes} Notes)`,
+        message: 'You have created 10 notes on the Basic plan. Upgrade to ₹100/mo Pro for unlimited notebooks.',
         requiredPlanId: 'scholar-pro',
       });
       return;
@@ -1609,8 +1637,8 @@ export const AuthenticatedWorkspace: React.FC = () => {
             }
             if (view === 'community' && !getPlanLimits().canAccessClub) {
               openSubscriptionUpgradeModal({
-                title: "Achiever's Club Requires Scholar Pro (₹100/mo)",
-                message: "Free accounts can read, take up to 10 notes, and upload 5 files. Upgrade to ₹100/mo Scholar Pro to join Achiever's Club study circles.",
+                title: "Achiever's Club Requires Pro (₹100/mo)",
+                message: "Basic accounts can read, take up to 10 notes, and upload 5 files. Upgrade to ₹100/mo Pro to join Achiever's Club study circles.",
                 requiredPlanId: 'scholar-pro',
               });
               return;
@@ -1790,8 +1818,8 @@ export const AuthenticatedWorkspace: React.FC = () => {
                         onNavigate={(view) => {
                           if (view === 'community' && !getPlanLimits().canAccessClub) {
                             openSubscriptionUpgradeModal({
-                              title: "Achiever's Club Requires Scholar Pro (₹100/mo)",
-                              message: "Upgrade to ₹100/mo Scholar Pro to join Achiever's Club study circles and peer feeds.",
+                              title: "Achiever's Club Requires Pro (₹100/mo)",
+                              message: "Upgrade to ₹100/mo Pro to join Achiever's Club study circles and peer feeds.",
                               requiredPlanId: 'scholar-pro',
                             });
                             return;

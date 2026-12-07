@@ -400,12 +400,25 @@ html[data-design="5"].dark {
     touch-action: pan-x pan-y pinch-zoom;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    overflow-x: clip;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: 100%;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
   }
-  body {
+  body,
+  #root {
     touch-action: pan-x pan-y pinch-zoom;
-    overscroll-behavior-y: contain;
-    overflow-x: clip;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+  * {
+    overscroll-behavior: contain;
   }
   html, body, button, button *, input, select, textarea, div, span, p, h1, h2, h3, h4, h5, h6, a, label, b, i, small {
     font-family: var(--app-font-family, 'Libre Baskerville', Baskerville, Georgia, serif);

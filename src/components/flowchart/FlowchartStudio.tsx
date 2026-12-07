@@ -799,53 +799,53 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
       `}</style>
 
       {/* ========================================================================= */}
-      {/* SINGLE UNIFIED FLOWCHART RIBBON                                           */}
+      {/* SINGLE UNIFIED COMPACT SLEEK FLOWCHART RIBBON                             */}
       {/* ========================================================================= */}
-      <header className="px-3 sm:px-4 py-2 border-b border-stone-200/90 dark:border-[#382518] bg-[#f8f6f0] dark:bg-[#140e0a] flex items-center justify-between gap-2 shrink-0 shadow-2xs flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap min-w-0">
+      <header className="px-2.5 py-1 border-b border-stone-200/90 dark:border-[#382518] bg-[#f8f6f0] dark:bg-[#140e0a] flex items-center justify-between gap-1.5 shrink-0 shadow-2xs flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           {onBackToLibrary && (
             <button
               type="button"
               onClick={onBackToLibrary}
-              className="px-2.5 py-1.5 rounded-xl border border-stone-300 dark:border-[#382518] hover:bg-stone-200 dark:hover:bg-[#211711] text-stone-700 dark:text-[#efe4d4] text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-2 py-1 rounded-lg border border-stone-300 dark:border-[#382518] hover:bg-stone-200 dark:hover:bg-[#211711] text-stone-700 dark:text-[#efe4d4] text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
               title="Back to Shelf"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-3.5 h-3.5" />
               <span>Back to Shelf</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => setNewChartModalOpen(true)}
-            className="themed-accent-btn px-3.5 py-1.5 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-semibold flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            className="themed-accent-btn px-2.5 py-1 rounded-lg bg-[#A47C43] hover:bg-[#8e6834] text-white text-[11px] font-semibold flex items-center gap-1 shadow-2xs cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3 h-3" />
             <span>Create chart</span>
           </button>
           {activeChart && (
-            <span className="font-serif font-bold text-sm sm:text-base text-stone-900 dark:text-[#efe4d4] truncate max-w-[160px] sm:max-w-[220px]" title={activeChart.title}>
+            <span className="font-serif font-bold text-xs sm:text-sm text-stone-900 dark:text-[#efe4d4] truncate max-w-[160px] sm:max-w-[220px]" title={activeChart.title}>
               {activeChart.title}
             </span>
           )}
           {infoBanner && (
-            <span className="app-contrast-notification px-3 py-1 rounded-full text-[11px] font-semibold">
+            <span className="app-contrast-notification px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold">
               {infoBanner}
             </span>
           )}
-          <div className="relative min-w-[140px] max-w-[210px] flex-1">
-            <Search className="w-3.5 h-3.5 text-stone-400 dark:text-[#a69079] absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <div className="relative min-w-[130px] max-w-[190px] flex-1">
+            <Search className="w-3 h-3 text-stone-400 dark:text-[#a69079] absolute left-2 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder={activeViewMode === 'tree' ? 'Search boxes...' : 'Search info...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-[#1a120d] border border-stone-300/80 dark:border-[#382518] rounded-xl pl-8 pr-6 py-1 text-xs text-stone-900 dark:text-[#efe4d4] outline-none focus:border-amber-500 shadow-2xs"
+              className="w-full bg-white dark:bg-[#1a120d] border border-stone-300/80 dark:border-[#382518] rounded-lg pl-7 pr-5 py-0.5 text-[11px] text-stone-900 dark:text-[#efe4d4] outline-none focus:border-amber-500 shadow-2xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-[#efe4d4] cursor-pointer p-0.5"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-[#efe4d4] cursor-pointer p-0.5"
                 title="Clear search"
               >
                 <X className="w-3 h-3" />
@@ -859,10 +859,10 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
       {/* ========================================================================= */}
       {/* 2. WORKSPACE + ENDLESS SCROLLBAR & PINCH-ZOOMABLE CANVAS                  */}
       {/* ========================================================================= */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 flex overflow-hidden relative p-0.5">
         <main
           ref={canvasPaneRef}
-          className="flex-1 min-w-0 flex flex-col bg-[#fcfbf8] dark:bg-[#0e0907] overflow-hidden relative"
+          className="flex-1 min-w-0 flex flex-col bg-[#fcfbf8] dark:bg-[#0e0907] border border-stone-200/80 dark:border-[#382518] rounded-xl overflow-hidden relative"
         >
           {activeChart && (
             <div className="absolute top-3 right-3 z-40 bg-white/92 dark:bg-[#160f0b]/92 backdrop-blur-md border border-stone-200/90 dark:border-[#382518] p-1.5 rounded-2xl shadow-xl flex items-center gap-1.5 flex-wrap">

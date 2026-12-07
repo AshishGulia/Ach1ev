@@ -295,9 +295,9 @@ export async function fetchUserSubscriptionFromCloud(
           : 'free';
       const durationDays = cycle === 'annual' ? 365 : cycle === 'monthly' ? 30 : null;
       const planNameMap: Record<string, string> = {
-        free: 'Free Scholar Plan',
-        'scholar-pro': 'Clinical Scholar Pro',
-        'master-ultimate': 'Chief Fellow Master',
+        free: 'Basic',
+        'scholar-pro': 'Pro',
+        'master-ultimate': 'Ultimate',
       };
       const expMs = row.expires_at ? new Date(row.expires_at).getTime() : null;
       const isExpired = Boolean(expMs && Number.isFinite(expMs) && expMs < Date.now() && row.plan_id !== 'free');

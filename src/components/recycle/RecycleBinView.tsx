@@ -28,7 +28,7 @@ export const RecycleBinView: React.FC<RecycleBinViewProps> = ({
   onBackToHome,
 }) => {
   return (
-    <div className="themed-workspace-surface flex-1 overflow-y-auto bg-[#f8f7f3] dark:bg-[#110c09] text-stone-800 dark:text-[#efe4d4] p-6 md:p-8 transition-colors select-none">
+    <div className="themed-workspace-surface flex-1 h-full max-h-full min-h-0 overflow-y-auto overscroll-contain bg-[#f8f7f3] dark:bg-[#110c09] text-stone-800 dark:text-[#efe4d4] p-6 md:p-8 transition-colors select-none">
       <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-200">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-stone-200/80 dark:border-[#352317]">

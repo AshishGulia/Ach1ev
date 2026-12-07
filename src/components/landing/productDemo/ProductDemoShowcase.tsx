@@ -547,9 +547,6 @@ export const ProductDemoShowcase: React.FC = () => {
             >
               {/* Heading: Centered format */}
               <div className="text-center space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6b3810]">
-                  {tier.badge}
-                </p>
                 <h4 className="text-xl font-bold text-[#190802] font-serif">{tier.name}</h4>
                 <div className="flex items-baseline justify-center gap-2 tabular-nums">
                   <span className="text-3xl font-extrabold text-[#190802]">
@@ -561,6 +558,12 @@ export const ProductDemoShowcase: React.FC = () => {
                       : `/ mo · ₹${tier.priceAnnual.toLocaleString('en-IN')}/yr`}
                   </span>
                 </div>
+                {tier.id === 'scholar-pro' && (
+                  <p className="text-xs font-bold text-[#6b3810]">@ Price of 1 coffee</p>
+                )}
+                {tier.id === 'master-ultimate' && (
+                  <p className="text-xs font-bold text-[#6b3810]">@ price of 1 tea cake</p>
+                )}
                 <p className="text-xs font-medium text-[#2c1206] leading-relaxed px-1">{tier.description}</p>
               </div>
 
@@ -629,9 +632,9 @@ export const ProductDemoShowcase: React.FC = () => {
               <thead>
                 <tr className="border-b border-[#DEC79E]/80 bg-[#F7ECDA]/75 text-[11px] font-bold uppercase tracking-wider text-[#5c2c09]">
                   <th className="py-3.5 px-4 sm:px-5">Plan Feature</th>
-                  <th className="py-3.5 px-4 text-center">Free Scholar</th>
-                  <th className="py-3.5 px-4 text-center">Scholar Pro</th>
-                  <th className="py-3.5 px-4 text-center">Chief Fellow Master</th>
+                  <th className="py-3.5 px-4 text-center">Basic</th>
+                  <th className="py-3.5 px-4 text-center">Pro</th>
+                  <th className="py-3.5 px-4 text-center">Ultimate</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DEC79E]/60 text-xs text-[#1e0b03]">

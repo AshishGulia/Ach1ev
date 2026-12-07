@@ -283,8 +283,8 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
 
   const openChiefMnemonicUpgrade = () => {
     openSubscriptionUpgradeModal({
-      title: 'Upgrade to Chief Fellow Master for Gemini Mnemonics',
-      message: 'Create Mnemonics with Gemini AI is exclusively included in the Chief Fellow Master (₹300/mo) plan.',
+      title: 'Upgrade to Ultimate for Gemini Mnemonics',
+      message: 'Create Mnemonics with Gemini AI is exclusively included in the Ultimate (₹300/mo) plan.',
       requiredPlanId: 'master-ultimate',
     });
   };
@@ -823,7 +823,7 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
             title={
               canUseGeminiMnemonics
                 ? 'Create a new mnemonic draft with Gemini AI'
-                : 'Upgrade to Chief Fellow Master to create mnemonics with Gemini'
+                : 'Upgrade to Ultimate to create mnemonics with Gemini'
             }
           >
             {canUseGeminiMnemonics ? <Sparkles size={16} /> : <Lock size={15} />}
@@ -1525,7 +1525,7 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
               <div className="mb-3 rounded-xl border border-amber-500/45 bg-amber-500/12 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200">
                   <Crown size={15} className="shrink-0 text-amber-600 dark:text-amber-400" />
-                  <span>Upgrade to Chief Fellow Master to generate mnemonics with Gemini.</span>
+                  <span>Upgrade to Ultimate to generate mnemonics with Gemini.</span>
                 </div>
                 <button
                   type="button"

@@ -53,6 +53,8 @@ import {
   Copy,
   Check,
   ZoomIn,
+  ZoomOut,
+  RotateCcw,
   X,
   Layers,
   Sparkles,
@@ -132,6 +134,23 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 }) => {
   const { driveAccount, connectGoogleDrive, disconnectGoogleDrive, getValidDriveAccessToken } = useAuth();
   const [activeTab, setActiveTab] = useState<'books' | 'images' | 'flowcharts'>('books');
+  const [shelfZoom, setShelfZoom] = useState<number>(() => {
+    try {
+      const saved = parseInt(
+        localStorage.getItem('achiev_shelf_zoom_pct') ?? localStorage.getItem('ach1ev_shelf_zoom_pct') ?? '100',
+        10
+      );
+      if (Number.isFinite(saved) && saved >= 60 && saved <= 160) return saved;
+    } catch {}
+    return 100;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('achiev_shelf_zoom_pct', String(shelfZoom));
+    } catch {}
+  }, [shelfZoom]);
+
   const [flowchartSort, setFlowchartSort] = useState<'recent' | 'az' | 'nodes'>('recent');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('All');
@@ -1172,26 +1191,61 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
         {/* Main View Area */}
         <main className="shelfwise-main">
-          {/* Top Window Bar - Hidden in flowcharts view to avoid redundant dark ribbon button */}
+          {/* Top Sleek Compact Ribbon - Flowcharts + Shelf Zoom In/Out Controls */}
           {activeTab !== 'flowcharts' && (
-            <header className="shelfwise-header justify-start">
-              <div className="flex flex-wrap items-center gap-2">
+            <header className="shelfwise-header justify-between py-1 px-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {/* Flowcharts Button */}
                 <button
                   type="button"
                   onClick={() => setActiveTab('flowcharts')}
-                  className="shelfwise-btn shelfwise-btn-ghost"
+                  className="shelfwise-btn shelfwise-btn-ghost py-1 px-2.5 text-xs"
                 >
-                  <GitBranch className="w-4 h-4" />
+                  <GitBranch className="w-3.5 h-3.5" />
                   <span>Flowcharts</span>
                 </button>
               </div>
+
+              {/* Shelf Zoom In and Out Controls moved up to Top Ribbon */}
+              {activeTab === 'books' && (
+                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-stone-300/70 dark:border-amber-700/40 bg-white/80 dark:bg-black/40 shadow-2xs backdrop-blur-md">
+                  <button
+                    type="button"
+                    onClick={() => setShelfZoom((z) => Math.max(60, z - 10))}
+                    disabled={shelfZoom <= 60}
+                    className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                    title="Zoom out Shelf"
+                    aria-label="Zoom out shelf"
+                  >
+                    <ZoomOut className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShelfZoom(100)}
+                    className="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer flex items-center gap-1"
+                    title="Reset Shelf Zoom to 100%"
+                  >
+                    <span>Shelf {shelfZoom}%</span>
+                    {shelfZoom !== 100 && <RotateCcw className="w-2.5 h-2.5 opacity-70" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShelfZoom((z) => Math.min(160, z + 10))}
+                    disabled={shelfZoom >= 160}
+                    className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                    title="Zoom in Shelf"
+                    aria-label="Zoom in shelf"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </header>
           )}
 
           {/* TAB 1: PRIMARY BOOKSHELF (Exact Room + Almirah from user code) */}
            {activeTab === 'books' && (
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-1.5 sm:p-4 space-y-3 sm:space-y-4">
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-1 sm:p-1.5 space-y-2">
 
               {recentDocModal && (
                 <div
@@ -1367,6 +1421,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 activeDesign={activeDesign}
                 notebooks={notebooks}
                 driveBooks={cloudUploadedBooks}
+                shelfZoom={shelfZoom}
+                onChangeShelfZoom={setShelfZoom}
+                hideInlineZoomBar={true}
                 onOpenEagleView={() => setIsEagleViewOpen(true)}
                 onOpenFlowcharts={() => setActiveTab('flowcharts')}
                 onSelectBook={handleSelectShelfBook}
@@ -1376,7 +1433,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
           {/* TAB 2: FLOWCHARTS STUDIO */}
           {activeTab === 'flowcharts' && (
-            <div className="flex-1 h-full overflow-hidden flex flex-col">
+            <div className="flex-1 h-full overflow-hidden flex flex-col p-1">
               <FlowchartStudio
                 onBackToLibrary={() => setActiveTab('books')}
                 onSnipToNote={onSnipToNote}

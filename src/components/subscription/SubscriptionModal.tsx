@@ -552,7 +552,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               <p className="text-xs text-stone-500 dark:text-stone-400">
                 {checkoutTier
                   ? 'Enter your sender details and complete payment to attach this plan to your profile'
-                  : 'Transparent student pricing · Free (₹0), Scholar Pro (₹100/mo), and Master Ultimate (₹300/mo)'}
+                  : 'Transparent student pricing · Basic (₹0), Pro (₹100/mo), and Ultimate (₹300/mo)'}
               </p>
             </div>
           </div>
@@ -1150,7 +1150,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                         ) : (
                           <>
                             <Zap className="w-3.5 h-3.5" />
-                            <span>{price === 0 ? 'Switch to Free' : `Pay ₹${price.toLocaleString('en-IN')} · Upgrade`}</span>
+                            <span>{price === 0 ? 'Switch to Basic' : `Pay ₹${price.toLocaleString('en-IN')} · Upgrade`}</span>
                           </>
                         )}
                       </button>

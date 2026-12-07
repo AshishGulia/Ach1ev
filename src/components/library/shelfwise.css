@@ -16,11 +16,13 @@
   
   font-family: var(--sans);
   color: var(--ink);
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
   width: 100%;
   background: linear-gradient(90deg, rgba(255,255,255,.55), transparent 35%), linear-gradient(var(--wall), var(--wall-2));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .dark .shelfwise-root {
@@ -42,7 +44,8 @@
 .shelfwise-app {
   display: flex;
   flex: 1;
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -169,45 +172,47 @@
 .shelfwise-main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .shelfwise-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 20px 28px;
+  gap: 8px;
+  padding: 6px 12px;
   flex-wrap: wrap;
-  border-bottom: 1px solid rgba(74, 50, 31, .08);
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(74, 50, 31, .1);
 }
 
 .shelfwise-header h1 {
   font-family: var(--serif);
   font-weight: 600;
-  font-size: 34px;
+  font-size: 20px;
   flex: 1;
   color: var(--ink);
-  min-width: 200px;
+  min-width: 140px;
 }
 
 .shelfwise-header h1 small {
   display: block;
   font-family: var(--sans);
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 400;
   color: var(--muted);
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
 .shelfwise-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 15px;
-  border-radius: 10px;
-  font-size: 13.5px;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 12px;
   font-weight: 500;
   transition: all .18s;
   cursor: pointer;

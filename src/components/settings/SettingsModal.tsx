@@ -2894,7 +2894,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="space-y-1 text-xs">
                     <div className="flex items-center gap-2 font-bold text-stone-900 dark:text-stone-100">
                       <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                      <span>Active Membership: {currentSubscription?.planName || 'Free Scholar Plan'}</span>
+                      <span>Active Membership: {currentSubscription?.planName || 'Basic'}</span>
                     </div>
                     <div className="text-[11px] text-stone-600 dark:text-stone-400">
                       <span>
@@ -3022,7 +3022,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {isCurrentTier
                           ? 'Active Plan'
                           : finalMonthly === 0
-                          ? 'Switch to Free'
+                          ? 'Switch to Basic'
                           : `Upgrade to ${tier.name} (₹${finalMonthly}/mo)`}
                       </button>
                     </div>
@@ -3051,9 +3051,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         style={{ borderColor: 'var(--th-border)', color: 'var(--th-muted)' }}
                       >
                         <th className="py-3 px-4">Plan Feature</th>
-                        <th className="py-3 px-3 text-center">Free Scholar</th>
-                        <th className="py-3 px-3 text-center">Scholar Pro</th>
-                        <th className="py-3 px-3 text-center">Chief Fellow Master</th>
+                        <th className="py-3 px-3 text-center">Basic</th>
+                        <th className="py-3 px-3 text-center">Pro</th>
+                        <th className="py-3 px-3 text-center">Ultimate</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y text-xs" style={{ borderColor: 'var(--th-border)' }}>
@@ -3291,10 +3291,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div className="text-stone-500 dark:text-stone-400">Plan &amp; Type</div>
                       <div className="font-bold text-stone-900 dark:text-stone-100 mt-0.5">
                         {isOwnerAccount
-                          ? 'Master Ultimate (Full Access)'
+                          ? 'Ultimate (Full Access)'
                           : friendAccessEntry
-                          ? 'Master Ultimate (Full Version · Friend Pass)'
-                          : `${currentSubscription?.planName || 'Free Scholar Plan'} (${
+                          ? 'Ultimate (Full Version · Friend Pass)'
+                          : `${currentSubscription?.planName || 'Basic'} (${
                               currentSubscription?.billingCycle === 'annual'
                                 ? 'Annual'
                                 : currentSubscription?.billingCycle === 'monthly'

@@ -2740,7 +2740,7 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
   const totalSlabsCount = wings.reduce((acc, w) => acc + w.slabs.length, 0);
 
   return (
-    <div className="leisure-surface flex-1 flex flex-col text-stone-900 dark:text-stone-100 min-h-screen overflow-x-hidden select-text transition-colors">
+    <div className="leisure-surface flex-1 flex flex-col text-stone-900 dark:text-stone-100 h-full max-h-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain select-text transition-colors">
       {/* ========================================================================= */}
       {/* 1. TOP UTILITY BAR (No repeated section title)                            */}
       {/* ========================================================================= */}

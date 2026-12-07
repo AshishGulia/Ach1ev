@@ -224,7 +224,7 @@ export function getFriendSubscriptionRecord(
       : new Date().toISOString();
   return {
     planId: 'master-ultimate',
-    planName: 'Master Ultimate (Full Access)',
+    planName: 'Ultimate (Full Access)',
     badge: 'FRIEND PASS',
     billingCycle: 'annual',
     durationDays: null,
@@ -403,10 +403,18 @@ export function getStoredSubscription(explicitEmail?: string | null): UserSubscr
     if (record.expiresAt && record.planId !== 'free') {
       const expMs = new Date(record.expiresAt).getTime();
       if (Number.isFinite(expMs) && expMs < Date.now()) {
-        return { ...record, status: 'expired' };
+        record = { ...record, status: 'expired' };
       }
     }
-    return record;
+    const normalizedPlanName =
+      record.planId === 'free'
+        ? 'Basic'
+        : record.planId === 'scholar-pro'
+        ? 'Pro'
+        : record.planId === 'master-ultimate'
+        ? 'Ultimate'
+        : record.planName;
+    return { ...record, planName: normalizedPlanName };
   } catch {
     return null;
   }
@@ -520,8 +528,8 @@ export function openSubscriptionUpgradeModal(detail: UpgradeBannerDetail): void 
 }
 
 export function getRequiredPlanLabel(planId: AchievPlanId): string {
-  if (planId === 'master-ultimate') return '₹300/mo Chief Fellow Master Plan';
-  if (planId === 'scholar-pro') return '₹100/mo Scholar Pro Plan';
-  return 'Free Plan';
+  if (planId === 'master-ultimate') return '₹300/mo Ultimate Plan';
+  if (planId === 'scholar-pro') return '₹100/mo Pro Plan';
+  return 'Basic Plan';
 }
 
