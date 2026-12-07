@@ -120,6 +120,7 @@ import {
   PenModeId,
   PenStudioStroke,
   PEN_MODES,
+  PENCIL_FIXED_COLOR,
 } from '../PenStudio';
 import {
   PdfWorkspace,
@@ -354,7 +355,7 @@ const TOOL_GROUPS: Array<{
     ],
   },
   {
-    category: 'Insert & Study Blocks',
+    category: 'Study Blocks',
     items: [
       { id: 'table', icon: Columns3, label: 'Table (3×3)' },
       { id: 'pearl', icon: Lightbulb, label: 'Pearl callout' },
@@ -367,13 +368,17 @@ const TOOL_GROUPS: Array<{
       { id: 'equation', icon: Sigma, label: 'Equation block' },
       { id: 'code', icon: FileText, label: 'Code / formula block' },
       { id: 'divider', icon: Minus, label: 'Divider line' },
-      { id: 'link-page', icon: Link2, label: 'Link Pages' },
+    ],
+  },
+  {
+    category: 'Insert Link & Stamps',
+    items: [
       { id: 'link', icon: LinkIcon, label: 'Insert link', kbd: 'Ctrl+L' },
+      { id: 'link-page', icon: Link2, label: 'Link Pages' },
       { id: 'date', icon: CalendarClock, label: 'Date & time stamp' },
       { id: 'timestamp', icon: Clock, label: 'Video timestamp' },
     ],
   },
-
   {
     category: 'Clipboard',
     items: [
@@ -634,11 +639,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     ];
   });
   const pageEditorRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pageSheetRefs = useRef<Record<string, HTMLElement | null>>({});
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const notePagesRef = useRef(notePages);
+  notePagesRef.current = notePages;
 
   useEffect(() => {
     const firstId = notePages[0]?.id;
-    if (firstId && pageEditorRefs.current[firstId]) {
+    if (firstId && pageEditorRefs.current[firstId] && (!editorRef.current || !document.contains(editorRef.current))) {
       editorRef.current = pageEditorRefs.current[firstId];
     }
   }, [notePages]);
@@ -651,9 +659,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         title: p.title,
         contentHtml: p.contentHtml,
         updatedAt: new Date().toISOString(),
-        inkStrokes: [],
-        screenshots: [],
-        date: new Date().toISOString().split('T')[0],
+        inkStrokes: notebook.pages?.[i]?.inkStrokes || [],
+        screenshots: notebook.pages?.[i]?.screenshots || [],
+        date: notebook.pages?.[i]?.date || new Date().toISOString().split('T')[0],
       }));
       onUpdateNotebook({
         ...notebook,
@@ -925,6 +933,10 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     showToast(`Added Page ${newPageNum}`);
 
     setTimeout(() => {
+      const newEd = pageEditorRefs.current[newPageId];
+      if (newEd) {
+        editorRef.current = newEd;
+      }
       const targetEl = document.getElementById(`an-page-sheet-${nextIdx}`);
       if (targetEl) {
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1413,8 +1425,18 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Broadcast fullscreen state so outer workspace chrome hides cleanly
+  useEffect(() => {
+    const isFs = maximizedWindowId === 'note';
+    window.dispatchEvent(new CustomEvent('achiev_note_fullscreen_change', { detail: { fullscreen: isFs } }));
+    return () => {
+      window.dispatchEvent(new CustomEvent('achiev_note_fullscreen_change', { detail: { fullscreen: false } }));
+    };
+  }, [maximizedWindowId]);
+
   // Tools Drawer, Direct Paper Border Drag Stretch (Width & Height) & Speech/Spelling State
   const [isToolsOpen, setIsToolsOpen] = useState(false);
+  const [isHeadingsMinimized, setIsHeadingsMinimized] = useState(true);
   const [toolsSearch, setToolsSearch] = useState('');
   const [sheetWidthPx, setSheetWidthPx] = useState<number>(() =>
     typeof window !== 'undefined' && window.innerWidth < 860
@@ -1455,13 +1477,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
   const MAX_VOICE_SECONDS = 900; // 15 min max voice note
   const [isPencilDisabled, setIsPencilDisabled] = useState<boolean>(false);
-  const [isPencilManualDraw, setIsPencilManualDraw] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem('achiev_note_draw_mode_v2');
-      if (stored !== null) return stored === 'true';
-    } catch {}
-    return true; // Default Draw button ON
-  });
+  // Default mode when opening Create Note: Scroll/Text mode (Pen mode OFF by default)
+  const [isPencilManualDraw, setIsPencilManualDraw] = useState<boolean>(false);
   const [penMode, setPenMode] = useState<PenModeId>('pen');
   const [penWidth, setPenWidth] = useState<number>(2.6);
   const [isEraserActive, setIsEraserActive] = useState<boolean>(false);
@@ -1501,24 +1518,48 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   }, [isEraserMenuOpen]);
   const [activeInkColor, setActiveInkColor] = useState<string>('#23160C');
   const inkStorageKey = `achiev_note_ink_v1_${notebook?.id || 'draft'}::${activePageIndex}`;
+  const pagesInkStorageKey = `achiev_note_ink_pages_v1_${notebook?.id || 'draft'}`;
   const snapsStorageKey = `achiev_note_snaps_v1_${notebook?.id || 'draft'}::${activePageIndex}`;
   const voiceStorageKey = `achiev_note_voice_v1_${notebook?.id || 'draft'}::${activePageIndex}`;
 
-  const [sheetInkStrokes, setSheetInkStrokes] = useState<InkStrokeItem[]>(() => {
+  const loadInitialPageInk = useCallback((): Record<string, InkStrokeItem[]> => {
+    const firstPageId = notePagesRef.current[0]?.id || 'pg-0';
     try {
-      const raw = localStorage.getItem(inkStorageKey);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [inkUndoStack, setInkUndoStack] = useState<InkStrokeItem[][]>([]);
-  const [inkRedoStack, setInkRedoStack] = useState<InkStrokeItem[][]>([]);
-  const sheetInkStrokesRef = useRef<InkStrokeItem[]>(sheetInkStrokes);
+      const rawPagesInk = localStorage.getItem(pagesInkStorageKey);
+      if (rawPagesInk) {
+        const parsed = JSON.parse(rawPagesInk);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+      const rawLegacy = localStorage.getItem(inkStorageKey);
+      if (rawLegacy) {
+        const legacyArr = JSON.parse(rawLegacy);
+        if (Array.isArray(legacyArr) && legacyArr.length > 0) {
+          return { [firstPageId]: legacyArr };
+        }
+      }
+    } catch {}
+    const fromNb: Record<string, InkStrokeItem[]> = {};
+    (notebook?.pages || []).forEach((p, idx) => {
+      if (Array.isArray(p.inkStrokes) && p.inkStrokes.length > 0) {
+        fromNb[p.id || `pg-${idx}`] = p.inkStrokes as unknown as InkStrokeItem[];
+      }
+    });
+    return fromNb;
+  }, [inkStorageKey, pagesInkStorageKey, notebook?.pages]);
+
+  const [pageInkStrokes, setPageInkStrokes] = useState<Record<string, InkStrokeItem[]>>(() =>
+    loadInitialPageInk()
+  );
+  const [inkUndoMap, setInkUndoMap] = useState<Record<string, InkStrokeItem[][]>>({});
+  const [inkRedoMap, setInkRedoMap] = useState<Record<string, InkStrokeItem[][]>>({});
+  const pageInkStrokesRef = useRef<Record<string, InkStrokeItem[]>>(pageInkStrokes);
   useEffect(() => {
-    sheetInkStrokesRef.current = sheetInkStrokes;
-  }, [sheetInkStrokes]);
-  const [liveSheetStroke, setLiveSheetStroke] = useState<InkStrokeItem | null>(null);
+    pageInkStrokesRef.current = pageInkStrokes;
+  }, [pageInkStrokes]);
+  const [liveSheetStroke, setLiveSheetStroke] = useState<{
+    pageId: string;
+    stroke: InkStrokeItem;
+  } | null>(null);
   const sheetRef = useRef<HTMLElement | null>(null);
 
   const [paperVectorSnaps, setPaperVectorSnaps] = useState<VectorScreenshotCard[]>(() => {
@@ -1568,28 +1609,27 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
   useEffect(() => {
     try {
-      const rawInk = localStorage.getItem(inkStorageKey);
-      setSheetInkStrokes(rawInk ? JSON.parse(rawInk) : []);
-      setInkUndoStack([]);
-      setInkRedoStack([]);
+      setPageInkStrokes(loadInitialPageInk());
+      setInkUndoMap({});
+      setInkRedoMap({});
       const rawSnaps = localStorage.getItem(snapsStorageKey);
       setPaperVectorSnaps(rawSnaps ? JSON.parse(rawSnaps) : []);
       const rawVoice = localStorage.getItem(voiceStorageKey);
       setVoiceNotes(rawVoice ? JSON.parse(rawVoice) : []);
     } catch {
-      setSheetInkStrokes([]);
-      setInkUndoStack([]);
-      setInkRedoStack([]);
+      setPageInkStrokes({});
+      setInkUndoMap({});
+      setInkRedoMap({});
       setPaperVectorSnaps([]);
       setVoiceNotes([]);
     }
-  }, [inkStorageKey, snapsStorageKey, voiceStorageKey]);
+  }, [pagesInkStorageKey, snapsStorageKey, voiceStorageKey]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(inkStorageKey, JSON.stringify(sheetInkStrokes));
+      localStorage.setItem(pagesInkStorageKey, JSON.stringify(pageInkStrokes));
     } catch {}
-  }, [inkStorageKey, sheetInkStrokes]);
+  }, [pagesInkStorageKey, pageInkStrokes]);
 
   useEffect(() => {
     try {
@@ -2094,74 +2134,67 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     };
   }, []);
+  const initializedEditorKeysRef = useRef<Record<string, string>>({});
+
   const triggerSave = useCallback(() => {
     setSaveStatus('saving');
     updateCounts();
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     saveTimeoutRef.current = setTimeout(() => {
       setSaveStatus('saved');
-      if (onUpdateNotebook && editorRef.current) {
-        const updatedHtml = editorRef.current.innerHTML;
-        const resolvedTitle = (noteTitleRef.current || '').trim() || 'Untitled Note';
-        if (notebook) {
-          const pages = [...(notebook.pages || [])];
-          if (pages[activePageIndex]) {
-            pages[activePageIndex] = {
-              ...pages[activePageIndex],
-              title: resolvedTitle,
-              contentHtml: updatedHtml,
-              updatedAt: new Date().toISOString(),
-            };
-          } else {
-            pages.push({
-              id: `page-${Date.now()}`,
-              title: resolvedTitle,
-              contentHtml: updatedHtml,
-              date: new Date().toISOString().split('T')[0],
-              updatedAt: new Date().toISOString(),
-              screenshots: [],
-              inkStrokes: [],
-            });
-          }
-          onUpdateNotebook({
-            ...notebook,
-            title: resolvedTitle,
-            pages,
-          });
-        } else {
-          const newId = draftNoteIdRef.current;
-          const nowIso = new Date().toISOString();
-          const todayStr = nowIso.split('T')[0];
-          loadedNoteKeyRef.current = `${newId}::0`;
-          onUpdateNotebook({
-            id: newId,
-            title: resolvedTitle,
-            subject: '' as any,
-            coverTheme: 'geometric',
-            coverTitle: resolvedTitle,
-            coverSubtitle: 'Personal Study Notebook',
-            paperType: 'ruled-thin',
-            paperColor: paperColor || 'sepia',
-            coverColor: '#7c4521',
-            activePageIndex: 0,
-            createdAt: todayStr,
-            updatedAt: nowIso,
-            pages: [
-              {
-                id: `page-${Date.now()}`,
-                title: resolvedTitle,
-                contentHtml: updatedHtml,
-                date: todayStr,
-                updatedAt: nowIso,
-                screenshots: [],
-                inkStrokes: [],
-              },
-            ],
-          });
-        }
+      if (!onUpdateNotebook) return;
+      const resolvedTitle = (noteTitleRef.current || '').trim() || 'Untitled Note';
+      const nowIso = new Date().toISOString();
+      const todayStr = nowIso.split('T')[0];
+      const currentPages = notePagesRef.current.length > 0
+        ? notePagesRef.current
+        : [{ id: 'pg-0', title: resolvedTitle, contentHtml: editorRef.current?.innerHTML || '<p><br></p>' }];
+
+      const serializedPages = currentPages.map((p, idx) => {
+        const liveDom = pageEditorRefs.current[p.id];
+        const html = liveDom ? liveDom.innerHTML : p.contentHtml || '<p><br></p>';
+        const inkForPage = pageInkStrokesRef.current[p.id] || [];
+        const existingPage = notebook?.pages?.[idx];
+        return {
+          id: p.id || existingPage?.id || `pg-${idx}`,
+          pageNumber: idx + 1,
+          title: idx === 0 ? resolvedTitle : (p.title || `Page ${idx + 1}`),
+          contentHtml: html,
+          date: existingPage?.date || todayStr,
+          updatedAt: nowIso,
+          screenshots: existingPage?.screenshots || [],
+          inkStrokes: inkForPage as any,
+        };
+      });
+
+      if (notebook) {
+        onUpdateNotebook({
+          ...notebook,
+          title: resolvedTitle,
+          pages: serializedPages,
+          updatedAt: nowIso,
+        });
+      } else {
+        const newId = draftNoteIdRef.current;
+        loadedNoteKeyRef.current = `${newId}::0`;
+        onUpdateNotebook({
+          id: newId,
+          title: resolvedTitle,
+          subject: '' as any,
+          coverTheme: 'geometric',
+          coverTitle: resolvedTitle,
+          coverSubtitle: 'Personal Study Notebook',
+          paperType: 'ruled-thin',
+          paperColor: paperColor || 'sepia',
+          coverColor: '#7c4521',
+          activePageIndex: 0,
+          createdAt: todayStr,
+          updatedAt: nowIso,
+          pages: serializedPages,
+        });
       }
     }, 700);
-  }, [notebook, onUpdateNotebook, activePageIndex, paperColor, updateCounts]);
+  }, [notebook, onUpdateNotebook, paperColor, updateCounts]);
 
   // Load/reset note content cleanly when switching notes or opening a new blank note
   useEffect(() => {
@@ -2177,8 +2210,25 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         return;
       }
       loadedNoteKeyRef.current = noteKey;
+      initializedEditorKeysRef.current = {};
       const nextTitle = notebook?.title || 'Untitled Note';
-      const nextHtml = notebook?.pages?.[activePageIndex]?.contentHtml || '<p><br></p>';
+      const nextPages =
+        notebook?.pages && notebook.pages.length > 0
+          ? notebook.pages.map((p, idx) => ({
+              id: p.id || `pg-${idx}`,
+              title: p.title || `Page ${idx + 1}`,
+              contentHtml: p.contentHtml || '<p><br></p>',
+            }))
+          : [
+              {
+                id: 'pg-0',
+                title: nextTitle,
+                contentHtml: notebook?.pages?.[activePageIndex]?.contentHtml || '<p><br></p>',
+              },
+            ];
+      const nextHtml = nextPages[0]?.contentHtml || '<p><br></p>';
+      setNotePages(nextPages);
+      setCurrentActivePageIndex(Math.min(activePageIndex || 0, Math.max(0, nextPages.length - 1)));
       if (notebook?.paperColor) {
         setPaperColor(notebook.paperColor === 'beige' ? 'sepia' : notebook.paperColor);
       }
@@ -2186,12 +2236,22 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       if (sheetTitleRef.current && document.activeElement !== sheetTitleRef.current) {
         sheetTitleRef.current.textContent = nextTitle;
       }
-      if (editorRef.current) {
-        editorRef.current.innerHTML = nextHtml;
+      const firstEd = pageEditorRefs.current[nextPages[0]?.id || 'pg-0'] || editorRef.current;
+      if (firstEd) {
+        editorRef.current = firstEd;
+        firstEd.innerHTML = nextHtml;
         ensureTableDragHandles();
-        historyStackRef.current = [editorRef.current.innerHTML];
+        historyStackRef.current = [firstEd.innerHTML];
         historyIdxRef.current = 0;
       }
+      nextPages.forEach((np) => {
+        const dom = pageEditorRefs.current[np.id];
+        const expectedVal = `${notebook?.id || 'draft'}::${activePageIndex}`;
+        initializedEditorKeysRef.current[`${noteViewMode}::${np.id}`] = expectedVal;
+        if (dom && dom !== firstEd) {
+          dom.innerHTML = np.contentHtml || '<p><br></p>';
+        }
+      });
       setActiveTableEl(null);
       setActiveCellEl(null);
       setSaveStatus('saved');
@@ -3076,6 +3136,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         setActiveTextBoxId(null);
         setBoxColorPickerTarget(null);
         setSelectionPill((p) => ({ ...p, visible: false }));
+        setMaximizedWindowId((prev) => (prev === 'note' ? null : prev));
       }
     };
     const handleOutsideColorClick = (ev: PointerEvent) => {
@@ -4024,54 +4085,97 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     return changed ? next : strokes;
   };
 
+  const activeInkPageId =
+    notePages[currentActivePageIndex]?.id || notePages[0]?.id || 'pg-0';
+
   const handleInkUndo = useCallback(() => {
-    setInkUndoStack((prevStack) => {
-      if (prevStack.length === 0) return prevStack;
-      const previous = prevStack[prevStack.length - 1];
-      setInkRedoStack((r) => [...r, sheetInkStrokesRef.current]);
-      setSheetInkStrokes(previous);
-      return prevStack.slice(0, -1);
+    const pid =
+      notePagesRef.current[currentActivePageIndex]?.id ||
+      notePagesRef.current[0]?.id ||
+      'pg-0';
+    setInkUndoMap((prevMap) => {
+      const stack = prevMap[pid] || [];
+      if (stack.length === 0) return prevMap;
+      const previous = stack[stack.length - 1];
+      const current = pageInkStrokesRef.current[pid] || [];
+      setInkRedoMap((r) => ({ ...r, [pid]: [...(r[pid] || []), current] }));
+      setPageInkStrokes((p) => ({ ...p, [pid]: previous }));
+      return { ...prevMap, [pid]: stack.slice(0, -1) };
     });
-  }, []);
+  }, [currentActivePageIndex]);
 
   const handleInkRedo = useCallback(() => {
-    setInkRedoStack((prevRedo) => {
-      if (prevRedo.length === 0) return prevRedo;
-      const next = prevRedo[prevRedo.length - 1];
-      setInkUndoStack((u) => [...u, sheetInkStrokesRef.current]);
-      setSheetInkStrokes(next);
-      return prevRedo.slice(0, -1);
+    const pid =
+      notePagesRef.current[currentActivePageIndex]?.id ||
+      notePagesRef.current[0]?.id ||
+      'pg-0';
+    setInkRedoMap((prevMap) => {
+      const stack = prevMap[pid] || [];
+      if (stack.length === 0) return prevMap;
+      const next = stack[stack.length - 1];
+      const current = pageInkStrokesRef.current[pid] || [];
+      setInkUndoMap((u) => ({ ...u, [pid]: [...(u[pid] || []), current] }));
+      setPageInkStrokes((p) => ({ ...p, [pid]: next }));
+      return { ...prevMap, [pid]: stack.slice(0, -1) };
     });
-  }, []);
+  }, [currentActivePageIndex]);
 
   const handleClearSheetInk = useCallback(() => {
-    if (sheetInkStrokesRef.current.length === 0) return;
-    setInkUndoStack((prev) => [...prev.slice(-49), sheetInkStrokesRef.current]);
-    setInkRedoStack([]);
-    setSheetInkStrokes([]);
+    const pid =
+      notePagesRef.current[currentActivePageIndex]?.id ||
+      notePagesRef.current[0]?.id ||
+      'pg-0';
+    const current = pageInkStrokesRef.current[pid] || [];
+    if (current.length === 0) return;
+    setInkUndoMap((prev) => ({
+      ...prev,
+      [pid]: [...(prev[pid] || []).slice(-49), current],
+    }));
+    setInkRedoMap((prev) => ({ ...prev, [pid]: [] }));
+    setPageInkStrokes((prev) => ({ ...prev, [pid]: [] }));
     showToast('Ink cleared from page');
-  }, [showToast]);
+  }, [currentActivePageIndex, showToast]);
 
-  // Sheet & Screenshot SVG Stylus / Pencil Stroke Capture & Eraser
-  const startSheetInkDraw = (e: React.PointerEvent<Element>) => {
-    const sheetEl = sheetRef.current;
+  // Sheet & Screenshot SVG Stylus / Pencil Stroke Capture & Eraser (Works across ALL pages)
+  const startSheetInkDraw = (
+    e: React.PointerEvent<Element>,
+    pageIdParam?: string,
+    pageIdxParam?: number,
+    explicitSheetEl?: HTMLElement | null
+  ) => {
+    const pid = pageIdParam || notePagesRef.current[0]?.id || 'pg-0';
+    const pIdx = typeof pageIdxParam === 'number' ? pageIdxParam : 0;
+    const sheetEl =
+      explicitSheetEl ||
+      pageSheetRefs.current[pid] ||
+      (e.currentTarget.closest('.an-sheet, [data-book-page]') as HTMLElement | null) ||
+      sheetRef.current;
     if (!sheetEl) return;
+
+    setCurrentActivePageIndex(pIdx);
+    if (pageEditorRefs.current[pid]) {
+      editorRef.current = pageEditorRefs.current[pid];
+    }
 
     if (isEraserActive) {
       e.preventDefault();
       e.stopPropagation();
-      const beforeErase = sheetInkStrokesRef.current;
-      setInkUndoStack((prev) => [...prev.slice(-49), beforeErase]);
-      setInkRedoStack([]);
+      const beforeErase = pageInkStrokesRef.current[pid] || [];
+      setInkUndoMap((prev) => ({
+        ...prev,
+        [pid]: [...(prev[pid] || []).slice(-49), beforeErase],
+      }));
+      setInkRedoMap((prev) => ({ ...prev, [pid]: [] }));
       const rect = sheetEl.getBoundingClientRect();
       const baseRadius = eraserSizeRef.current || 18;
       const radius = eraserModeRef.current === 'object' ? Math.max(baseRadius, 24) : baseRadius;
       const eraseAt = (ev: PointerEvent) => {
         const ex = ev.clientX - rect.left;
         const ey = ev.clientY - rect.top;
-        setSheetInkStrokes((prev) =>
-          eraseStrokesWithMode(prev, ex, ey, radius, eraserModeRef.current)
-        );
+        setPageInkStrokes((prev) => ({
+          ...prev,
+          [pid]: eraseStrokesWithMode(prev[pid] || [], ex, ey, radius, eraserModeRef.current),
+        }));
       };
       eraseAt(e.nativeEvent);
       const onMove = (ev: PointerEvent) => eraseAt(ev);
@@ -4095,28 +4199,36 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       Math.max(0, Math.round((ev.clientY - rect.top) * 10) / 10),
     ];
     const modeDef = PEN_MODES.find((m) => m.id === penMode);
+    const resolvedInkColor = penMode === 'pencil' ? PENCIL_FIXED_COLOR : activeInkColor;
     let currentStroke: InkStrokeItem = {
       id: `ink-${Date.now()}`,
       points: [toPoint(e.nativeEvent)],
-      color: activeInkColor,
+      color: resolvedInkColor,
       width: penWidth,
       mode: penMode,
       opacity: modeDef?.defaultOpacity ?? 1,
     };
-    setLiveSheetStroke(currentStroke);
+    setLiveSheetStroke({ pageId: pid, stroke: currentStroke });
 
     const onMove = (ev: PointerEvent) => {
       const pt = toPoint(ev);
       currentStroke = { ...currentStroke, points: [...currentStroke.points, pt] };
-      setLiveSheetStroke(currentStroke);
+      setLiveSheetStroke({ pageId: pid, stroke: currentStroke });
     };
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       if (currentStroke.points.length >= 2) {
-        setInkUndoStack((prev) => [...prev.slice(-49), sheetInkStrokesRef.current]);
-        setInkRedoStack([]);
-        setSheetInkStrokes((prev) => [...prev, currentStroke]);
+        const before = pageInkStrokesRef.current[pid] || [];
+        setInkUndoMap((prev) => ({
+          ...prev,
+          [pid]: [...(prev[pid] || []).slice(-49), before],
+        }));
+        setInkRedoMap((prev) => ({ ...prev, [pid]: [] }));
+        setPageInkStrokes((prev) => ({
+          ...prev,
+          [pid]: [...(prev[pid] || []), currentStroke],
+        }));
       }
       setLiveSheetStroke(null);
     };
@@ -4166,10 +4278,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     e.preventDefault();
     e.stopPropagation();
     const modeDef = PEN_MODES.find((m) => m.id === penMode);
+    const resolvedInkColor = penMode === 'pencil' ? PENCIL_FIXED_COLOR : activeInkColor;
     let stroke: InkStrokeItem = {
       id: `sink-${Date.now()}`,
       points: [toPt(e.nativeEvent)],
-      color: activeInkColor,
+      color: resolvedInkColor,
       width: penWidth,
       mode: penMode,
       opacity: modeDef?.defaultOpacity ?? 1,
@@ -4867,7 +4980,10 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   };
 
   return (
-    <div className="atelier-note-root" data-atelier-theme={activeDesign}>
+    <div
+      className={`atelier-note-root ${maximizedWindowId === 'note' ? 'is-note-fullscreen' : ''}`}
+      data-atelier-theme={activeDesign}
+    >
       {/* 1. Shell Top Header Bar */}
       <header className="an-top">
         <div className="an-title-wrap">
@@ -4964,8 +5080,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         </button>
       </header>
 
-      {/* Subwindow Dock: Appears when any book or note is minimized or closed */}
-      {(minimizedPanes.length > 0 || isNoteMinimized || isNoteClosed || closedPanes.length > 0) && (
+      {/* Subwindow Dock: Appears when any book or note is minimized or closed (hidden in note fullscreen) */}
+      {maximizedWindowId !== 'note' &&
+        (minimizedPanes.length > 0 || isNoteMinimized || isNoteClosed || closedPanes.length > 0) && (
         <div className="an-win-dock">
           <div className="an-dock-label">
             <Folders className="w-3.5 h-3.5 text-[#A47C43]" />
@@ -5430,22 +5547,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               />
             )}
 
-            {/* Single Slideable Basic Ribbon + Add Tools + More */}
-            {maximizedWindowId !== 'note' && (
-              <div
-                className="an-note-ribbon"
-                role="toolbar"
-                aria-label="Note formatting and features"
-                onMouseDown={(e) => {
-                  const target = e.target as HTMLElement;
-                  if (!target.closest('select, input, textarea')) {
-                    saveRange();
-                    e.preventDefault();
-                  } else {
-                    saveRange();
-                  }
-                }}
-              >
+            {/* Single Slideable Basic Ribbon + Add Tools + More (always visible in normal & fullscreen) */}
+            <div
+              className="an-note-ribbon"
+              role="toolbar"
+              aria-label="Note formatting and features"
+              onMouseDown={(e) => {
+                const target = e.target as HTMLElement;
+                if (!target.closest('select, input, textarea')) {
+                  saveRange();
+                  e.preventDefault();
+                } else {
+                  saveRange();
+                }
+              }}
+            >
               {layout !== 'focus' && visiblePanes.length > 0 && maximizedWindowId !== 'note' && (
                 <span
                   className="an-drag-handle"
@@ -5457,32 +5573,50 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   <GripVertical className="w-3.5 h-3.5" />
                 </span>
               )}
-              {/* Draw / Type Mode Toggle Button (Default Draw ON; shows Type so user can switch to Type) */}
+              {/* Standalone Text / Scroll Mode Button */}
               <button
                 type="button"
-                className={`an-pencil-toggle-btn p-2 rounded-xl ${isPencilManualDraw ? 'is-drawing' : ''}`}
+                className={`an-pencil-toggle-btn px-2.5 py-1.5 rounded-xl ${
+                  !isPencilManualDraw && !isEraserActive ? 'is-drawing' : ''
+                }`}
+                aria-pressed={!isPencilManualDraw && !isEraserActive}
                 onClick={() => {
-                  const nextDrawing = !isPencilManualDraw;
-                  setIsPencilManualDraw(nextDrawing);
-                  setIsPencilDisabled(!nextDrawing);
+                  setIsPencilManualDraw(false);
+                  setIsPencilDisabled(false);
                   if (isEraserActive) setIsEraserActive(false);
-                  try {
-                    localStorage.setItem('achiev_note_draw_mode_v2', String(nextDrawing));
-                  } catch {}
-                  showToast(nextDrawing ? 'Draw mode active — sketching enabled' : 'Type mode active — click anywhere to type');
+                  showToast('Text & Scroll mode active');
                 }}
-                title={
-                  isPencilManualDraw
-                    ? 'Type Mode (Switch to Draw)'
-                    : 'Draw Mode (Switch to Type)'
-                }
+                title="Text & Scroll Mode (Click to type and scroll pages)"
               >
-                {isPencilManualDraw ? (
-                  <Type className="w-4 h-4 shrink-0" />
-                ) : (
-                  <SquarePen className="w-4 h-4 shrink-0" />
-                )}
+                <Type className="w-3.5 h-3.5 shrink-0" />
+                <span>Text</span>
               </button>
+
+              {/* Integrated PenStudio Split Pen Button + Down-Arrow Supplement (Colors, Pen Types & Width) */}
+              <PenStudioToolbar
+                activeMode={penMode}
+                onSelectMode={(nextMode) => {
+                  setPenMode(nextMode);
+                  showToast(`Pen Studio: ${PEN_MODES.find((m) => m.id === nextMode)?.label || nextMode}`);
+                }}
+                activeColor={penMode === 'pencil' ? PENCIL_FIXED_COLOR : activeInkColor}
+                onSelectColor={(col) => setActiveInkColor(col)}
+                strokeWidth={penWidth}
+                onChangeWidth={(w) => setPenWidth(w)}
+                isDrawingActive={!isPencilDisabled && isPencilManualDraw}
+                onActivateDrawing={() => {
+                  setIsPencilManualDraw(true);
+                  setIsPencilDisabled(false);
+                  setIsEraserActive(false);
+                }}
+                isEraserActive={isEraserActive}
+                canUndo={(inkUndoMap[activeInkPageId] || []).length > 0}
+                canRedo={(inkRedoMap[activeInkPageId] || []).length > 0}
+                onUndo={handleInkUndo}
+                onRedo={handleInkRedo}
+                onClearInk={handleClearSheetInk}
+                onOpenFullStudio={() => window.dispatchEvent(new CustomEvent('achiev_open_pen_studio'))}
+              />
 
               {/* Rubber (Eraser) Feature with Size Spectrum & 2 Modes */}
               <div className="relative inline-flex items-center" ref={eraserPopoverRef}>
@@ -5618,34 +5752,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 )}
               </div>
 
-              {/* Integrated PenStudio Ribbon Controls: 8 Pen Modes, Color Palette Column, Width Spectrum & Ink Undo/Redo */}
-              <PenStudioToolbar
-                activeMode={penMode}
-                onSelectMode={(nextMode) => {
-                  setPenMode(nextMode);
-                  showToast(`Pen Studio: ${PEN_MODES.find((m) => m.id === nextMode)?.label || nextMode}`);
-                }}
-                activeColor={activeInkColor}
-                onSelectColor={(col) => setActiveInkColor(col)}
-                strokeWidth={penWidth}
-                onChangeWidth={(w) => setPenWidth(w)}
-                isDrawingActive={!isPencilDisabled && isPencilManualDraw}
-                onActivateDrawing={() => {
-                  setIsPencilManualDraw(true);
-                  setIsPencilDisabled(false);
-                  setIsEraserActive(false);
-                  try {
-                    localStorage.setItem('achiev_note_draw_mode_v2', 'true');
-                  } catch {}
-                }}
-                isEraserActive={isEraserActive}
-                canUndo={inkUndoStack.length > 0}
-                canRedo={inkRedoStack.length > 0}
-                onUndo={handleInkUndo}
-                onRedo={handleInkRedo}
-                onClearInk={handleClearSheetInk}
-                onOpenFullStudio={() => window.dispatchEvent(new CustomEvent('achiev_open_pen_studio'))}
-              />
+
 
               <button
                 type="button"
@@ -6132,6 +6239,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     className="an-win-btn min"
                     title="Minimise note"
                     onClick={() => {
+                      setMaximizedWindowId(null);
                       setIsNoteMinimized(true);
                       showToast('Note minimised to dock');
                     }}
@@ -6159,6 +6267,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     className="an-win-btn close"
                     title="Close note"
                     onClick={() => {
+                      setMaximizedWindowId(null);
                       setIsNoteClosed(true);
                       showToast('Note closed. Restore anytime from dock.');
                     }}
@@ -6169,7 +6278,6 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 </div>
               </div>
             </div>
-            )}
 
             {/* Note Sheet + Vertical Category Attachments Ribbon */}
             {(() => {
@@ -6467,203 +6575,187 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                         const leftPage = notePages[leftIdx];
                         const rightPage = notePages[rightIdx];
 
+                        const renderBookSpreadPage = (page: { id: string; title: string; contentHtml: string }, idx: number, side: 'left' | 'right') => {
+                          const pageStrokes = pageInkStrokes[page.id] || [];
+                          const activeLive = liveSheetStroke?.pageId === page.id ? liveSheetStroke.stroke : null;
+                          const isInkArmed = isEraserActive || (!isPencilDisabled && isPencilManualDraw);
+
+                          return (
+                            <div
+                              ref={(el) => {
+                                pageSheetRefs.current[page.id] = el;
+                              }}
+                              id={`an-page-sheet-${idx}`}
+                              data-book-page="true"
+                              className={`flex-1 min-h-[640px] ${
+                                side === 'left' ? 'rounded-l-2xl rounded-r-sm' : 'rounded-r-2xl rounded-l-sm'
+                              } shadow-xl border p-8 relative flex flex-col transition-all cursor-text ${
+                                isInkArmed ? 'pencil-draw-armed' : ''
+                              }`}
+                              style={{
+                                backgroundColor: resolvedSheetBg,
+                                color: isLightSheet ? '#23160C' : '#F3E7D4',
+                                borderColor: 'var(--an-line)',
+                              }}
+                              onClick={() => {
+                                setCurrentActivePageIndex(idx);
+                                if (pageEditorRefs.current[page.id]) {
+                                  editorRef.current = pageEditorRefs.current[page.id];
+                                }
+                              }}
+                              onPointerDownCapture={(e) => {
+                                if (isEraserActive || (!isPencilDisabled && e.pointerType === 'pen')) {
+                                  const targetEl = e.target as HTMLElement;
+                                  if (
+                                    !targetEl.closest('.an-vector-snap-card') &&
+                                    !targetEl.closest('.an-vector-snap-stage') &&
+                                    !targetEl.closest('.an-sheet-ink-svg') &&
+                                    !targetEl.closest('button') &&
+                                    !targetEl.closest('input')
+                                  ) {
+                                    startSheetInkDraw(e, page.id, idx, pageSheetRefs.current[page.id]);
+                                  }
+                                }
+                              }}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--an-line)] shrink-0 select-none">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-xs font-mono font-bold text-[#A47C43]">
+                                    Page {idx + 1}
+                                  </span>
+                                  {renderPageLinkBadges(idx)}
+                                </div>
+                                <div className="flex items-center gap-2 ml-auto">
+                                  <span className="text-xs font-mono opacity-70">{todayDate}</span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openLinkPagesDrawerFor(idx);
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border border-[var(--an-line)] hover:border-[#A47C43] transition-colors cursor-pointer"
+                                    title="Link Pages"
+                                  >
+                                    <Link2 className="w-3 h-3 text-[#A47C43]" />
+                                    <span>Link Page</span>
+                                  </button>
+                                </div>
+                              </div>
+                              <input
+                                type="text"
+                                value={page.title}
+                                onChange={(e) => {
+                                  const nextTitle = e.target.value;
+                                  setNotePages((prev) => {
+                                    const copy = [...prev];
+                                    if (copy[idx]) copy[idx] = { ...copy[idx], title: nextTitle };
+                                    return copy;
+                                  });
+                                  if (idx === 0) setNoteTitle(nextTitle);
+                                  triggerSave();
+                                }}
+                                className="text-base font-bold bg-transparent outline-none w-full mb-3 shrink-0"
+                                placeholder={`Page ${idx + 1} Title...`}
+                              />
+                              <div
+                                ref={(el) => {
+                                  pageEditorRefs.current[page.id] = el;
+                                  if (el) {
+                                    if (currentActivePageIndex === idx || (idx === 0 && !editorRef.current)) {
+                                      editorRef.current = el;
+                                    }
+                                    const initKey = `book::${page.id}`;
+                                    const expectedVal = `${notebook?.id || 'draft'}::${activePageIndex}`;
+                                    if (initializedEditorKeysRef.current[initKey] !== expectedVal) {
+                                      initializedEditorKeysRef.current[initKey] = expectedVal;
+                                      el.innerHTML = page.contentHtml || '<p><br></p>';
+                                    }
+                                  }
+                                }}
+                                contentEditable
+                                suppressContentEditableWarning
+                                spellCheck
+                                onFocus={() => {
+                                  setCurrentActivePageIndex(idx);
+                                  if (pageEditorRefs.current[page.id]) {
+                                    editorRef.current = pageEditorRefs.current[page.id];
+                                  }
+                                }}
+                                onInput={(e) => {
+                                  const nextHtml = (e.currentTarget as HTMLDivElement).innerHTML;
+                                  setNotePages((prev) => {
+                                    const copy = [...prev];
+                                    if (copy[idx]) copy[idx] = { ...copy[idx], contentHtml: nextHtml };
+                                    return copy;
+                                  });
+                                  ensureTableDragHandles();
+                                  pushHistorySnapshot();
+                                  triggerSave();
+                                }}
+                                onClick={handleEditorClick}
+                                onMouseMove={handleEditorMouseMove}
+                                onPointerDown={handleEditorPointerDown}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Tab') {
+                                    e.preventDefault();
+                                    executeCommand(e.shiftKey ? 'outdent' : 'indent');
+                                  }
+                                }}
+                                onKeyUp={() => {
+                                  saveRange();
+                                  handleCanvasMouseUp();
+                                }}
+                                onDoubleClick={handleEditorDoubleClick}
+                                onMouseUp={handleCanvasMouseUp}
+                                onBlur={saveRange}
+                                className="outline-none min-h-[480px] prose prose-stone max-w-none text-sm leading-relaxed flex-1"
+                                style={{
+                                  fontFamily: activeFontObj.family,
+                                  backgroundImage: ruleBg,
+                                  backgroundSize: ruleSize,
+                                  lineHeight: `${h}px`,
+                                  fontSize: `${editorFontSizePx}px`,
+                                }}
+                              />
+
+                              {(pageStrokes.length > 0 || activeLive || isInkArmed) && (
+                                <svg
+                                  className={`an-sheet-ink-svg pen-cursor-${isEraserActive ? 'eraser' : penMode}`}
+                                  onPointerDown={(e) => {
+                                    if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
+                                      startSheetInkDraw(e, page.id, idx, pageSheetRefs.current[page.id]);
+                                    }
+                                  }}
+                                >
+                                  <PenStrokeSvgDefs prefix={`an-book-${page.id}`} />
+                                  <PenStrokeSvgRenderer
+                                    prefix={`an-book-${page.id}`}
+                                    strokes={[...pageStrokes, ...(activeLive ? [activeLive] : [])]}
+                                  />
+                                </svg>
+                              )}
+
+                              <div
+                                className="mt-auto pt-4 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
+                                contentEditable={false}
+                              >
+                                <span>Page {idx + 1} of {notePages.length}</span>
+                              </div>
+                            </div>
+                          );
+                        };
+
                         return (
                           <div key={`book-spread-${spreadIdx}`} className="flex flex-col md:flex-row items-stretch gap-4 md:gap-0 w-full justify-center">
                             {/* Left Notebook Page */}
-                            {leftPage && (
-                              <div
-                                id={`an-page-sheet-${leftIdx}`}
-                                className="flex-1 min-h-[640px] rounded-l-2xl rounded-r-sm shadow-xl border p-8 relative flex flex-col transition-all cursor-text"
-                                style={{
-                                  backgroundColor: resolvedSheetBg,
-                                  color: isLightSheet ? '#23160C' : '#F3E7D4',
-                                  borderColor: 'var(--an-line)',
-                                }}
-                                onClick={() => {
-                                  setCurrentActivePageIndex(leftIdx);
-                                  if (pageEditorRefs.current[leftPage.id]) {
-                                    editorRef.current = pageEditorRefs.current[leftPage.id];
-                                  }
-                                }}
-                              >
-                                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--an-line)] shrink-0 select-none">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-mono font-bold text-[#A47C43]">
-                                      Page {leftIdx + 1}
-                                    </span>
-                                    {renderPageLinkBadges(leftIdx)}
-                                  </div>
-                                  <div className="flex items-center gap-2 ml-auto">
-                                    <span className="text-xs font-mono opacity-70">{todayDate}</span>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        openLinkPagesDrawerFor(leftIdx);
-                                      }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border border-[var(--an-line)] hover:border-[#A47C43] transition-colors cursor-pointer"
-                                      title="Link Pages"
-                                    >
-                                      <Link2 className="w-3 h-3 text-[#A47C43]" />
-                                      <span>Link Page</span>
-                                    </button>
-                                  </div>
-                                </div>
-                                <input
-                                  type="text"
-                                  value={leftPage.title}
-                                  onChange={(e) => {
-                                    const nextTitle = e.target.value;
-                                    setNotePages((prev) => {
-                                      const copy = [...prev];
-                                      if (copy[leftIdx]) copy[leftIdx] = { ...copy[leftIdx], title: nextTitle };
-                                      return copy;
-                                    });
-                                    triggerSave();
-                                  }}
-                                  className="text-base font-bold bg-transparent outline-none w-full mb-3 shrink-0"
-                                  placeholder={`Page ${leftIdx + 1} Title...`}
-                                />
-                                <div
-                                  ref={(el) => {
-                                    pageEditorRefs.current[leftPage.id] = el;
-                                    if (currentActivePageIndex === leftIdx) {
-                                      editorRef.current = el;
-                                    }
-                                  }}
-                                  contentEditable
-                                  suppressContentEditableWarning
-                                  onFocus={() => {
-                                    setCurrentActivePageIndex(leftIdx);
-                                    if (pageEditorRefs.current[leftPage.id]) {
-                                      editorRef.current = pageEditorRefs.current[leftPage.id];
-                                    }
-                                  }}
-                                  onInput={(e) => {
-                                    const nextHtml = (e.currentTarget as HTMLDivElement).innerHTML;
-                                    setNotePages((prev) => {
-                                      const copy = [...prev];
-                                      if (copy[leftIdx]) copy[leftIdx] = { ...copy[leftIdx], contentHtml: nextHtml };
-                                      return copy;
-                                    });
-                                    triggerSave();
-                                  }}
-                                  dangerouslySetInnerHTML={{ __html: leftPage.contentHtml || '<p><br/></p>' }}
-                                  className="outline-none min-h-[480px] prose prose-stone max-w-none text-sm leading-relaxed flex-1"
-                                  style={{
-                                    fontFamily: activeFontObj.family,
-                                    backgroundImage: ruleBg,
-                                    backgroundSize: ruleSize,
-                                    lineHeight: `${h}px`,
-                                  }}
-                                />
-                                <div
-                                  className="mt-auto pt-4 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
-                                  contentEditable={false}
-                                >
-                                  <span>Page {leftIdx + 1} of {notePages.length}</span>
-                                </div>
-                              </div>
-                            )}
+                            {leftPage && renderBookSpreadPage(leftPage, leftIdx, 'left')}
 
                             {/* Center Notebook Spine Crease / Fold Shadow */}
                             <div className="hidden md:block w-3 bg-gradient-to-r from-black/10 via-black/25 to-black/10 shadow-inner shrink-0 rounded-full my-6 opacity-75" />
 
                             {/* Right Notebook Page (or Blank Page with Add Page Button in Center) */}
                             {rightPage ? (
-                              <div
-                                id={`an-page-sheet-${rightIdx}`}
-                                className="flex-1 min-h-[640px] rounded-r-2xl rounded-l-sm shadow-xl border p-8 relative flex flex-col transition-all cursor-text"
-                                style={{
-                                  backgroundColor: resolvedSheetBg,
-                                  color: isLightSheet ? '#23160C' : '#F3E7D4',
-                                  borderColor: 'var(--an-line)',
-                                }}
-                                onClick={() => {
-                                  setCurrentActivePageIndex(rightIdx);
-                                  if (pageEditorRefs.current[rightPage.id]) {
-                                    editorRef.current = pageEditorRefs.current[rightPage.id];
-                                  }
-                                }}
-                              >
-                                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--an-line)] shrink-0 select-none">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-mono font-bold text-[#A47C43]">
-                                      Page {rightIdx + 1}
-                                    </span>
-                                    {renderPageLinkBadges(rightIdx)}
-                                  </div>
-                                  <div className="flex items-center gap-2 ml-auto">
-                                    <span className="text-xs font-mono opacity-70">{todayDate}</span>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        openLinkPagesDrawerFor(rightIdx);
-                                      }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border border-[var(--an-line)] hover:border-[#A47C43] transition-colors cursor-pointer"
-                                      title="Link Pages"
-                                    >
-                                      <Link2 className="w-3 h-3 text-[#A47C43]" />
-                                      <span>Link Page</span>
-                                    </button>
-                                  </div>
-                                </div>
-                                <input
-                                  type="text"
-                                  value={rightPage.title}
-                                  onChange={(e) => {
-                                    const nextTitle = e.target.value;
-                                    setNotePages((prev) => {
-                                      const copy = [...prev];
-                                      if (copy[rightIdx]) copy[rightIdx] = { ...copy[rightIdx], title: nextTitle };
-                                      return copy;
-                                    });
-                                    triggerSave();
-                                  }}
-                                  className="text-base font-bold bg-transparent outline-none w-full mb-3 shrink-0"
-                                  placeholder={`Page ${rightIdx + 1} Title...`}
-                                />
-                                <div
-                                  ref={(el) => {
-                                    pageEditorRefs.current[rightPage.id] = el;
-                                    if (currentActivePageIndex === rightIdx) {
-                                      editorRef.current = el;
-                                    }
-                                  }}
-                                  contentEditable
-                                  suppressContentEditableWarning
-                                  onFocus={() => {
-                                    setCurrentActivePageIndex(rightIdx);
-                                    if (pageEditorRefs.current[rightPage.id]) {
-                                      editorRef.current = pageEditorRefs.current[rightPage.id];
-                                    }
-                                  }}
-                                  onInput={(e) => {
-                                    const nextHtml = (e.currentTarget as HTMLDivElement).innerHTML;
-                                    setNotePages((prev) => {
-                                      const copy = [...prev];
-                                      if (copy[rightIdx]) copy[rightIdx] = { ...copy[rightIdx], contentHtml: nextHtml };
-                                      return copy;
-                                    });
-                                    triggerSave();
-                                  }}
-                                  dangerouslySetInnerHTML={{ __html: rightPage.contentHtml || '<p><br/></p>' }}
-                                  className="outline-none min-h-[480px] prose prose-stone max-w-none text-sm leading-relaxed flex-1"
-                                  style={{
-                                    fontFamily: activeFontObj.family,
-                                    backgroundImage: ruleBg,
-                                    backgroundSize: ruleSize,
-                                    lineHeight: `${h}px`,
-                                  }}
-                                />
-                                <div
-                                  className="mt-auto pt-4 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
-                                  contentEditable={false}
-                                >
-                                  <span>Page {rightIdx + 1} of {notePages.length}</span>
-                                </div>
-                              </div>
+                              renderBookSpreadPage(rightPage, rightIdx, 'right')
                             ) : (
                               <div
                                 className="flex-1 min-h-[640px] rounded-r-2xl rounded-l-sm shadow-xl border-2 border-dashed border-[#A47C43]/50 p-10 relative flex flex-col items-center justify-center text-center select-none"
@@ -6705,15 +6797,37 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
                 return (
               <div className="flex flex-col items-center gap-12 w-full">
+              {notePages.map((page, pageIdx) => {
+                const isFirstPage = pageIdx === 0;
+                const isLastPage = pageIdx === notePages.length - 1;
+                const pageStrokes = pageInkStrokes[page.id] || [];
+                const activeLive = liveSheetStroke?.pageId === page.id ? liveSheetStroke.stroke : null;
+                const isInkArmed = isEraserActive || (!isPencilDisabled && isPencilManualDraw);
+                const pageOwnsActiveTable =
+                  Boolean(activeTableEl) &&
+                  (pageEditorRefs.current[page.id]?.contains(activeTableEl) ||
+                    (isFirstPage &&
+                      !Object.values(pageEditorRefs.current).some((ed) => ed?.contains(activeTableEl))));
+
+                return (
               <article
+                key={page.id}
                 ref={(el) => {
-                  sheetRef.current = el;
+                  pageSheetRefs.current[page.id] = el;
+                  if (isFirstPage) {
+                    sheetRef.current = el;
+                  }
                 }}
-                onClick={() => setCurrentActivePageIndex(0)}
-                className={`an-sheet ${isDraggingSheetWidth ? 'is-sheet-resizing' : ''} ${
-                  isEraserActive || (!isPencilDisabled && isPencilManualDraw) ? 'pencil-draw-armed' : ''
+                onClick={() => {
+                  setCurrentActivePageIndex(pageIdx);
+                  if (pageEditorRefs.current[page.id]) {
+                    editorRef.current = pageEditorRefs.current[page.id];
+                  }
+                }}
+                className={`an-sheet relative ${isDraggingSheetWidth ? 'is-sheet-resizing' : ''} ${
+                  isInkArmed ? 'pencil-draw-armed' : ''
                 }`}
-                id="an-page-sheet-0"
+                id={`an-page-sheet-${pageIdx}`}
                 data-paper={paperStyle}
                 data-font={normFontKey}
                 data-hand={activeFontObj.isHandwriting ? 'true' : undefined}
@@ -6724,9 +6838,13 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     if (
                       !targetEl.closest('.an-vector-snap-card') &&
                       !targetEl.closest('.an-vector-snap-stage') &&
-                      !targetEl.closest('button')
+                      !targetEl.closest('.an-sheet-ink-svg') &&
+                      !targetEl.closest('.an-sheet-rz-handle') &&
+                      !targetEl.closest('.an-sheet-rz-corner') &&
+                      !targetEl.closest('button') &&
+                      !targetEl.closest('input')
                     ) {
-                      startSheetInkDraw(e);
+                      startSheetInkDraw(e, page.id, pageIdx, pageSheetRefs.current[page.id]);
                     }
                   }
                 }}
@@ -6806,66 +6924,117 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
                 {/* Top-Right Paper Quick Tools: Speech to Text, Correct Spellings & Link Page */}
                 <div className="an-sheet-quick-tools">
-                  <button
-                    type="button"
-                    className={`an-speech-btn ${isDictating ? 'listening' : ''}`}
-                    onClick={toggleSpeechToText}
-                    title={isDictating ? 'Stop voice dictation' : 'Dictate note using Speech to Text'}
-                  >
-                    {isDictating ? (
-                      <MicOff className="w-3.5 h-3.5" />
-                    ) : (
-                      <Mic className="w-3.5 h-3.5 text-[#A47C43]" />
-                    )}
-                    <span>{isDictating ? 'Stop Dictation' : 'Speech to Text'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="an-spell-btn"
-                    onClick={handleCorrectSpellings}
-                    title="Auto-correct spellings & punctuation across note"
-                  >
-                    <Check className="w-3 h-3 text-[#A47C43]" />
-                    <span>Correct Spellings</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="an-spell-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openLinkPagesDrawerFor(0);
-                    }}
-                    title="Link Pages"
-                  >
-                    <Link2 className="w-3 h-3 text-[#A47C43]" />
-                    <span>Link Page</span>
-                  </button>
+                  {(() => {
+                    const isDarkPaper = paperColor === 'dark' || (paperColor?.startsWith('#') && (() => {
+                      const c = paperColor.replace('#', '');
+                      const rgb = parseInt(c.length === 3 ? c.split('').map((x: string) => x+x).join('') : c, 16);
+                      const r = (rgb >> 16) & 0xff;
+                      const g = (rgb >> 8) & 0xff;
+                      const b = (rgb >> 0) & 0xff;
+                      return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 128;
+                    })());
+                    const quickBtnStyle = isDarkPaper
+                      ? { background: 'rgba(255,255,255,0.08)', color: '#f5ebe0', borderColor: 'rgba(255,255,255,0.15)' }
+                      : { background: 'rgba(0,0,0,0.06)', color: '#2b1d14', borderColor: 'rgba(0,0,0,0.1)' };
+
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          style={quickBtnStyle}
+                          className={`an-speech-btn ${isDictating && currentActivePageIndex === pageIdx ? 'listening' : ''}`}
+                          onClick={() => {
+                            setCurrentActivePageIndex(pageIdx);
+                            if (pageEditorRefs.current[page.id]) {
+                              editorRef.current = pageEditorRefs.current[page.id];
+                              pageEditorRefs.current[page.id]?.focus();
+                            }
+                            toggleSpeechToText();
+                          }}
+                          title={isDictating ? 'Stop voice dictation' : 'Dictate note using Speech to Text'}
+                        >
+                          {isDictating && currentActivePageIndex === pageIdx ? (
+                            <MicOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Mic className="w-3.5 h-3.5 text-[#A47C43]" />
+                          )}
+                          <span>{isDictating && currentActivePageIndex === pageIdx ? 'Stop Dictation' : 'Speech to Text'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          style={quickBtnStyle}
+                          className="an-spell-btn"
+                          onClick={() => {
+                            setCurrentActivePageIndex(pageIdx);
+                            if (pageEditorRefs.current[page.id]) {
+                              editorRef.current = pageEditorRefs.current[page.id];
+                            }
+                            handleCorrectSpellings();
+                          }}
+                          title="Auto-correct spellings & punctuation across page"
+                        >
+                          <Check className="w-3 h-3 text-[#A47C43]" />
+                          <span>Correct Spellings</span>
+                        </button>
+                        <button
+                          type="button"
+                          style={quickBtnStyle}
+                          className="an-spell-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openLinkPagesDrawerFor(pageIdx);
+                          }}
+                          title="Link Pages"
+                        >
+                          <Link2 className="w-3 h-3 text-[#A47C43]" />
+                          <span>Link Page</span>
+                        </button>
+                      </>
+                    );
+                  })()}
                 </div>
 
-                {/* Meta row — Page 1 label + Linked Page Chain Connection Badges + Today Date */}
+                {/* Meta row — Linked Page Chain Connection Badges + Today Date (Page number removed) */}
                 <div className="an-meta-row flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-bold text-xs text-[#A47C43]">Page 1</span>
-                    <span>·</span>
                     <span>{todayDate}</span>
-                    {renderPageLinkBadges(0)}
+                    {renderPageLinkBadges(pageIdx)}
                   </div>
                 </div>
 
-                {/* Editable Note Title (Uncontrolled DOM so Backspace never snaps caret to index 0) */}
-                <h1
-                  className="an-note-title"
-                  contentEditable
-                  suppressContentEditableWarning
-                  ref={sheetTitleRef}
-                  onInput={(e) => {
-                    setNoteTitle(e.currentTarget.textContent || '');
-                    triggerSave();
-                  }}
-                />
+                {/* Editable Title (Page 1 syncs notebook title; Page 2+ edits page title) */}
+                {isFirstPage ? (
+                  <h1
+                    className="an-note-title"
+                    contentEditable
+                    suppressContentEditableWarning
+                    ref={sheetTitleRef}
+                    onInput={(e) => {
+                      setNoteTitle(e.currentTarget.textContent || '');
+                      triggerSave();
+                    }}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={page.title}
+                    onChange={(e) => {
+                      const nextTitle = e.target.value;
+                      setNotePages((prev) => {
+                        const copy = [...prev];
+                        if (copy[pageIdx]) copy[pageIdx] = { ...copy[pageIdx], title: nextTitle };
+                        return copy;
+                      });
+                      triggerSave();
+                    }}
+                    className="text-xl font-bold bg-transparent outline-none w-full mb-3"
+                    style={{ color: isLightSheet ? '#23160C' : '#F3E7D4' }}
+                    placeholder={`Page ${pageIdx + 1} Title...`}
+                  />
+                )}
 
                 {/* Voice Note Upgrade Callout for Free Scholar & Scholar Pro */}
-                {!activePlanLimits.canRecordVoiceNotes && showVoiceUpgradeBanner && (
+                {isFirstPage && !activePlanLimits.canRecordVoiceNotes && showVoiceUpgradeBanner && (
                   <div className="my-3 rounded-xl border border-amber-500/45 bg-amber-500/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3 relative z-20">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-800 dark:text-amber-300 shrink-0 mt-0.5">
@@ -6901,7 +7070,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 )}
 
                 {/* Live Voice Note Recording Banner inside Create Note (Max 15:00) */}
-                {isRecordingVoice && activePlanLimits.canRecordVoiceNotes && (
+                {isFirstPage && isRecordingVoice && activePlanLimits.canRecordVoiceNotes && (
                   <div className="my-3 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 flex items-center justify-between gap-3 relative z-20">
                     <div className="flex items-center gap-2 text-xs font-bold text-red-700 dark:text-red-300">
                       <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
@@ -6918,7 +7087,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 )}
 
                 {/* MS Word-Like Table Control Bar (Rows/Cols, Resize Controls & MS Word Table Color Formats) */}
-                {activeTableEl && (
+                {pageOwnsActiveTable && activeTableEl && (
                   <div className="an-table-word-bar" role="toolbar" aria-label="Table MS Word Controls">
                     <div className="flex flex-wrap items-center gap-1 w-full">
                       <span className="an-table-handle px-1" title="Drag any column divider edge directly to resize">
@@ -7039,21 +7208,42 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   </div>
                 )}
 
-                {/* Rich ContentEditable Note Area (Supports dragging table column borders) */}
+                {/* Rich ContentEditable Note Area (Unified across Page 1, Page 2, ... & New Pages) */}
                 <div
                   className="an-ed"
-                  id="ed"
+                  id={isFirstPage ? 'ed' : `ed-${page.id}`}
                   contentEditable
                   suppressContentEditableWarning
                   spellCheck
-                  ref={editorRef}
-                  onFocus={() => setCurrentActivePageIndex(0)}
+                  ref={(el) => {
+                    pageEditorRefs.current[page.id] = el;
+                    if (el) {
+                      if (currentActivePageIndex === pageIdx || (isFirstPage && !editorRef.current)) {
+                        editorRef.current = el;
+                      }
+                      const initKey = `single::${page.id}`;
+                      const expectedVal = `${notebook?.id || 'draft'}::${activePageIndex}`;
+                      if (initializedEditorKeysRef.current[initKey] !== expectedVal) {
+                        initializedEditorKeysRef.current[initKey] = expectedVal;
+                        el.innerHTML = page.contentHtml || '<p><br></p>';
+                        if (isFirstPage) {
+                          ensureTableDragHandles();
+                          historyStackRef.current = [el.innerHTML];
+                          historyIdxRef.current = 0;
+                        }
+                      }
+                    }
+                  }}
+                  onFocus={(e) => {
+                    setCurrentActivePageIndex(pageIdx);
+                    editorRef.current = e.currentTarget;
+                  }}
                   onInput={(e) => {
                     const nextHtml = (e.currentTarget as HTMLDivElement).innerHTML;
                     setNotePages((prev) => {
-                      if (!prev[0]) return prev;
+                      if (!prev[pageIdx]) return prev;
                       const copy = [...prev];
-                      copy[0] = { ...copy[0], contentHtml: nextHtml };
+                      copy[pageIdx] = { ...copy[pageIdx], contentHtml: nextHtml };
                       return copy;
                     });
                     ensureTableDragHandles();
@@ -7097,26 +7287,26 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   onBlur={saveRange}
                 />
 
-                {/* Vector SVG Ink Layer over Note Paper (PenStudio 8 Modes + Auto-detects tablet stylus) */}
-                {(sheetInkStrokes.length > 0 || liveSheetStroke || isEraserActive || (!isPencilDisabled && isPencilManualDraw)) && (
+                {/* Vector SVG Ink Layer over Note Paper (Identical across all pages) */}
+                {(pageStrokes.length > 0 || activeLive || isInkArmed) && (
                   <svg
                     className={`an-sheet-ink-svg pen-cursor-${isEraserActive ? 'eraser' : penMode}`}
                     onPointerDown={(e) => {
                       if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
-                        startSheetInkDraw(e);
+                        startSheetInkDraw(e, page.id, pageIdx, pageSheetRefs.current[page.id]);
                       }
                     }}
                   >
-                    <PenStrokeSvgDefs prefix="an-sheet" />
+                    <PenStrokeSvgDefs prefix={`an-sheet-${page.id}`} />
                     <PenStrokeSvgRenderer
-                      prefix="an-sheet"
-                      strokes={[...sheetInkStrokes, ...(liveSheetStroke ? [liveSheetStroke] : [])]}
+                      prefix={`an-sheet-${page.id}`}
+                      strokes={[...pageStrokes, ...(activeLive ? [activeLive] : [])]}
                     />
                   </svg>
                 )}
 
                 {/* Vector Book Screenshots Copied onto Paper (Movable, Resizable, Croppable & Stylus Annotatable) */}
-                {paperVectorSnaps.length > 0 && (
+                {isFirstPage && paperVectorSnaps.length > 0 && (
                   <div className="an-vector-snap-section">
                     {paperVectorSnaps.map((snap) => {
                       const cropL = snap.cropLeft || 0;
@@ -7427,7 +7617,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 )}
 
                 {/* Saved Voice Notes right inside Note Paper (Max 15 min) */}
-                {voiceNotes.length > 0 && (
+                {isFirstPage && voiceNotes.length > 0 && (
                   <div className="mt-4 space-y-2 relative z-20">
                     {voiceNotes.map((vn) => (
                       <div key={vn.id} className="an-voice-note-card">
@@ -7455,7 +7645,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 )}
 
                 {/* Draggable, Resizable, Lockable Custom Text Boxes Overlay */}
-                {customBoxes.map((box) => {
+                {isFirstPage && customBoxes.map((box) => {
                   const isActive = activeTextBoxId === box.id;
                   return (
                     <div
@@ -7675,22 +7865,22 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   );
                 })}
 
-                {/* Bottom-Right Page 1 Corner Footer Label */}
+                {/* Bottom-Right Page Corner Footer Label */}
                 <div
                   className="mt-auto pt-4 -mb-6 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
                   contentEditable={false}
                 >
-                  <span>{notePages.length > 1 ? `Page 1 of ${notePages.length}` : 'Page 1'}</span>
+                  <span>{notePages.length > 1 ? `Page ${pageIdx + 1} of ${notePages.length}` : 'Page 1'}</span>
                 </div>
 
-                {/* Add Page Button docked at lower boundary when only 1 page exists */}
-                {notePages.length === 1 && (
+                {/* Add Page Button docked at lower boundary of the last page */}
+                {isLastPage && (
                   <div className="absolute left-1/2 -translate-x-1/2 bottom-0 translate-y-1/2 z-30" contentEditable={false}>
                     <button
                       type="button"
                       onClick={handleAddPageBreak}
                       className="px-4 py-1.5 rounded-full bg-[#A47C43] hover:bg-[#8e6834] text-white font-bold text-xs flex items-center gap-1.5 shadow-lg border border-[#8e6834]/40 transition-colors cursor-pointer"
-                      title="Add Page 2 below"
+                      title={`Add Page ${notePages.length + 1} below`}
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Page</span>
@@ -7698,132 +7888,6 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   </div>
                 )}
               </article>
-
-              {/* Additional Stacked Note Pages (Page 2, Page 3, ...) in Single Page View */}
-              {notePages.slice(1).map((extraPage, extraOffset) => {
-                const pageIdx = extraOffset + 1;
-                const isLastPage = pageIdx === notePages.length - 1;
-                return (
-                  <article
-                    key={extraPage.id}
-                    id={`an-page-sheet-${pageIdx}`}
-                    onClick={() => setCurrentActivePageIndex(pageIdx)}
-                    className={`an-sheet relative ${
-                      isEraserActive || (!isPencilDisabled && isPencilManualDraw) ? 'pencil-draw-armed' : ''
-                    }`}
-                    data-paper={paperStyle}
-                    data-font={normFontKey}
-                    data-hand={activeFontObj.isHandwriting ? 'true' : undefined}
-                    style={{
-                      width: `${sheetWidthPx}px`,
-                      maxWidth: '100%',
-                      minHeight: `${sheetMinHeightPx}px`,
-                      minWidth: '300px',
-                      backgroundColor: resolvedSheetBg,
-                      ['--an-page' as string]: resolvedSheetBg,
-                      ['--an-ink' as string]: isLightSheet ? '#23160C' : '#F3E7D4',
-                      ['--an-muted' as string]: isLightSheet ? '#6B553E' : '#B7A28B',
-                      ['--an-rule' as string]: effectiveRuleColor,
-                      ['--an-margin' as string]: isLightSheet ? 'rgba(180,88,74,0.34)' : 'rgba(196,92,96,0.36)',
-                      ['--an-nf' as string]: activeFontObj.family,
-                      ['--an-ed-size' as string]: `${editorFontSizePx}px`,
-                      ['--lh' as string]: `${h}px`,
-                      ['--an-rule-bg' as string]: ruleBg,
-                      ['--an-rule-size' as string]: ruleSize,
-                    } as React.CSSProperties}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b border-[var(--an-line)]">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-xs text-[#A47C43]">
-                          Page {pageIdx + 1}
-                        </span>
-                        <span className="text-[11px] font-mono text-[var(--an-muted)]">·</span>
-                        <span className="text-[11px] font-mono text-[var(--an-muted)]">{todayDate}</span>
-                        {renderPageLinkBadges(pageIdx)}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openLinkPagesDrawerFor(pageIdx);
-                        }}
-                        className="an-spell-btn ml-auto"
-                        title="Link Pages"
-                      >
-                        <Link2 className="w-3 h-3 text-[#A47C43]" />
-                        <span>Link Page</span>
-                      </button>
-                    </div>
-
-                    <input
-                      type="text"
-                      value={extraPage.title}
-                      onChange={(e) => {
-                        const nextTitle = e.target.value;
-                        setNotePages((prev) => {
-                          const copy = [...prev];
-                          if (copy[pageIdx]) copy[pageIdx] = { ...copy[pageIdx], title: nextTitle };
-                          return copy;
-                        });
-                        triggerSave();
-                      }}
-                      className="text-xl font-bold bg-transparent outline-none w-full mb-3"
-                      style={{ color: isLightSheet ? '#23160C' : '#F3E7D4' }}
-                      placeholder={`Page ${pageIdx + 1} Title...`}
-                    />
-
-                    <div
-                      ref={(el) => {
-                        pageEditorRefs.current[extraPage.id] = el;
-                        if (currentActivePageIndex === pageIdx && el) {
-                          editorRef.current = el;
-                        }
-                      }}
-                      className="an-ed"
-                      contentEditable
-                      suppressContentEditableWarning
-                      spellCheck
-                      onFocus={(e) => {
-                        setCurrentActivePageIndex(pageIdx);
-                        editorRef.current = e.currentTarget;
-                      }}
-                      onClick={handleEditorClick}
-                      onMouseMove={handleEditorMouseMove}
-                      onPointerDown={handleEditorPointerDown}
-                      onInput={(e) => {
-                        const nextHtml = (e.currentTarget as HTMLDivElement).innerHTML;
-                        setNotePages((prev) => {
-                          const copy = [...prev];
-                          if (copy[pageIdx]) copy[pageIdx] = { ...copy[pageIdx], contentHtml: nextHtml };
-                          return copy;
-                        });
-                        triggerSave();
-                      }}
-                      dangerouslySetInnerHTML={{ __html: extraPage.contentHtml || '<p><br></p>' }}
-                      style={{ fontSize: `${editorFontSizePx}px` }}
-                    />
-
-                    <div
-                      className="mt-auto pt-4 -mb-6 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
-                      contentEditable={false}
-                    >
-                      <span>Page {pageIdx + 1} of {notePages.length}</span>
-                    </div>
-
-                    {isLastPage && (
-                      <div className="absolute left-1/2 -translate-x-1/2 bottom-0 translate-y-1/2 z-30" contentEditable={false}>
-                        <button
-                          type="button"
-                          onClick={handleAddPageBreak}
-                          className="px-4 py-1.5 rounded-full bg-[#A47C43] hover:bg-[#8e6834] text-white font-bold text-xs flex items-center gap-1.5 shadow-lg border border-[#8e6834]/40 transition-colors cursor-pointer"
-                          title={`Add Page ${notePages.length + 1} below`}
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Add Page</span>
-                        </button>
-                      </div>
-                    )}
-                  </article>
                 );
               })}
               </div>
@@ -8675,25 +8739,69 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 group.category.toLowerCase().includes(toolsSearch.toLowerCase())
             );
             if (filtered.length === 0) return null;
+            const isHeadingsGroup = group.category === 'Headings & Format';
+            const showMiniHeadings = isHeadingsGroup && isHeadingsMinimized && !toolsSearch;
+            const miniHeadingLabels: Record<string, string> = {
+              h1: 'H1',
+              h2: 'H2',
+              h3: 'H3',
+              quote: 'Quote',
+              superscript: 'x²',
+              subscript: 'x₂',
+              clear: 'Clear',
+            };
+
             return (
               <div key={group.category} className="an-grp">
-                <span className="eyebrow">{group.category}</span>
-                <div className="an-grp-items">
-                  {filtered.map((item) => {
-                    const IconComp = item.icon;
-                    return (
-                      <button
-                        key={item.id}
-                        className="an-ti"
-                        onClick={() => executeToolAction(item.id)}
-                      >
-                        <IconComp className="w-4 h-4" />
-                        <span>{item.label}</span>
-                        {item.kbd && <span className="an-kbd">{item.kbd}</span>}
-                      </button>
-                    );
-                  })}
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="eyebrow" style={{ marginBottom: 0 }}>{group.category}</span>
+                  {isHeadingsGroup && !toolsSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setIsHeadingsMinimized((p) => !p)}
+                      className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border border-[var(--an-line)] hover:border-[var(--an-brass)] text-[var(--an-muted)] hover:text-[var(--an-ink)] cursor-pointer transition-colors"
+                    >
+                      {isHeadingsMinimized ? 'Expand' : 'Minimise'}
+                    </button>
+                  )}
                 </div>
+
+                {showMiniHeadings ? (
+                  <div className="an-headings-mini">
+                    {filtered.map((item) => {
+                      const IconComp = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="an-headings-mini-chip"
+                          onClick={() => executeToolAction(item.id)}
+                          title={item.label}
+                        >
+                          <IconComp className="w-3.5 h-3.5 shrink-0" />
+                          <span>{miniHeadingLabels[item.id] || item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="an-grp-items">
+                    {filtered.map((item) => {
+                      const IconComp = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          className="an-ti"
+                          onClick={() => executeToolAction(item.id)}
+                        >
+                          <IconComp className="w-4 h-4" />
+                          <span>{item.label}</span>
+                          {item.kbd && <span className="an-kbd">{item.kbd}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}

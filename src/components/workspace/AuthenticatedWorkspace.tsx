@@ -330,6 +330,23 @@ export const AuthenticatedWorkspace: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
+  const [isNoteFullscreen, setIsNoteFullscreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onFsChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ fullscreen?: boolean }>).detail;
+      setIsNoteFullscreen(Boolean(detail?.fullscreen));
+    };
+    window.addEventListener('achiev_note_fullscreen_change', onFsChange);
+    return () => window.removeEventListener('achiev_note_fullscreen_change', onFsChange);
+  }, []);
+
+  useEffect(() => {
+    const inNoteEditor = activeView === 'make-note' || (activeView === 'notebooks' && isEditingNote);
+    if (!inNoteEditor && isNoteFullscreen) {
+      setIsNoteFullscreen(false);
+    }
+  }, [activeView, isEditingNote, isNoteFullscreen]);
 
   const [optionSlabs, setOptionSlabs] = useState<OptionSlab[]>(() => {
     const saved = localStorage.getItem('medden_option_slabs');
@@ -1568,73 +1585,46 @@ export const AuthenticatedWorkspace: React.FC = () => {
         />
       )}
 
-      <Sidebar
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
-        isDarkMode={isDarkMode}
-        isGuestOnly={isGuestOnly}
-        activeDesign={activeDesign}
-        activeView={
-          isEditingNote || activeView === 'make-note' || activeView === 'pen-studio'
-            ? 'make-note'
-            : activeView === 'pdf-workspace'
-              ? 'read'
-              : activeView
-        }
-        isSettingsActive={activeView === 'settings' || isSettingsOpen}
-        onNavigate={(view) => {
-          if (isGuestOnly && (view === 'settings' || view === 'recycle-bin')) {
-            exitGuestToLogin();
-            return;
-          }
-          if (view === 'community' && !getPlanLimits().canAccessClub) {
-            openSubscriptionUpgradeModal({
-              title: "Achiever's Club Requires Scholar Pro (₹100/mo)",
-              message: "Free accounts can read, take up to 10 notes, and upload 5 files. Upgrade to ₹100/mo Scholar Pro to join Achiever's Club study circles.",
-              requiredPlanId: 'scholar-pro',
-            });
-            return;
-          }
-          setIsSettingsOpen(false);
-          if (view === 'make-note') {
-            handleCreateBlankNote();
-          } else {
-            setIsEditingNote(false);
-            setActiveView(view as any);
-          }
-        }}
-        currentSubject={currentSubject}
-        onSelectSubject={setCurrentSubject}
-        userProfile={userProfile}
-        onOpenSettings={() => {
-          if (isGuestOnly) {
-            exitGuestToLogin();
-            return;
-          }
-          setIsEditingNote(false);
-          setIsSettingsOpen(false);
-          setSettingsInitialTab('profile');
-          setActiveView('settings');
-        }}
-      />
-
-      <div className="flex-1 min-w-0 flex flex-col h-[100dvh] overflow-hidden relative z-10">
-        <WindowsHeader
-          isSidebarOpen={isSidebarOpen}
-          onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+      {!isNoteFullscreen && (
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+          onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+          isDarkMode={isDarkMode}
+          isGuestOnly={isGuestOnly}
+          activeDesign={activeDesign}
           activeView={
-            activeView === 'pen-studio'
+            isEditingNote || activeView === 'make-note' || activeView === 'pen-studio'
               ? 'make-note'
               : activeView === 'pdf-workspace'
                 ? 'read'
                 : activeView
           }
+          isSettingsActive={activeView === 'settings' || isSettingsOpen}
+          onNavigate={(view) => {
+            if (isGuestOnly && (view === 'settings' || view === 'recycle-bin')) {
+              exitGuestToLogin();
+              return;
+            }
+            if (view === 'community' && !getPlanLimits().canAccessClub) {
+              openSubscriptionUpgradeModal({
+                title: "Achiever's Club Requires Scholar Pro (₹100/mo)",
+                message: "Free accounts can read, take up to 10 notes, and upload 5 files. Upgrade to ₹100/mo Scholar Pro to join Achiever's Club study circles.",
+                requiredPlanId: 'scholar-pro',
+              });
+              return;
+            }
+            setIsSettingsOpen(false);
+            if (view === 'make-note') {
+              handleCreateBlankNote();
+            } else {
+              setIsEditingNote(false);
+              setActiveView(view as any);
+            }
+          }}
           currentSubject={currentSubject}
-          isDarkMode={isDarkMode}
-          onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-          breakTimerCountdown={formatCountdown(secondsUntilBreak)}
-          onTriggerEyeBreak={() => setIsEyeBreakModalOpen(true)}
+          onSelectSubject={setCurrentSubject}
+          userProfile={userProfile}
           onOpenSettings={() => {
             if (isGuestOnly) {
               exitGuestToLogin();
@@ -1645,26 +1635,58 @@ export const AuthenticatedWorkspace: React.FC = () => {
             setSettingsInitialTab('profile');
             setActiveView('settings');
           }}
-          onOpenCloudSettings={() => {
-            if (isGuestOnly) {
-              exitGuestToLogin();
-              return;
-            }
-            setIsEditingNote(false);
-            setIsSettingsOpen(false);
-            setSettingsInitialTab('cloud-sync');
-            setActiveView('settings');
-          }}
-          onLogout={signOut}
-          activeDesign={activeDesign}
-          onSelectDesign={handleSelectDesign}
-          onRevertChanges={handleRevertChanges}
-          onOpenAskGemini={() => setIsGlobalGeminiOpen(true)}
         />
+      )}
 
-        <main className="flex-1 overflow-hidden flex flex-col pb-14 md:pb-0">
+      <div className={`flex-1 min-w-0 flex flex-col h-[100dvh] overflow-hidden relative ${isNoteFullscreen ? '' : 'z-10'}`}>
+        {!isNoteFullscreen && (
+          <WindowsHeader
+            isSidebarOpen={isSidebarOpen}
+            onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+            activeView={
+              activeView === 'pen-studio'
+                ? 'make-note'
+                : activeView === 'pdf-workspace'
+                  ? 'read'
+                  : activeView
+            }
+            currentSubject={currentSubject}
+            isDarkMode={isDarkMode}
+            onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+            breakTimerCountdown={formatCountdown(secondsUntilBreak)}
+            onTriggerEyeBreak={() => setIsEyeBreakModalOpen(true)}
+            onOpenSettings={() => {
+              if (isGuestOnly) {
+                exitGuestToLogin();
+                return;
+              }
+              setIsEditingNote(false);
+              setIsSettingsOpen(false);
+              setSettingsInitialTab('profile');
+              setActiveView('settings');
+            }}
+            onOpenCloudSettings={() => {
+              if (isGuestOnly) {
+                exitGuestToLogin();
+                return;
+              }
+              setIsEditingNote(false);
+              setIsSettingsOpen(false);
+              setSettingsInitialTab('cloud-sync');
+              setActiveView('settings');
+            }}
+            onLogout={signOut}
+            activeDesign={activeDesign}
+            onSelectDesign={handleSelectDesign}
+            onRevertChanges={handleRevertChanges}
+            onOpenAskGemini={() => setIsGlobalGeminiOpen(true)}
+          />
+        )}
+
+        <main className={`flex-1 overflow-hidden flex flex-col ${isNoteFullscreen ? '' : 'pb-14 md:pb-0'}`}>
           {(() => {
             const isGuestPreviewingLayout =
+              !isNoteFullscreen &&
               isGuestOnly && !(activeView === 'make-note' || (activeView === 'notebooks' && isEditingNote));
 
             return (
@@ -2064,6 +2086,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
           })()}
         </main>
 
+        {!isNoteFullscreen && (
         <nav
           aria-label="Mobile navigation"
           className="md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-md flex items-center justify-around px-2 py-1.5 safe-area-inset-bottom shadow-lg select-none border-t"
@@ -2148,6 +2171,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
             <span className="text-[9px] font-medium leading-none">Settings</span>
           </button>
         </nav>
+        )}
       </div>
 
       <Suspense fallback={null}>

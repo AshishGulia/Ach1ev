@@ -1,6 +1,7 @@
 import './atelier.css';
 import React, { useState, useEffect } from 'react';
 import { SubjectCourse, StudyTask, UserProfile, RosterEvent, DesignId, MedicalBook, Notebook, DeveloperSuggestion } from '../../types';
+import { getThemeMeta } from '../../data/themeMeta';
 import {
   Search,
   Settings,
@@ -145,8 +146,65 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
   rosterEvents = [],
   books = [],
   notebooks = [],
+  isDarkMode,
   activeDesign = '1',
 }) => {
+  const [observedDark, setObservedDark] = useState<boolean>(() => {
+    try {
+      if (typeof document !== 'undefined') {
+        return (
+          document.documentElement.classList.contains('dark') ||
+          localStorage.getItem('medden_theme') === 'dark'
+        );
+      }
+    } catch {}
+    return false;
+  });
+
+  const [observedDesign, setObservedDesign] = useState<string>(() => {
+    try {
+      if (typeof document !== 'undefined') {
+        return (
+          activeDesign ||
+          document.documentElement.getAttribute('data-design') ||
+          localStorage.getItem('medden_active_design') ||
+          '1'
+        );
+      }
+    } catch {}
+    return '1';
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const syncRootAttrs = () => {
+      try {
+        setObservedDark(
+          document.documentElement.classList.contains('dark') ||
+            localStorage.getItem('medden_theme') === 'dark'
+        );
+        const d =
+          activeDesign ||
+          document.documentElement.getAttribute('data-design') ||
+          localStorage.getItem('medden_active_design') ||
+          '1';
+        setObservedDesign(d);
+      } catch {}
+    };
+    syncRootAttrs();
+    const obs = new MutationObserver(syncRootAttrs);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-design'],
+    });
+    return () => obs.disconnect();
+  }, [activeDesign]);
+
+  const isNightMode = isDarkMode !== undefined ? isDarkMode : observedDark;
+  const resolvedDesign = activeDesign || observedDesign || '1';
+  const themeMeta = getThemeMeta(resolvedDesign);
+  const sb = isNightMode ? themeMeta.sidebar.dark : themeMeta.sidebar.light;
+  const sidebarFontColor = sb.railText;
 
   // Dynamic Panel Resizing (Generous 320px default height with Mouse-Drag Joystick)
   const [calHeight, setCalHeight] = useState<number>(() => {
@@ -1144,7 +1202,11 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
   };
 
   return (
-    <div className="atelier-root" data-atelier-theme={activeDesign}>
+    <div
+      className="atelier-root"
+      data-atelier-theme={activeDesign}
+      style={{ ['--at-sec-heading-color' as string]: sidebarFontColor }}
+    >
       <main className="atelier-main">
         {/* Top Search Bar (Eye rest timer & theme mode live in the top utility ribbon) */}
         <header className="atelier-top">

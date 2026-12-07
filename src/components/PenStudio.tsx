@@ -61,6 +61,8 @@ export interface PenModeDefinition {
   description: string;
 }
 
+export const PENCIL_FIXED_COLOR = '#9ca3af';
+
 export const PEN_MODES: PenModeDefinition[] = [
   {
     id: 'pen',
@@ -92,7 +94,7 @@ export const PEN_MODES: PenModeDefinition[] = [
     short: 'Pencil',
     defaultWidth: 2.4,
     defaultOpacity: 0.78,
-    description: 'Textured graphite grain shading',
+    description: 'Light gray graphite grain shading',
   },
   {
     id: 'crayon',
@@ -127,6 +129,10 @@ export const PEN_MODES: PenModeDefinition[] = [
     description: 'Tapered steel nib with ink pooling',
   },
 ];
+
+export const RIBBON_PEN_MODES: PenModeDefinition[] = PEN_MODES.filter(
+  (m) => m.id !== 'calligraphy' && m.id !== 'ballpoint'
+);
 
 export const PEN_WIDTH_PRESETS = [
   { label: 'Hairline', value: 1.2 },
@@ -325,7 +331,7 @@ export const PenStrokeSvgRenderer: React.FC<{
               key={st.id}
               d={d}
               fill="none"
-              stroke={st.color}
+              stroke={PENCIL_FIXED_COLOR}
               strokeWidth={st.width}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -474,7 +480,12 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
-  const currentModeDef = PEN_MODES.find((m) => m.id === activeMode) || PEN_MODES[0];
+  const currentModeDef =
+    RIBBON_PEN_MODES.find((m) => m.id === activeMode) ||
+    PEN_MODES.find((m) => m.id === activeMode) ||
+    RIBBON_PEN_MODES[0];
+  const isPencilMode = activeMode === 'pencil';
+  const effectiveColor = isPencilMode ? PENCIL_FIXED_COLOR : activeColor;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -504,7 +515,7 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
     if (!isOpen && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       const popW = 360;
-      const clampedLeft = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left));
+      const clampedLeft = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left - 80));
       const clampedTop = Math.min(window.innerHeight - 460, rect.bottom + 8);
       setPopoverPos({ left: clampedLeft, top: Math.max(56, clampedTop) });
     }
@@ -525,27 +536,55 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
 
   return (
     <div className="inline-flex items-center gap-1 shrink-0">
-      {/* Main PenStudio Ribbon Selector Trigger */}
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={togglePopover}
-        aria-expanded={isOpen}
-        aria-pressed={isDrawingActive && !isEraserActive}
-        title={`Pen Studio: ${currentModeDef.label} (${strokeWidth.toFixed(1)}px) — Click for modes, color palette & width spectrum`}
-        className={`an-pencil-toggle-btn px-2 py-1.5 rounded-xl flex items-center gap-1.5 ${
-          isDrawingActive && !isEraserActive ? 'is-drawing' : ''
+      {/* Split Pen Button + Attached Down-Arrow Supplement */}
+      <div
+        className={`an-pen-split inline-flex items-center rounded-xl border transition-all ${
+          isDrawingActive && !isEraserActive
+            ? 'is-drawing border-[var(--an-brass)] bg-[color-mix(in_srgb,var(--an-brass)_18%,transparent)]'
+            : 'border-[var(--an-line)] bg-[var(--an-page)]'
         }`}
       >
-        <span
-          className="w-2.5 h-2.5 rounded-full border border-black/25 dark:border-white/30 shrink-0"
-          style={{ backgroundColor: activeColor }}
-        />
-        {renderPenModeIcon(activeMode, 'w-3.5 h-3.5 shrink-0 text-[#A47C43]')}
-        <span className="text-[11px] font-semibold">{currentModeDef.label}</span>
-        <span className="text-[9.5px] font-mono opacity-70">{strokeWidth.toFixed(1)}</span>
-        <ChevronDown className="w-3 h-3 opacity-70" />
-      </button>
+        <button
+          type="button"
+          onClick={onActivateDrawing}
+          aria-pressed={isDrawingActive && !isEraserActive}
+          title={`Pen Mode: ${currentModeDef.label} (${strokeWidth.toFixed(1)}px) — Click to draw`}
+          className={`px-2 py-1.5 rounded-l-xl flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors ${
+            isDrawingActive && !isEraserActive
+              ? 'text-[var(--an-brass)]'
+              : 'text-[var(--an-ink)] hover:bg-black/5 dark:hover:bg-white/5'
+          }`}
+        >
+          <span
+            className="w-2.5 h-2.5 rounded-full border border-black/25 dark:border-white/30 shrink-0"
+            style={{ backgroundColor: effectiveColor }}
+          />
+          {renderPenModeIcon(
+            activeMode,
+            `w-3.5 h-3.5 shrink-0 ${isPencilMode ? 'text-[#9ca3af]' : 'text-[#A47C43]'}`
+          )}
+          <span>{currentModeDef.label}</span>
+          <span className="text-[9.5px] font-mono opacity-70">{strokeWidth.toFixed(1)}</span>
+        </button>
+
+        <span className="w-px h-4 bg-[var(--an-line)] shrink-0" />
+
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={togglePopover}
+          aria-expanded={isOpen}
+          aria-label="Pen types, colors and width options"
+          title="Pen types, colors & width options"
+          className={`px-1.5 py-1.5 rounded-r-xl flex items-center justify-center cursor-pointer transition-colors ${
+            isOpen
+              ? 'bg-[var(--an-brass)]/20 text-[var(--an-brass)]'
+              : 'text-[var(--an-muted)] hover:text-[var(--an-ink)] hover:bg-black/5 dark:hover:bg-white/5'
+          }`}
+        >
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
 
       {/* Quick Ink Undo / Redo directly in Ribbon */}
       <button
@@ -573,7 +612,7 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
       {isOpen && (
         <div
           ref={popoverRef}
-          className="fixed z-[150] w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border p-3.5 shadow-2xl space-y-3.5 backdrop-blur-md"
+          className="fixed z-[160] w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border p-3.5 shadow-2xl space-y-3.5 backdrop-blur-md"
           style={{
             left: popoverPos.left,
             top: popoverPos.top,
@@ -648,7 +687,7 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
                       [238, 15],
                       [264, 22],
                     ],
-                    color: activeColor,
+                    color: effectiveColor,
                     width: strokeWidth,
                     mode: activeMode,
                   },
@@ -657,14 +696,15 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
             </svg>
           </div>
 
-          {/* 8 Pen Modes Selector */}
+          {/* Pen Types Selector (Calligraphy & Ballpoint removed) */}
           <div className="space-y-1.5">
             <div className="text-[10px] font-mono uppercase tracking-wider opacity-70">
-              8 Pen Modes
+              Pen Types
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {PEN_MODES.map((m) => {
+            <div className="grid grid-cols-3 gap-1.5">
+              {RIBBON_PEN_MODES.map((m) => {
                 const selected = activeMode === m.id;
+                const isThisPencil = m.id === 'pencil';
                 return (
                   <button
                     key={m.id}
@@ -673,12 +713,17 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
                     onClick={() => handleChooseMode(m.id)}
                     className={`px-2 py-1.5 rounded-xl border text-[10.5px] font-semibold flex flex-col items-center gap-1 transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#A47C43] bg-[#A47C43]/18 text-[#8f5f2c] dark:text-amber-300 ring-1 ring-[#A47C43]/50 shadow-xs'
+                        ? isThisPencil
+                          ? 'border-[#9ca3af] bg-[#9ca3af]/20 text-stone-700 dark:text-stone-200 ring-1 ring-[#9ca3af]/60 shadow-xs'
+                          : 'border-[#A47C43] bg-[#A47C43]/18 text-[#8f5f2c] dark:text-amber-300 ring-1 ring-[#A47C43]/50 shadow-xs'
                         : 'border-[var(--an-line)] hover:border-[#A47C43]/60 hover:bg-black/5 dark:hover:bg-white/5'
                     }`}
                     title={`${m.label}: ${m.description}`}
                   >
-                    {renderPenModeIcon(m.id, 'w-3.5 h-3.5')}
+                    {renderPenModeIcon(
+                      m.id,
+                      `w-3.5 h-3.5 ${isThisPencil ? 'text-[#9ca3af]' : ''}`
+                    )}
                     <span className="truncate w-full text-center">{m.label}</span>
                   </button>
                 );
@@ -698,7 +743,7 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
                 <div
                   className="absolute inset-x-0 h-2 rounded-full pointer-events-none opacity-45"
                   style={{
-                    background: `linear-gradient(90deg, rgba(164,124,67,0.2) 0%, ${activeColor} 100%)`,
+                    background: `linear-gradient(90deg, rgba(164,124,67,0.2) 0%, ${effectiveColor} 100%)`,
                     clipPath: 'polygon(0 45%, 100% 0, 100% 100%, 0 55%)',
                   }}
                 />
@@ -739,21 +784,25 @@ export const PenStudioToolbar: React.FC<PenStudioToolbarProps> = ({
             </div>
           </div>
 
-          {/* Color Palette Column */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider opacity-75">
-              <span>Color Palette Column</span>
-              {activeMode === 'highlighter' && <span className="text-amber-600 dark:text-amber-300">Highlighter Tints</span>}
+          {/* Color Palette Column (Hidden for Pencil which stays light gray) */}
+          {!isPencilMode && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider opacity-75">
+                <span>Colors</span>
+                {activeMode === 'highlighter' && (
+                  <span className="text-amber-600 dark:text-amber-300">Highlighter Tints</span>
+                )}
+              </div>
+              <ColorPaletteColumnPanel
+                columns={paletteColumns}
+                selectedColor={activeColor}
+                onSelectColor={(c) => {
+                  onSelectColor(c);
+                  onActivateDrawing();
+                }}
+              />
             </div>
-            <ColorPaletteColumnPanel
-              columns={paletteColumns}
-              selectedColor={activeColor}
-              onSelectColor={(c) => {
-                onSelectColor(c);
-                onActivateDrawing();
-              }}
-            />
-          </div>
+          )}
 
           {onOpenFullStudio && (
             <div className="pt-2 border-t border-[var(--an-line)] flex items-center justify-end">
@@ -885,7 +934,7 @@ export const PenStudio: React.FC<PenStudioProps> = ({
     let current: PenStudioStroke = {
       id: `ps-${Date.now()}`,
       points: [pt],
-      color,
+      color: mode === 'pencil' ? PENCIL_FIXED_COLOR : color,
       width: strokeWidth,
       mode,
       opacity: modeDef?.defaultOpacity ?? 1,
@@ -959,7 +1008,7 @@ export const PenStudio: React.FC<PenStudioProps> = ({
 
         {/* Modes Strip */}
         <div className="flex flex-wrap items-center gap-1">
-          {PEN_MODES.map((m) => {
+          {RIBBON_PEN_MODES.map((m) => {
             const active = !isEraser && mode === m.id;
             return (
               <button
@@ -970,9 +1019,6 @@ export const PenStudio: React.FC<PenStudioProps> = ({
                   setIsEraser(false);
                   setMode(m.id);
                   setStrokeWidth(m.defaultWidth);
-                  if (m.id === 'pencil') {
-                    setColor('#555555');
-                  }
                 }}
                 className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   active
@@ -981,7 +1027,7 @@ export const PenStudio: React.FC<PenStudioProps> = ({
                 }`}
                 title={m.description}
               >
-                {renderPenModeIcon(m.id, 'w-3.5 h-3.5')}
+                {renderPenModeIcon(m.id, `w-3.5 h-3.5 ${m.id === 'pencil' ? 'text-[#9ca3af]' : ''}`)}
                 <span>{m.label}</span>
               </button>
             );
@@ -1081,19 +1127,21 @@ export const PenStudio: React.FC<PenStudioProps> = ({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="text-[10px] font-mono uppercase tracking-wider opacity-75">
-              Color Palette Column
+          {mode !== 'pencil' && (
+            <div className="space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider opacity-75">
+                Color Palette Column
+              </div>
+              <ColorPaletteColumnPanel
+                columns={paletteCols}
+                selectedColor={color}
+                onSelectColor={(c) => {
+                  setIsEraser(false);
+                  setColor(c);
+                }}
+              />
             </div>
-            <ColorPaletteColumnPanel
-              columns={paletteCols}
-              selectedColor={color}
-              onSelectColor={(c) => {
-                setIsEraser(false);
-                setColor(c);
-              }}
-            />
-          </div>
+          )}
         </aside>
 
         <main className="flex-1 p-4 md:p-6 overflow-auto flex items-center justify-center">

@@ -48,6 +48,7 @@ import {
   MinusSquare,
   HardDrive,
   Clock,
+  ArrowLeft,
 } from 'lucide-react';
 import { WebViewDocumentModal, WebViewDocPayload } from '../common/WebViewDocumentModal';
 import { CloudDriveSaveModal, CloudDriveTargetFile } from '../common/CloudDriveSaveModal';
@@ -152,6 +153,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   const [previewDoc, setPreviewDoc] = useState<UploadedDocumentRecord | null>(null);
   const [openMenuDocId, setOpenMenuDocId] = useState<string | null>(null);
   const [movingDocId, setMovingDocId] = useState<string | null>(null);
+  const [movingItem, setMovingItem] = useState<{ id: string; title: string; kind: 'note' | 'file' } | null>(null);
   const [destLabel, setDestLabel] = useState<string>(() => getSavedDestinationLabel());
   const [isDestModalOpen, setIsDestModalOpen] = useState(false);
   const [destInputDraft, setDestInputDraft] = useState<string>(() => getSavedDestinationLabel());
@@ -986,7 +988,23 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
       {/* Main Split Explorer Workspace: Left Folders Rail + Device-Height Scrollable Details List */}
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
         {/* Folders Column */}
-        <aside className="md:w-56 lg:w-60 shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-[#382518] bg-white/45 dark:bg-[#140d09]/65 p-3 overflow-y-auto custom-scrollbar space-y-1.5">
+        <aside className="md:w-36 lg:w-40 shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-[#382518] bg-white/45 dark:bg-[#140d09]/65 p-3 overflow-y-auto custom-scrollbar space-y-1.5">
+          <div className="pb-2 mb-1 border-b border-stone-200 dark:border-[#382518]">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  const evt = new CustomEvent('medden_navigate', { detail: { view: 'home' } });
+                  window.dispatchEvent(evt);
+                }
+              }}
+              title="Back to Dashboard"
+              className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-stone-300 dark:border-[#3d291c] bg-white/80 dark:bg-[#1f150f] hover:border-[#A47C43] text-stone-700 dark:text-[#e6d6c3] text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#A47C43]" />
+              <span>Back</span>
+            </button>
+          </div>
           <div className="flex items-center justify-between px-1.5 pb-1">
             <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-[#a69079]">
               {activeTab === 'notes' ? 'Notes Folders' : 'File Folders'}
@@ -1238,6 +1256,15 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                           </button>
                           <button
                             type="button"
+                            onClick={() => setMovingItem({ id: nb.id, title: nb.title, kind: 'note' })}
+                            className="p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:text-[#8f5f2c] dark:hover:text-amber-300 hover:bg-stone-200/70 dark:hover:bg-[#2a1c13] cursor-pointer transition-colors"
+                            title="Move note to another folder"
+                            aria-label={`Move ${nb.title} to folder`}
+                          >
+                            <FolderInput className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => {
                               if (onDeleteNotebook) {
                                 onDeleteNotebook(nb.id);
@@ -1433,6 +1460,16 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                               aria-label={`Upload ${doc.title} to Drive`}
                             >
                               <UploadCloud className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setMovingItem({ id: doc.id, title: doc.title || doc.fileName, kind: 'file' })}
+                              className="p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:text-[#8f5f2c] dark:hover:text-amber-300 hover:bg-stone-200/70 dark:hover:bg-[#2a1c13] cursor-pointer transition-colors"
+                              title="Move file to another folder"
+                              aria-label={`Move ${doc.title || doc.fileName} to folder`}
+                            >
+                              <FolderInput className="w-3.5 h-3.5" />
                             </button>
 
                             <button
@@ -2001,6 +2038,61 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
               >
                 Close
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {movingItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setMovingItem(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-[#faf6ee] dark:bg-[#1a120d] border border-[#d6c7b0] dark:border-[#382518] p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif font-bold text-base text-stone-900 dark:text-stone-100 truncate pr-2">
+                Move "{movingItem.title}"
+              </h3>
+              <button
+                type="button"
+                onClick={() => setMovingItem(null)}
+                className="p-1 text-stone-400 hover:text-stone-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-stone-600 dark:text-stone-300">
+              Select target folder:
+            </p>
+            <div className="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+              {(movingItem.kind === 'note' ? notesFolders : fileFolders).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    if (movingItem.kind === 'note') {
+                      setNotebookFolder(movingItem.id, f.id);
+                      setNotebookFolderMapState(getNotebookFolderMap());
+                      flashBanner(`Moved note to "${f.name}"`);
+                    } else {
+                      const doc = uploadedDocs.find((d) => d.id === movingItem.id);
+                      if (doc) {
+                        updateUploadedDocumentFolder(doc.id, f.id);
+                        setUploadedDocs(getUploadedDocuments());
+                        flashBanner(`Moved file to "${f.name}"`);
+                      }
+                    }
+                    setMovingItem(null);
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl border border-stone-200 dark:border-[#332216] bg-white/80 dark:bg-[#160f0b] hover:border-[#A47C43] text-xs font-semibold flex items-center gap-2 cursor-pointer"
+                >
+                  <Folder className="w-4 h-4 shrink-0" style={{ color: f.color }} />
+                  <span className="truncate">{f.name}</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>

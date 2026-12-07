@@ -207,7 +207,7 @@ html.dark .atelier-root {
   font-size: 18px;
   letter-spacing: -.015em;
   line-height: 1.15;
-  color: var(--at-ink);
+  color: var(--at-sec-heading-color, var(--at-ink));
 }
 
 .atelier-sec .atelier-rule {
@@ -351,7 +351,7 @@ html.dark .atelier-root {
   background: #cbd5e1;
 }
 :not(.dark) .atelier-v-bars i.on {
-  background: #1e293b !important;
+  background: var(--acc) !important;
 }
 .dark .atelier-v-bars i,
 .theme-1-dark .atelier-v-bars i {
@@ -359,13 +359,14 @@ html.dark .atelier-root {
 }
 .dark .atelier-v-bars i.on,
 .theme-1-dark .atelier-v-bars i.on {
-  background: #fbbf24 !important;
+  background: var(--acc) !important;
 }
 :not(.dark) .atelier-v-dots i {
   background: #cbd5e1;
 }
 :not(.dark) .atelier-v-dots i.on {
-  background: #1e293b !important;
+  background: var(--acc) !important;
+  border-color: var(--acc) !important;
 }
 .dark .atelier-v-dots i,
 .theme-1-dark .atelier-v-dots i {
@@ -373,7 +374,8 @@ html.dark .atelier-root {
 }
 .dark .atelier-v-dots i.on,
 .theme-1-dark .atelier-v-dots i.on {
-  background: #fbbf24 !important;
+  background: var(--acc) !important;
+  border-color: var(--acc) !important;
 }
 
 .atelier-tr-del {
@@ -580,10 +582,19 @@ html.dark .atelier-root {
 
 /* Today Trio Section */
 .atelier-trio {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  align-items: start;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.atelier-panel, .atelier-sticky {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  flex: 1 !important;
 }
 
 .atelier-panel {

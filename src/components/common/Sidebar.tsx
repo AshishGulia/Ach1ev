@@ -128,10 +128,10 @@ export const DEFAULT_SIDEBAR_SETTINGS: SidebarSettings = {
 
 export const DEFAULT_SIDEBAR_ORDER: string[] = [
   'home',
-  'read',
   'make-note',
-  'roster',
+  'read',
   'library',
+  'roster',
   'my-library',
   'mnemonics',
   'community',
@@ -350,28 +350,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: LayoutDashboard,
     },
     {
-      id: 'read' as const,
-      settingKey: 'showRead' as keyof SidebarSettings,
-      label: getTranslation('nav.read', currentLang),
-      icon: BookOpenText,
-    },
-    {
       id: 'make-note' as const,
       settingKey: 'showCreateNote' as keyof SidebarSettings,
       label: getTranslation('nav.createNote', currentLang),
       icon: PenLogoIcon,
     },
     {
-      id: 'roster' as const,
-      settingKey: 'showCalendar' as keyof SidebarSettings,
-      label: getTranslation('nav.calendar', currentLang),
-      icon: CalendarDays,
+      id: 'read' as const,
+      settingKey: 'showRead' as keyof SidebarSettings,
+      label: getTranslation('nav.read', currentLang),
+      icon: BookOpenText,
     },
     {
       id: 'library' as const,
       settingKey: 'showLibrary' as keyof SidebarSettings,
       label: getTranslation('nav.myShelf', currentLang),
       icon: BookshelfIcon,
+    },
+    {
+      id: 'roster' as const,
+      settingKey: 'showCalendar' as keyof SidebarSettings,
+      label: getTranslation('nav.calendar', currentLang),
+      icon: CalendarDays,
     },
     {
       id: 'my-library' as const,
