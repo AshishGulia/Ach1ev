@@ -722,6 +722,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { id: 'library', key: 'showLibrary', label: 'Shelf' },
     { id: 'my-library', key: 'showMyLibrary', label: 'Library' },
     { id: 'mnemonics', key: 'showMnemonics', label: 'Mnemonics' },
+    { id: 'goals', key: 'showGoals', label: 'Goals' },
     { id: 'community', key: 'showCommunity', label: "Achiever's Hub" },
     { id: 'leisure', key: 'showLeisure', label: 'Leisure' },
     { id: 'talk-to-dev', key: 'showTalkToDev', label: 'Talk to Developer' },
@@ -2023,7 +2024,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold text-stone-800 dark:text-stone-100 truncate">
+                          <span className="text-xs font-bold truncate" style={themeAccentIconStyle}>
                             {provider.name}
                           </span>
                           {isLinked && <Check className="w-3.5 h-3.5 shrink-0" style={themeAccentIconStyle} />}
@@ -2688,7 +2689,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="font-bold text-xs text-stone-900 dark:text-stone-100">
+                        <span className="font-bold text-xs" style={themeAccentIconStyle}>
                           {app.name}
                         </span>
                         <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-stone-100 dark:bg-[#251a12] text-stone-600 dark:text-stone-300 font-semibold">
@@ -2706,9 +2707,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleImportNotesFromApp(app.name)}
-                      className="w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-[#251a12] dark:hover:bg-[#322318] text-stone-800 dark:text-stone-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                     >
-                      <Download className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
+                      <Download className="w-3.5 h-3.5" />
                       <span>Import from {app.name}</span>
                     </button>
                   </div>

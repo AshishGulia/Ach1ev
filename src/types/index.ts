@@ -326,6 +326,7 @@ export interface SidebarSettings {
   showLibrary: boolean;
   showMyLibrary?: boolean;
   showMnemonics?: boolean;
+  showGoals?: boolean;
   showCommunity: boolean;
   showLeisure?: boolean;
   showTalkToDev: boolean;

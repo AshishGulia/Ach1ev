@@ -819,20 +819,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   return (
     <div className="themed-workspace-surface flex-1 h-[calc(100dvh-44px)] max-h-full w-full overflow-hidden flex flex-col bg-transparent">
       {/* Top Library Header & Switcher */}
-      <header className="themed-glass-bar shrink-0 px-4 sm:px-6 py-3 border-b border-stone-200/80 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#A47C43]/15 border border-[#A47C43]/30 flex items-center justify-center text-[#7c5321] dark:text-amber-300">
-            <FolderOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="font-serif font-bold text-base sm:text-lg text-stone-900 dark:text-[#efe4d4] leading-tight">
-              Library Explorer
-            </h1>
-            <p className="text-[11px] text-stone-500 dark:text-[#b29980]">
-              Detail File &amp; Note List · Multi-Select, Share, Download, Move &amp; Delete
-            </p>
-          </div>
-        </div>
+      <header className="themed-glass-bar shrink-0 px-4 sm:px-6 py-3 border-b border-stone-200/80 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-end gap-3">
 
         {/* Category Switcher + Search + Quick Actions */}
         <div className="flex flex-wrap items-center gap-2">
@@ -880,15 +867,6 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
             <HardDrive className="w-3.5 h-3.5 text-[#A47C43]" />
             <span className="hidden sm:inline max-w-[160px] truncate">{destLabel}</span>
             <span className="text-[#8f5f2c] dark:text-amber-300 font-bold">· Change Destination</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsNewFolderOpen(true)}
-            className="themed-soft-pill px-3 py-1.5 rounded-xl border border-[#A47C43]/35 bg-[#A47C43]/12 hover:bg-[#A47C43]/22 text-[#735222] dark:text-[#e6c38d] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-          >
-            <FolderPlus className="w-3.5 h-3.5" />
-            <span>New Folder</span>
           </button>
 
           {activeTab === 'files' && (
@@ -989,8 +967,15 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
         {/* Folders Column */}
         <aside className={`shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-stone-800 bg-white/45 dark:bg-stone-900/65 p-3 overflow-y-auto custom-scrollbar space-y-1.5 transition-all ${isRailMinimized ? 'md:w-14' : 'md:w-36 lg:w-40'}`}>
           <div className="pb-2 mb-1 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
-            {!isRailMinimized && (
+            {!isRailMinimized ? (
               <span className="text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-stone-400">
+                Folders
+              </span>
+            ) : (
+              <span
+                className="text-[10px] font-mono uppercase tracking-widest font-bold text-stone-500 dark:text-stone-400 mx-auto py-2"
+                style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
+              >
                 Folders
               </span>
             )}
@@ -1340,7 +1325,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                     <div className="hidden md:block">Type</div>
                     <div className="hidden md:block">Folder</div>
                     <div className="hidden md:block">Size · Date</div>
-                    <div className="text-right pr-1">Actions</div>
+                    <div></div>
                   </div>
 
                   {/* Viewport-Fitted Scrollable Explorer List */}

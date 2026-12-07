@@ -95,6 +95,7 @@ interface WindowsHeaderProps {
     | 'roster'
     | 'recycle-bin'
     | 'mnemonics'
+    | 'goals'
     | 'leisure'
     | 'community'
     | 'make-note'

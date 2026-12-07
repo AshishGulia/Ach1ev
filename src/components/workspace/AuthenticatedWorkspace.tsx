@@ -26,6 +26,7 @@ import { Sidebar } from '../common/Sidebar';
 import { WindowsHeader } from '../common/WindowsHeader';
 import { AuthPortal } from '../auth/AuthPortal';
 import { TalkToDeveloperModal } from '../developer/TalkToDeveloperModal';
+import { GoalsView } from '../home/GoalsView';
 import type { SettingsTabId } from '../settings/SettingsModal';
 import type { DeletedItem } from '../recycle/RecycleBinView';
 import {
@@ -112,10 +113,10 @@ export const AuthenticatedWorkspace: React.FC = () => {
   }, []);
 
   const [activeView, setActiveView] = useState<
-    'home' | 'read' | 'notebooks' | 'library' | 'my-library' | 'roster' | 'recycle-bin' | 'mnemonics' | 'leisure' | 'community' | 'make-note' | 'talk-to-dev' | 'settings' | 'pen-studio' | 'pdf-workspace'
+    'home' | 'read' | 'notebooks' | 'library' | 'my-library' | 'roster' | 'recycle-bin' | 'mnemonics' | 'goals' | 'leisure' | 'community' | 'make-note' | 'talk-to-dev' | 'settings' | 'pen-studio' | 'pdf-workspace'
   >('home');
   const previousViewRef = useRef<{
-    view: 'home' | 'read' | 'notebooks' | 'library' | 'my-library' | 'roster' | 'recycle-bin' | 'mnemonics' | 'leisure' | 'community' | 'make-note' | 'talk-to-dev' | 'settings';
+    view: 'home' | 'read' | 'notebooks' | 'library' | 'my-library' | 'roster' | 'recycle-bin' | 'mnemonics' | 'goals' | 'leisure' | 'community' | 'make-note' | 'talk-to-dev' | 'settings';
     editing: boolean;
   }>({ view: 'home', editing: false });
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('profile');
@@ -1927,6 +1928,10 @@ export const AuthenticatedWorkspace: React.FC = () => {
                         currentSubject={currentSubject}
                         onSnipToNote={handleSnipToActiveNote}
                       />
+                    )}
+
+                    {activeView === 'goals' && (
+                      <GoalsView onBackToHome={() => setActiveView('home')} />
                     )}
 
                     {activeView === 'leisure' && (

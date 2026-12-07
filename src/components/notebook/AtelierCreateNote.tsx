@@ -5040,10 +5040,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           }}
           title="Open book in side add-on window beside note"
         >
-          <div className="flex items-center gap-1 relative">
-            <BookOpen className="w-4 h-4" />
-            <Columns2 className="w-3 h-3 opacity-80" />
-          </div>
+          <BookOpen className="w-4 h-4" />
           <span className="lbl">Side Book Window</span>
         </button>
 

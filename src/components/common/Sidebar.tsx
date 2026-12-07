@@ -18,6 +18,7 @@ import {
   ChevronDown,
   MoreHorizontal,
   FolderOpen,
+  Target,
 } from 'lucide-react';
 
 // Authentic Bookshelf / Almirah SVG Icon
@@ -74,6 +75,7 @@ export type AppViewType =
   | 'recycle-bin'
   | 'make-note'
   | 'mnemonics'
+  | 'goals'
   | 'leisure'
   | 'community'
   | 'talk-to-dev'
@@ -121,6 +123,7 @@ export const DEFAULT_SIDEBAR_SETTINGS: SidebarSettings = {
   showLibrary: true,
   showMyLibrary: true,
   showMnemonics: true,
+  showGoals: true,
   showCommunity: true,
   showLeisure: true,
   showTalkToDev: true,
@@ -131,10 +134,11 @@ export const DEFAULT_SIDEBAR_ORDER: string[] = [
   'make-note',
   'read',
   'library',
-  'roster',
   'my-library',
-  'mnemonics',
+  'roster',
   'community',
+  'mnemonics',
+  'goals',
   'leisure',
   'talk-to-dev',
 ];
@@ -157,7 +161,7 @@ interface SidebarProps {
   isGuestOnly?: boolean;
 }
 
-const MORE_BRANCH_IDS = new Set(['mnemonics', 'leisure', 'talk-to-dev']);
+const MORE_BRANCH_IDS = new Set(['mnemonics', 'goals', 'leisure', 'talk-to-dev']);
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
@@ -386,6 +390,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Brain,
     },
     {
+      id: 'goals' as const,
+      settingKey: 'showGoals' as keyof SidebarSettings,
+      label: 'Goals',
+      icon: Target,
+    },
+    {
       id: 'community' as const,
       settingKey: 'showCommunity' as keyof SidebarSettings,
       label: getTranslation('nav.community', currentLang),
@@ -419,6 +429,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Sub-items grouped under expandable "More" branch at the bottom of Section 2
   const moreBranchItems = [
     sortedNavItems.find((i) => i.id === 'mnemonics'),
+    sortedNavItems.find((i) => i.id === 'goals'),
     sortedNavItems.find((i) => i.id === 'leisure'),
     sortedNavItems.find((i) => i.id === 'talk-to-dev'),
   ].filter((item): item is NonNullable<typeof item> => Boolean(item));

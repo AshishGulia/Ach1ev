@@ -1190,38 +1190,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           )}
 
           {/* TAB 1: PRIMARY BOOKSHELF (Exact Room + Almirah from user code) */}
-          {activeTab === 'books' && (
+           {activeTab === 'books' && (
             <div className="flex-1 overflow-y-auto custom-scrollbar p-1.5 sm:p-4 space-y-3 sm:space-y-4">
-              {recentFiles.length > 0 && (
-                <div className="themed-glass-card rounded-2xl border border-amber-700/25 dark:border-amber-800/40 bg-white/75 dark:bg-[#1a110b]/85 px-3.5 py-2.5 shadow-sm">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#7c5321] dark:text-amber-300 flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5" />
-                      <span>Recent Files Opened ({recentFiles.length})</span>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-1">
-                    {recentFiles.slice(0, 12).map((rf) => (
-                      <button
-                        key={rf.id}
-                        type="button"
-                        onClick={() => handleOpenRecentFile(rf)}
-                        className="shrink-0 px-3 py-1.5 rounded-xl bg-amber-50/90 hover:bg-amber-100 dark:bg-[#261a12] dark:hover:bg-[#352418] border border-amber-700/25 dark:border-amber-800/40 text-left transition-all cursor-pointer flex items-center gap-2 max-w-[220px]"
-                      >
-                        <FileText className="w-3.5 h-3.5 text-[#A47C43] shrink-0" />
-                        <div className="min-w-0">
-                          <div className="text-[11.5px] font-semibold text-stone-900 dark:text-[#efe4d4] truncate">
-                            {rf.title}
-                          </div>
-                          <div className="text-[9.5px] font-mono text-stone-500 dark:text-[#a69079] truncate">
-                            {rf.subtitle || rf.source || 'Opened recently'}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               {recentDocModal && (
                 <div

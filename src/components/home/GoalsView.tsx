@@ -1,0 +1,337 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Target,
+  Timer,
+  Image as ImageIcon,
+  Clock,
+  Sparkles,
+  BarChart3,
+  TrendingUp,
+  Calendar,
+  ArrowLeft,
+} from 'lucide-react';
+import {
+  getFocusTargetConfig,
+  setFocusTargetGoal,
+  getFocusTimerLogs,
+  getDailyMcqGoal,
+  setDailyMcqGoalValue,
+  getDailyImageQGoal,
+  setDailyImageQGoalValue,
+  getPracticeLogs,
+  logTodayPracticeCount,
+  formatLogDateLabel,
+  formatDurationWords,
+  GOALS_UPDATED_EVENT,
+} from '../../utils/studyGoalsStore';
+
+interface GoalsViewProps {
+  onBackToHome: () => void;
+}
+
+export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
+  const [focusConfig, setFocusConfig] = useState(getFocusTargetConfig());
+  const [focusTimerLogs, setFocusTimerLogs] = useState<Record<string, number>>(() => getFocusTimerLogs());
+  const [dailyMcqGoal, setDailyMcqGoal] = useState<number>(() => getDailyMcqGoal());
+  const [dailyImageQGoal, setDailyImageQGoal] = useState<number>(() => getDailyImageQGoal());
+  const [mcqLogs, setMcqLogs] = useState(() => getPracticeLogs('mcq'));
+  const [imageQLogs, setImageQLogs] = useState(() => getPracticeLogs('image'));
+
+  const [dailyMcqDraft, setDailyMcqDraft] = useState<string>(String(dailyMcqGoal));
+  const [dailyImageQDraft, setDailyImageQDraft] = useState<string>(String(dailyImageQGoal));
+
+  const [showGraph, setShowGraph] = useState<boolean>(true);
+
+  const todayKey = new Date().toISOString().split('T')[0];
+  const todayMcqDone = mcqLogs[todayKey]?.completed ?? 0;
+  const todayImageQDone = imageQLogs[todayKey]?.completed ?? 0;
+
+  useEffect(() => {
+    const syncGoals = () => {
+      setFocusConfig(getFocusTargetConfig());
+      setFocusTimerLogs(getFocusTimerLogs());
+      setDailyMcqGoal(getDailyMcqGoal());
+      setDailyImageQGoal(getDailyImageQGoal());
+      setMcqLogs(getPracticeLogs('mcq'));
+      setImageQLogs(getPracticeLogs('image'));
+    };
+    window.addEventListener(GOALS_UPDATED_EVENT, syncGoals);
+    window.addEventListener('storage', syncGoals);
+    return () => {
+      window.removeEventListener(GOALS_UPDATED_EVENT, syncGoals);
+      window.removeEventListener('storage', syncGoals);
+    };
+  }, []);
+
+  const handleUpdateFocusTarget = (h: number, m: number) => {
+    setFocusTargetGoal(h, m);
+    setFocusConfig(getFocusTargetConfig());
+  };
+
+  const handleUpdateDailyMcq = (target: number) => {
+    const updated = setDailyMcqGoalValue(target);
+    setDailyMcqGoal(updated);
+    setMcqLogs(getPracticeLogs('mcq'));
+  };
+
+  const handleUpdateDailyImageQ = (target: number) => {
+    const updated = setDailyImageQGoalValue(target);
+    setDailyImageQGoal(updated);
+    setImageQLogs(getPracticeLogs('image'));
+  };
+
+  const handleLogTodayMcq = (val: number) => {
+    logTodayPracticeCount('mcq', val, dailyMcqGoal);
+    setMcqLogs(getPracticeLogs('mcq'));
+  };
+
+  const handleLogTodayImageQ = (val: number) => {
+    logTodayPracticeCount('image', val, dailyImageQGoal);
+    setImageQLogs(getPracticeLogs('image'));
+  };
+
+  // Prepare chart data for focus timer logs
+  const logEntries = Object.entries(focusTimerLogs)
+    .filter(([, secs]) => (secs || 0) > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-14); // Last 14 days
+
+  const maxLogSecs = Math.max(3600, ...logEntries.map(([, secs]) => secs));
+
+  return (
+    <div className="themed-workspace-surface flex-1 h-[calc(100dvh-44px)] max-h-full w-full overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-6">
+      {/* Header with Back Button & Toggle Graph Button */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-200 dark:border-[#382518]">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBackToHome}
+            className="p-2 rounded-xl bg-stone-100 dark:bg-[#231912] hover:bg-stone-200 text-stone-700 dark:text-stone-200 cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+            title="Back to Dashboard"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Dashboard</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-amber-600/15 border border-amber-500/30 flex items-center justify-center text-amber-700 dark:text-amber-300">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="font-serif font-bold text-base sm:text-lg text-stone-900 dark:text-[#efe4d4] leading-tight">
+                Study Goals &amp; Focus Tracker
+              </h1>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                Manage daily targets, MCQ practice counts, and deep focus time analytics.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Toggle Graph Button in Top Right */}
+        <button
+          type="button"
+          onClick={() => setShowGraph((prev) => !prev)}
+          className="themed-accent-btn px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-all"
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>{showGraph ? 'Hide Focus Graph' : 'Show Focus Graph'}</span>
+        </button>
+      </div>
+
+      {/* Focus Timer Graph Section (Toggleable) */}
+      {showGraph && (
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm animate-in fade-in duration-200">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-800 dark:text-stone-200">
+                Daily Focus Hours Trend ({logEntries.length} active days)
+              </h3>
+            </div>
+            <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+              Goal: {focusConfig.hours}h {focusConfig.minutes}m / day
+            </span>
+          </div>
+
+          {logEntries.length === 0 ? (
+            <div className="py-8 text-center text-xs text-stone-400 dark:text-stone-500 italic">
+              No focus timer session logs recorded yet. Study sessions will automatically plot here.
+            </div>
+          ) : (
+            <div className="h-48 w-full flex items-end gap-3 pt-6 pb-2 px-2 border-b border-stone-200 dark:border-[#2f2015] overflow-x-auto">
+              {logEntries.map(([dateKey, secs]) => {
+                const hours = secs / 3600;
+                const pct = Math.min(100, Math.max(6, (secs / maxLogSecs) * 100));
+                const label = formatLogDateLabel(dateKey).split(',')[0] || dateKey;
+
+                return (
+                  <div key={dateKey} className="flex-1 min-w-[36px] flex flex-col items-center gap-1.5 h-full justify-end group">
+                    <div className="text-[9.5px] font-mono text-stone-600 dark:text-stone-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                      {hours.toFixed(1)}h
+                    </div>
+                    <div
+                      className="w-full rounded-t-lg bg-amber-600 dark:bg-amber-500 hover:brightness-110 transition-all shadow-xs"
+                      style={{ height: `${pct}%` }}
+                      title={`${formatLogDateLabel(dateKey)}: ${hours.toFixed(2)} hrs`}
+                    />
+                    <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400 truncate max-w-full">
+                      {label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Grid of Targets & Logs */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Daily Focus Target Configuration */}
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm">
+          <div className="flex items-center gap-2 pb-2 border-b border-stone-200 dark:border-[#2f2015]">
+            <Timer className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <h3 className="text-sm font-bold text-stone-800 dark:text-stone-200">
+              Daily Focus Target
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#140e0a] border border-stone-200 dark:border-[#352317] space-y-2">
+              <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                Hours (0–24)
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[2, 4, 6, 8, 10].map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => handleUpdateFocusTarget(h, focusConfig.minutes)}
+                    className={`py-1.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      focusConfig.hours === h
+                        ? 'bg-amber-700 text-white border-amber-800 shadow-2xs'
+                        : 'bg-white dark:bg-[#1a120d] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#352317] hover:border-amber-500'
+                    }`}
+                  >
+                    {h}h
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#140e0a] border border-stone-200 dark:border-[#352317] space-y-2">
+              <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                Minutes (0–59)
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[0, 15, 30, 45].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => handleUpdateFocusTarget(focusConfig.hours, m)}
+                    className={`py-1.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      focusConfig.minutes === m
+                        ? 'bg-amber-700 text-white border-amber-800 shadow-2xs'
+                        : 'bg-white dark:bg-[#1a120d] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#352317] hover:border-amber-500'
+                    }`}
+                  >
+                    {m}m
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            Current Target: <strong className="text-stone-800 dark:text-stone-200">{focusConfig.hours}h {focusConfig.minutes}m</strong> per day.
+          </p>
+        </div>
+
+        {/* Daily MCQ Targets */}
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm">
+          <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#2f2015]">
+            <div className="flex items-center gap-2">
+              <Target className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <h3 className="text-sm font-bold text-stone-800 dark:text-stone-200">
+                Daily MCQ Target
+              </h3>
+            </div>
+            <span className="text-xs font-bold font-mono text-amber-700 dark:text-amber-300">
+              {dailyMcqGoal} Qs / day
+            </span>
+          </div>
+
+          <div className="grid grid-cols-5 gap-1.5">
+            {[20, 40, 60, 80, 100].map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => handleUpdateDailyMcq(q)}
+                className={`py-1.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                  dailyMcqGoal === q
+                    ? 'bg-amber-700 text-white border-amber-800 shadow-2xs'
+                    : 'bg-stone-50 dark:bg-[#140e0a] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#352317] hover:border-amber-500'
+                }`}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 pt-2">
+            <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">Solved Today:</span>
+            <input
+              type="number"
+              min={0}
+              max={5000}
+              value={todayMcqDone}
+              onChange={(e) => handleLogTodayMcq(Number(e.target.value))}
+              className="w-24 px-3 py-1.5 rounded-lg text-xs font-mono font-bold text-right border border-stone-200 dark:border-[#382518] bg-stone-50 dark:bg-[#140e0a] text-stone-900 dark:text-stone-100 outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Focus Timer Log History List */}
+      <div className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm">
+        <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#2f2015]">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <h3 className="text-sm font-bold text-stone-800 dark:text-stone-200">
+              Daily Focus Timer Log History
+            </h3>
+          </div>
+          <span className="text-xs font-mono text-stone-500 dark:text-stone-400">
+            {Object.keys(focusTimerLogs).filter((k) => (focusTimerLogs[k] || 0) > 0).length} active days
+          </span>
+        </div>
+
+        <div className="divide-y divide-stone-200 dark:divide-[#2e2015] rounded-xl bg-stone-50 dark:bg-[#140e0a] border border-stone-200 dark:border-[#352317] max-h-72 overflow-y-auto">
+          {Object.entries(focusTimerLogs).filter(([, secs]) => (secs || 0) > 0).length === 0 ? (
+            <div className="p-6 text-center text-xs text-stone-400 dark:text-stone-500">
+              No daily focus timer records found yet.
+            </div>
+          ) : (
+            Object.entries(focusTimerLogs)
+              .filter(([, secs]) => (secs || 0) > 0)
+              .sort(([a], [b]) => b.localeCompare(a))
+              .map(([dateKey, secs]) => {
+                const totalHours = (Math.max(0, Number(secs) || 0) / 3600).toFixed(2);
+                return (
+                  <div key={dateKey} className="px-4 py-3 flex items-center justify-between gap-3 text-xs">
+                    <span className="font-medium text-stone-800 dark:text-stone-200 flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-stone-400" />
+                      {formatLogDateLabel(dateKey)}
+                    </span>
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
+                      {totalHours} hrs ({formatDurationWords(secs)})
+                    </span>
+                  </div>
+                );
+              })
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
