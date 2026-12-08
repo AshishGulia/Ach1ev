@@ -569,86 +569,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithPhoneOtp = async (phone: string): Promise<PhoneOtpSendResult> => {
     const cleanPhone = normalizeE164Phone(phone);
     if (!/^\+\d{8,15}$/.test(cleanPhone)) {
-      return { error: 'Enter a valid mobile number with country code (e.g. +919876543210).' };
+      return { error: 'Please write correct number' };
     }
 
-    // 1. Try Supabase SMS OTP directly if client is available
     const supabase = getSupabaseClient();
-    if (supabase) {
-      try {
-        const { error } = await supabase.auth.signInWithOtp({ phone: cleanPhone });
-        if (!error) {
-          phoneOtpChallengeRef.current = { mode: 'supabase', phone: cleanPhone };
-          return { error: null, channel: 'supabase', carrier: 'Supabase SMS' };
-        }
-      } catch {
-        // Fall through to server-based OTP route
-      }
+    if (!supabase) {
+      return { error: 'Supabase client is not configured. Please verify your Supabase settings.' };
     }
 
-    // 2. Use backend Phone OTP service (/api/auth/phone/send-otp -> Twilio/Fast2SMS or instant-code)
     try {
-      const localFast2Key = typeof window !== 'undefined' ? localStorage.getItem('achiev_fast2sms_key') || '' : '';
-      const localTwilioSid = typeof window !== 'undefined' ? localStorage.getItem('achiev_twilio_sid') || '' : '';
-      const localTwilioToken = typeof window !== 'undefined' ? localStorage.getItem('achiev_twilio_token') || '' : '';
-      const localTwilioFrom = typeof window !== 'undefined' ? localStorage.getItem('achiev_twilio_from') || '' : '';
-
-      const resp = await fetch('/api/auth/phone/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: cleanPhone,
-          fast2smsKey: localFast2Key || undefined,
-          twilioSid: localTwilioSid || undefined,
-          twilioToken: localTwilioToken || undefined,
-          twilioFrom: localTwilioFrom || undefined,
-        }),
+      const { data: _data, error } = await supabase.auth.signInWithOtp({
+        phone: cleanPhone,
       });
-      const contentType = resp.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        const data = await resp.json();
-        if (!resp.ok) {
-          return { error: data?.error || 'Could not send OTP to this number.' };
-        }
-        phoneOtpChallengeRef.current = {
-          mode: 'api',
-          phone: cleanPhone,
-          challengeToken: data.challengeToken,
-          expiresAt: Date.now() + Number(data.expiresInSec || 600) * 1000,
-        };
-        return {
-          error: null,
-          channel: data.channel || 'sms',
-          carrier: data.carrier,
-          carrierNotice: data.carrierNotice,
-          previewOtp: data.previewCode,
-          notice: data.notice,
-        };
-      }
-    } catch {
-      // SMS gateway fallback
-    }
 
-    // 3. Offline / static dispatch fallback when /api is unreachable
-    const codeArr = new Uint32Array(1);
-    if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-      window.crypto.getRandomValues(codeArr);
-    } else {
-      codeArr[0] = Math.floor(Math.random() * 900000);
+      if (error) {
+        return { error: error.message };
+      }
+
+      phoneOtpChallengeRef.current = { mode: 'supabase', phone: cleanPhone };
+      return {
+        error: null,
+        channel: 'supabase',
+        carrier: 'Supabase SMS',
+      };
+    } catch (err: any) {
+      return { error: err?.message || 'Failed to send OTP via Supabase SMS.' };
     }
-    const localOtp = String(100000 + (codeArr[0]! % 900000));
-    phoneOtpChallengeRef.current = {
-      mode: 'local',
-      phone: cleanPhone,
-      localOtp,
-      expiresAt: Date.now() + 10 * 60 * 1000,
-    };
-    return {
-      error: null,
-      channel: 'instant-code',
-      previewOtp: localOtp,
-      notice: 'Instant offline verification code generated.',
-    };
   };
 
   const verifyPhoneOtp = async (phone: string, token: string): Promise<{ error: string | null }> => {
@@ -662,19 +608,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: 'Please enter the 6-digit SMS verification code.' };
     }
 
-    const verifiedUser: PhoneSessionUser = {
-      id: `phone_${cleanPhone.replace(/\D/g, '')}`,
-      phone: cleanPhone,
-      displayName: cleanPhone,
-      verifiedAt: new Date().toISOString(),
-    };
-    writeStoredPhoneUser(verifiedUser);
-    setPhoneUser(verifiedUser);
-    phoneOtpChallengeRef.current = null;
-    setIsGuestMode(false);
-    localStorage.removeItem(LS_GUEST_MODE);
-    setIsAuthModalOpen(false);
-    return { error: null };
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return { error: 'Supabase client is not configured.' };
+    }
+
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone: cleanPhone,
+        token: cleanToken,
+        type: 'sms',
+      });
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      if (data?.session) {
+        setSession(data.session);
+        setUser(data.session.user ?? data.user ?? null);
+      } else if (data?.user) {
+        setUser(data.user);
+      }
+
+      const verifiedUser: PhoneSessionUser = {
+        id: data?.user?.id || `phone_${cleanPhone.replace(/\D/g, '')}`,
+        phone: cleanPhone,
+        displayName: cleanPhone,
+        verifiedAt: new Date().toISOString(),
+      };
+      writeStoredPhoneUser(verifiedUser);
+      setPhoneUser(verifiedUser);
+      phoneOtpChallengeRef.current = null;
+      setIsGuestMode(false);
+      localStorage.removeItem(LS_GUEST_MODE);
+      setIsAuthModalOpen(false);
+      return { error: null };
+    } catch (err: any) {
+      return { error: err?.message || 'Failed to verify OTP with Supabase.' };
+    }
   };
 
   const resetPassword = async (email: string) => {

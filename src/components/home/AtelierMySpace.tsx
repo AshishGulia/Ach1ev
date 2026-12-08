@@ -33,6 +33,8 @@ import {
   ArrowLeft,
   Folder,
   FileText,
+  Newspaper,
+  RefreshCw,
 } from 'lucide-react';
 import { WebViewDocumentModal, WebViewDocPayload } from '../common/WebViewDocumentModal';
 import {
@@ -496,7 +498,63 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
     );
   };
 
+  // Medical News state & lazy fetching (collapsible section directly below Favourites)
+  interface DashboardMedicalNewsItem {
+    id: string;
+    title: string;
+    sourceName: string;
+    publishedAt: string;
+    category: 'Counselling' | 'Country' | 'Global' | 'Colleges & Practice' | string;
+    articleUrl: string;
+    thumbnailUrl?: string;
+    summary?: string;
+  }
 
+  const [isMedicalNewsOn, setIsMedicalNewsOn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('achiev_medical_news_enabled') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [medicalNewsCategory, setMedicalNewsCategory] = useState<string>('All');
+  const [medicalNewsItems, setMedicalNewsItems] = useState<DashboardMedicalNewsItem[]>([]);
+  const [isMedicalNewsLoading, setIsMedicalNewsLoading] = useState<boolean>(false);
+  const [medicalNewsError, setMedicalNewsError] = useState<string | null>(null);
+
+  const fetchMedicalNews = React.useCallback(async (cat: string) => {
+    setIsMedicalNewsLoading(true);
+    setMedicalNewsError(null);
+    try {
+      const res = await fetch(`/api/medical-news?country=IN&category=${encodeURIComponent(cat)}`);
+      if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+      const data = await res.json();
+      if (Array.isArray(data.items)) {
+        setMedicalNewsItems(data.items);
+      } else {
+        setMedicalNewsItems([]);
+      }
+    } catch (err) {
+      console.warn('Medical news fetch error:', err);
+      setMedicalNewsError('Unable to refresh medical news. Check internet connection.');
+    } finally {
+      setIsMedicalNewsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isMedicalNewsOn) {
+      fetchMedicalNews(medicalNewsCategory);
+    }
+  }, [isMedicalNewsOn, medicalNewsCategory, fetchMedicalNews]);
+
+  const toggleMedicalNews = () => {
+    const next = !isMedicalNewsOn;
+    setIsMedicalNewsOn(next);
+    try {
+      localStorage.setItem('achiev_medical_news_enabled', String(next));
+    } catch {}
+  };
 
   const openPayloadInReader = (payload: {
     id?: string;
@@ -1950,7 +2008,331 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
           );
         })()}
 
+        {/* Section: Medical News (Collapsible directly below Favourites) */}
+        <section className="atelier-sec" style={{ marginTop: '22px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div
+                style={{
+                  width: '26px',
+                  height: '26px',
+                  borderRadius: '6px',
+                  background: 'var(--at-card-bg)',
+                  border: '1px solid var(--at-line)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--at-brass)',
+                }}
+              >
+                <Newspaper className="w-3.5 h-3.5" />
+              </div>
+              <h2 className="atelier-sec-title" style={{ margin: 0 }}>
+                Medical News
+              </h2>
+              <span
+                className="hidden sm:inline"
+                style={{ fontSize: '11px', color: 'var(--at-muted)', letterSpacing: '0.02em' }}
+              >
+                · NMC, MCC & Global Clinical Wire
+              </span>
+            </div>
 
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              {isMedicalNewsOn && (
+                <button
+                  type="button"
+                  onClick={() => fetchMedicalNews(medicalNewsCategory)}
+                  disabled={isMedicalNewsLoading}
+                  title="Refresh medical news"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: '4px',
+                    color: 'var(--at-muted)',
+                    cursor: isMedicalNewsLoading ? 'wait' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    opacity: 0.8,
+                  }}
+                  className="hover:!opacity-100 transition-opacity"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isMedicalNewsLoading ? 'animate-spin' : ''}`} />
+                </button>
+              )}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    letterSpacing: '0.04em',
+                    color: isMedicalNewsOn ? 'var(--at-brass)' : 'var(--at-muted)',
+                  }}
+                >
+                  {isMedicalNewsOn ? 'ON' : 'OFF'}
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleMedicalNews}
+                  role="switch"
+                  aria-checked={isMedicalNewsOn}
+                  aria-label="Toggle Medical News section"
+                  style={{
+                    width: '36px',
+                    height: '20px',
+                    borderRadius: '9999px',
+                    border: '1px solid var(--at-line)',
+                    background: isMedicalNewsOn ? 'var(--at-brass)' : 'var(--at-card-bg)',
+                    position: 'relative',
+                    cursor: 'pointer',
+                    padding: 0,
+                    transition: 'background-color 0.2s ease',
+                  }}
+                >
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '2px',
+                      left: isMedicalNewsOn ? '18px' : '2px',
+                      width: '14px',
+                      height: '14px',
+                      borderRadius: '50%',
+                      background: '#ffffff',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
+                      transition: 'left 0.2s ease',
+                    }}
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
+          <span className="atelier-rule" />
+
+          {/* Smoothly expanded content when ON */}
+          {isMedicalNewsOn && (
+            <div className="w-full mt-3 animate-fadeIn" style={{ animationDuration: '0.2s' }}>
+              {/* Filter Tabs */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  overflowX: 'auto',
+                  paddingBottom: '6px',
+                  marginBottom: '10px',
+                }}
+                className="custom-scrollbar"
+              >
+                {(['All', 'Counselling', 'Country', 'Global', 'Colleges & Practice'] as const).map((cat) => {
+                  const isActive = medicalNewsCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setMedicalNewsCategory(cat)}
+                      style={{
+                        padding: '4px 11px',
+                        fontSize: '11px',
+                        fontWeight: isActive ? 600 : 400,
+                        whiteSpace: 'nowrap',
+                        borderRadius: '6px',
+                        border: isActive ? '1px solid var(--at-brass)' : '1px solid var(--at-line)',
+                        background: isActive ? 'rgba(164, 124, 67, 0.12)' : 'var(--at-card-bg)',
+                        color: isActive ? 'var(--at-brass)' : 'var(--at-ink)',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                      }}
+                      className="hover:border-[var(--at-brass)]"
+                    >
+                      {cat === 'Country' ? 'Country (India)' : cat}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Feed Content */}
+              {isMedicalNewsLoading && medicalNewsItems.length === 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 py-2">
+                  {[1, 2, 3, 4, 5, 6].map((idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        background: 'var(--at-card-bg)',
+                        border: '1px solid var(--at-line)',
+                        borderRadius: '8px',
+                        padding: '10px',
+                        display: 'flex',
+                        gap: '10px',
+                      }}
+                      className="animate-pulse"
+                    >
+                      <div
+                        style={{
+                          width: '64px',
+                          height: '64px',
+                          borderRadius: '6px',
+                          background: 'var(--at-line)',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ height: '12px', background: 'var(--at-line)', borderRadius: '4px', width: '90%' }} />
+                        <div style={{ height: '10px', background: 'var(--at-line)', borderRadius: '4px', width: '60%' }} />
+                        <div style={{ height: '9px', background: 'var(--at-line)', borderRadius: '4px', width: '40%', marginTop: 'auto' }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : medicalNewsError && medicalNewsItems.length === 0 ? (
+                <div
+                  style={{
+                    background: 'var(--at-card-bg)',
+                    border: '1px dashed var(--at-line)',
+                    borderRadius: '8px',
+                    padding: '24px',
+                    textAlign: 'center',
+                    color: 'var(--at-muted)',
+                    fontSize: '12px',
+                  }}
+                >
+                  <p style={{ margin: '0 0 10px 0' }}>{medicalNewsError}</p>
+                  <button
+                    type="button"
+                    onClick={() => fetchMedicalNews(medicalNewsCategory)}
+                    className="atelier-btn"
+                    style={{ padding: '6px 14px', fontSize: '11px' }}
+                  >
+                    Retry Loading News
+                  </button>
+                </div>
+              ) : medicalNewsItems.length === 0 ? (
+                <div
+                  style={{
+                    background: 'var(--at-card-bg)',
+                    border: '1px dashed var(--at-line)',
+                    borderRadius: '8px',
+                    padding: '20px',
+                    textAlign: 'center',
+                    color: 'var(--at-muted)',
+                    fontSize: '12px',
+                  }}
+                >
+                  No medical news items found for category "{medicalNewsCategory}".
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {medicalNewsItems.map((item) => (
+                    <a
+                      key={item.id}
+                      href={item.articleUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        background: 'var(--at-card-bg)',
+                        border: '1px solid var(--at-line)',
+                        borderRadius: '8px',
+                        padding: '10px 12px',
+                        display: 'flex',
+                        gap: '12px',
+                        alignItems: 'center',
+                        textDecoration: 'none',
+                        transition: 'border-color 0.15s ease, transform 0.15s ease',
+                      }}
+                      className="group hover:border-[var(--at-brass)] hover:-translate-y-0.5"
+                    >
+                      {/* Left Thumbnail */}
+                      <div
+                        style={{
+                          width: '64px',
+                          height: '64px',
+                          borderRadius: '6px',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                          position: 'relative',
+                          background: 'rgba(0,0,0,0.06)',
+                          border: '1px solid var(--at-line)',
+                        }}
+                      >
+                        {item.thumbnailUrl ? (
+                          <img
+                            src={item.thumbnailUrl}
+                            alt=""
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                            }}
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              target.style.display = 'none';
+                              const fallback = target.nextElementSibling as HTMLElement;
+                              if (fallback) fallback.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          style={{
+                            display: item.thumbnailUrl ? 'none' : 'flex',
+                            width: '100%',
+                            height: '100%',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            background: 'var(--at-card-bg)',
+                            color: 'var(--at-brass)',
+                          }}
+                        >
+                          <Newspaper className="w-5 h-5 opacity-70" />
+                        </div>
+                      </div>
+
+                      {/* Right Details */}
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                        <h4
+                          style={{
+                            margin: 0,
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            lineHeight: '1.35',
+                            color: 'var(--at-ink)',
+                          }}
+                          className="line-clamp-2 group-hover:text-[var(--at-brass)] transition-colors"
+                        >
+                          {item.title}
+                        </h4>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            marginTop: '6px',
+                            fontSize: '10.5px',
+                            color: 'var(--at-muted)',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          <span style={{ fontWeight: 500, color: 'var(--at-ink)', opacity: 0.85 }}>
+                            {item.sourceName}
+                          </span>
+                          <span>·</span>
+                          <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                            {item.publishedAt}
+                          </span>
+                          <ExternalLink className="w-2.5 h-2.5 ml-auto opacity-0 group-hover:opacity-80 transition-opacity flex-shrink-0" />
+                        </div>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
       </main>
 

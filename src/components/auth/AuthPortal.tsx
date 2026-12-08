@@ -52,6 +52,67 @@ const COUNTRY_CODES = [
   { code: '+880', label: '🇧🇩 +880' },
 ];
 
+export const COUNTRY_CODE_LENGTH_RULES: Record<
+  string,
+  { name: string; exactDigits?: number; minDigits?: number; maxDigits?: number; description: string }
+> = {
+  '+91': { name: 'India', exactDigits: 10, description: 'India (+91) requires exactly 10 digits without leading zero.' },
+  '+1': { name: 'US / Canada', exactDigits: 10, description: 'US / Canada (+1) requires exactly 10 digits.' },
+  '+44': { name: 'United Kingdom', exactDigits: 10, description: 'UK (+44) requires exactly 10 digits.' },
+  '+61': { name: 'Australia', exactDigits: 9, description: 'Australia (+61) requires exactly 9 digits.' },
+  '+971': { name: 'United Arab Emirates', exactDigits: 9, description: 'UAE (+971) requires exactly 9 digits.' },
+  '+65': { name: 'Singapore', exactDigits: 8, description: 'Singapore (+65) requires exactly 8 digits.' },
+  '+49': { name: 'Germany', minDigits: 10, maxDigits: 11, description: 'Germany (+49) requires 10 to 11 digits.' },
+  '+81': { name: 'Japan', exactDigits: 10, description: 'Japan (+81) requires exactly 10 digits.' },
+  '+977': { name: 'Nepal', exactDigits: 10, description: 'Nepal (+977) requires exactly 10 digits.' },
+  '+880': { name: 'Bangladesh', exactDigits: 10, description: 'Bangladesh (+880) requires exactly 10 digits.' },
+};
+
+export function validatePhoneForCountry(
+  countryCode: string,
+  digits: string
+): { isValid: boolean; message: string; ruleDescription: string } {
+  const clean = digits.replace(/\D/g, '').replace(/^0+/, '');
+  const rule = COUNTRY_CODE_LENGTH_RULES[countryCode];
+
+  if (!clean) {
+    return {
+      isValid: false,
+      message: 'Please write correct number',
+      ruleDescription: rule ? rule.description : 'Please enter your mobile phone number.',
+    };
+  }
+
+  if (rule) {
+    if (rule.exactDigits !== undefined && clean.length !== rule.exactDigits) {
+      return {
+        isValid: false,
+        message: 'Please write correct number',
+        ruleDescription: rule.description,
+      };
+    }
+    if (rule.minDigits !== undefined && rule.maxDigits !== undefined) {
+      if (clean.length < rule.minDigits || clean.length > rule.maxDigits) {
+        return {
+          isValid: false,
+          message: 'Please write correct number',
+          ruleDescription: rule.description,
+        };
+      }
+    }
+  } else {
+    if (clean.length < 7 || clean.length > 15) {
+      return {
+        isValid: false,
+        message: 'Please write correct number',
+        ruleDescription: 'Mobile number must be between 7 and 15 digits.',
+      };
+    }
+  }
+
+  return { isValid: true, message: '', ruleDescription: '' };
+}
+
 const GoogleLogo = () => (
   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
     <path
@@ -123,6 +184,10 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
   const [otpCode, setOtpCode] = useState('');
   const [instantOtpPreview, setInstantOtpPreview] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const [showInvalidPhoneAlert, setShowInvalidPhoneAlert] = useState<boolean>(false);
+  const [invalidPhoneDescription, setInvalidPhoneDescription] = useState<string>('');
+  const [phoneAuthErrorModal, setPhoneAuthErrorModal] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -224,26 +289,32 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
     setCarrierNotice(null);
-    if (cleanedDigits.length < 7) {
-      setErrorMsg('Please enter a valid mobile number (without country code).');
+    setPhoneAuthErrorModal(null);
+
+    const validation = validatePhoneForCountry(countryCode, phoneDigits);
+    if (!validation.isValid) {
+      setErrorMsg('Please write correct number');
+      setInvalidPhoneDescription(validation.ruleDescription);
+      setShowInvalidPhoneAlert(true);
+      setTimeout(() => {
+        phoneInputRef.current?.focus();
+      }, 50);
       return;
     }
+
     setSubmitting('phone-send');
     const res = await signInWithPhoneOtp(fullPhone);
     setSubmitting(null);
     if (res.error) {
       setErrorMsg(res.error);
+      setPhoneAuthErrorModal(res.error);
     } else {
       setOtpSent(true);
-      setResendCooldown(30);
+      setResendCooldown(60);
       setInstantOtpPreview(res.previewOtp || null);
       setCarrierNotice(res.carrierNotice || null);
       setSmsCarrier(res.carrier || null);
-      if (res.channel === 'sms' || res.channel === 'supabase') {
-        setSuccessMsg(`✓ SMS verification code dispatched via ${res.carrier || 'telecom network'} to mobile number ${fullPhone}. Please check your phone messages.`);
-      } else {
-        setSuccessMsg(null);
-      }
+      setSuccessMsg(`✓ SMS verification code dispatched to ${fullPhone}. Please check your phone messages.`);
     }
   };
 
@@ -251,6 +322,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
+    setPhoneAuthErrorModal(null);
     if (otpCode.trim().length < 4) {
       setErrorMsg('Enter the 6-digit OTP code sent to your mobile number.');
       return;
@@ -260,8 +332,13 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
     setSubmitting(null);
     if (error) {
       setErrorMsg(error);
+      setPhoneAuthErrorModal(error);
     } else {
       setInstantOtpPreview(null);
+      setSuccessMsg('✓ Mobile phone verified successfully. Entering your study desk...');
+      if (isModal && onClose) {
+        onClose();
+      }
     }
   };
 
@@ -392,6 +469,84 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
           }
         }
       `}</style>
+
+      {/* Country Length Validation Popup Alert ("Please write correct number") */}
+      {showInvalidPhoneAlert && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150"
+          onClick={() => {
+            setShowInvalidPhoneAlert(false);
+            phoneInputRef.current?.focus();
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl p-6 border border-amber-500/40 bg-[#1e0d06] text-[#fff8ee] shadow-2xl flex flex-col items-center text-center space-y-3.5 relative"
+            style={{
+              boxShadow: '0 25px 60px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,224,178,0.2)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-12 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-base sm:text-lg font-bold text-[#f5d093]">Please write correct number</h3>
+              <p className="text-xs text-[#d8c5ad] leading-relaxed max-w-xs mx-auto">
+                {invalidPhoneDescription || 'Please verify the digit length for the selected country code.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowInvalidPhoneAlert(false);
+                phoneInputRef.current?.focus();
+              }}
+              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-amber-600 hover:bg-amber-500 text-[#110c09] transition-all cursor-pointer shadow-lg hover:shadow-amber-600/30 active:scale-[0.98]"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Explicit Supabase / SMS Authentication Error Modal (Never Fail Silently) */}
+      {phoneAuthErrorModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150"
+          onClick={() => setPhoneAuthErrorModal(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl p-6 border border-red-500/40 bg-[#1c0c06] text-[#fff8ee] shadow-2xl flex flex-col space-y-3.5 relative"
+            style={{
+              boxShadow: '0 25px 60px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,224,178,0.2)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5 text-red-400 font-bold text-sm">
+              <div className="w-8 h-8 rounded-full bg-red-500/20 border border-red-500/30 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-4 h-4" />
+              </div>
+              <span>Authentication Error</span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-800/40 text-red-200 text-xs leading-relaxed break-words font-mono">
+              {phoneAuthErrorModal}
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPhoneAuthErrorModal(null)}
+                className="py-2 px-5 rounded-xl font-bold text-xs bg-amber-600 hover:bg-amber-500 text-[#110c09] transition-all cursor-pointer shadow-md"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal close button only */}
       {isModal && onClose && (
@@ -894,12 +1049,16 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
                     <div className="relative flex-1">
                       <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-45" />
                       <input
+                        ref={phoneInputRef}
                         type="tel"
                         inputMode="numeric"
-                        placeholder="9876543210"
+                        placeholder={countryCode === '+91' ? '9876543210' : 'Mobile number'}
                         value={phoneDigits}
                         disabled={otpSent}
-                        onChange={(e) => setPhoneDigits(e.target.value.replace(/[^\d\s-]/g, ''))}
+                        onChange={(e) => {
+                          setPhoneDigits(e.target.value.replace(/[^\d\s-]/g, ''));
+                          if (showInvalidPhoneAlert) setShowInvalidPhoneAlert(false);
+                        }}
                         className="w-full pl-9 pr-3 py-2.5 rounded-xl text-xs outline-none transition-all focus:ring-2 focus:ring-amber-500/40 bg-[#120c08]/80 text-[#efe4d4] placeholder-[#8b735c] disabled:opacity-65"
                         style={{
                           boxShadow:

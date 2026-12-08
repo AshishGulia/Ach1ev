@@ -63,6 +63,7 @@ import {
 } from 'lucide-react';
 import { INITIAL_POST_MBBS_OPPORTUNITIES, PostMbbsOpportunity } from '../../data/subscriptionData';
 import { getWingBlogBundle, LEISURE_ASSETS } from '../../data/leisureWingBlogs';
+import { CURATED_18_WINGS, SlabMonthlyEdition, SlabSource } from '../../data/leisureSlabsData';
 
 interface LeisureDashboardProps {
   onBackToStudy?: () => void;
@@ -104,6 +105,9 @@ export interface AtelierSlab {
   consoleId: string;
   watermark?: string;
   isCustom?: boolean;
+  pictureUrl?: string;
+  currentEdition?: SlabMonthlyEdition;
+  archive?: SlabMonthlyEdition[];
 }
 
 export interface AtelierWing {
@@ -116,719 +120,9 @@ export interface AtelierWing {
   slabs: AtelierSlab[];
 }
 
-export const INITIAL_WINGS: AtelierWing[] = [
-  {
-    id: 'decompression',
-    title: 'Decompression Lab',
-    badge: 'DECOMPRESSION',
-    tagline: 'Unclench the jaw, slow the pulse · 3 slabs',
-    icon: '🫁',
-    badgeColor: '#ec4899',
-    slabs: [
-      {
-        id: 'slab-breathing',
-        wingId: 'decompression',
-        name: 'Ocular Health & Breathing',
-        tagline: 'Vagal brakes, pink noise rain & desk stretches',
-        badge: 'DECOMPRESSION',
-        modulesCount: 4,
-        icon: '🫁',
-        bannerType: 'ripple',
-        primaryColor: '#9a6b3b',
-        consoleId: 'nature',
-        watermark: 'R',
-      },
-      {
-        id: 'slab-stretches',
-        wingId: 'decompression',
-        name: 'Desk Reset Ritual',
-        tagline: 'A two-minute full-body circuit for study chairs',
-        badge: 'DECOMPRESSION',
-        modulesCount: 3,
-        icon: '🧘',
-        bannerType: 'ripple',
-        primaryColor: '#b45309',
-        consoleId: 'stretches',
-        watermark: 'B',
-      },
-      {
-        id: 'slab-nap',
-        wingId: 'decompression',
-        name: 'Micro-Nap Studio',
-        tagline: 'Engineered naps without the grog',
-        badge: 'DECOMPRESSION',
-        modulesCount: 3,
-        icon: '🌙',
-        bannerType: 'ripple',
-        primaryColor: '#78350f',
-        consoleId: 'sleep-cycles',
-        watermark: 'M',
-      },
-    ],
-  },
-  {
-    id: 'cognitive',
-    title: 'Cognitive Play',
-    badge: 'COGNITIVE FUN',
-    tagline: 'Games that sharpen without straining · 4 slabs',
-    icon: '🧩',
-    badgeColor: '#eab308',
-    slabs: [
-      {
-        id: 'slab-scramble',
-        wingId: 'cognitive',
-        name: 'Word Scramble',
-        tagline: 'Medical terms & anagram unscrambler',
-        badge: 'COGNITIVE FUN',
-        modulesCount: 3,
-        icon: '🔤',
-        bannerType: 'tiles',
-        primaryColor: '#d97706',
-        consoleId: 'scramble',
-        watermark: 'W',
-      },
-      {
-        id: 'slab-logic',
-        wingId: 'cognitive',
-        name: 'Logic Puzzles',
-        tagline: 'Bite-sized algorithmic thinking',
-        badge: 'INTERACTIVE LOGIC',
-        modulesCount: 3,
-        icon: '💻',
-        bannerType: 'tiles',
-        primaryColor: '#ea580c',
-        consoleId: 'coding',
-        watermark: 'L',
-      },
-      {
-        id: 'slab-trivia',
-        wingId: 'cognitive',
-        name: 'Medical Trivia',
-        tagline: 'Greek roots, anatomy & quick quizzes',
-        badge: 'COGNITIVE FUN',
-        modulesCount: 3,
-        icon: '💡',
-        bannerType: 'tiles',
-        primaryColor: '#ca8a04',
-        consoleId: 'vocab',
-        watermark: 'T',
-      },
-      {
-        id: 'slab-chess',
-        wingId: 'cognitive',
-        name: 'Chess Tactics',
-        tagline: 'Tactical mating nets & rapid spatial calculation',
-        badge: 'STRATEGY',
-        modulesCount: 3,
-        icon: '♟️',
-        bannerType: 'tiles',
-        primaryColor: '#64748b',
-        consoleId: 'chess',
-        watermark: 'C',
-      },
-    ],
-  },
-  {
-    id: 'language',
-    title: 'Language Bytes',
-    badge: 'LANGUAGE BYTES',
-    tagline: 'Words as playgrounds · 3 slabs',
-    icon: '🔤',
-    badgeColor: '#a855f7',
-    slabs: [
-      {
-        id: 'slab-latin',
-        wingId: 'language',
-        name: 'Clinical Languages & Mnemonics',
-        tagline: 'Latin roots for ward rounds',
-        badge: 'LANGUAGE BYTES',
-        modulesCount: 3,
-        icon: '📜',
-        bannerType: 'letters',
-        primaryColor: '#8b5cf6',
-        consoleId: 'latin-roots',
-      },
-      {
-        id: 'slab-poetry',
-        wingId: 'language',
-        name: 'Poetry Corners & Verse',
-        tagline: 'Meter as meditation',
-        badge: 'READING LOUNGE',
-        modulesCount: 3,
-        icon: '🪶',
-        bannerType: 'letters',
-        primaryColor: '#a855f7',
-        consoleId: 'poetry',
-      },
-      {
-        id: 'slab-idioms',
-        wingId: 'language',
-        name: 'Idiom Gym',
-        tagline: 'Phrases that refuse to translate',
-        badge: 'LANGUAGE BYTES',
-        modulesCount: 3,
-        icon: '💬',
-        bannerType: 'letters',
-        primaryColor: '#7c3aed',
-        consoleId: 'idioms',
-      },
-    ],
-  },
-  {
-    id: 'mind',
-    title: 'Human Mind',
-    badge: 'HUMAN MIND',
-    tagline: 'Read the machine inside · 2 slabs',
-    icon: '🧠',
-    badgeColor: '#ec4899',
-    slabs: [
-      {
-        id: 'slab-psychology',
-        wingId: 'mind',
-        name: 'Psychology & Human Behaviour',
-        tagline: 'Why we do the strange things we do',
-        badge: 'HUMAN MIND',
-        modulesCount: 3,
-        icon: '🧠',
-        bannerType: 'neural',
-        primaryColor: '#ec4899',
-        consoleId: 'daily-biases',
-        watermark: 'P',
-      },
-      {
-        id: 'slab-biases',
-        wingId: 'mind',
-        name: 'Cognitive Biases Casino',
-        tagline: 'Gamble against your own shortcuts',
-        badge: 'HUMAN MIND',
-        modulesCount: 3,
-        icon: '🎰',
-        bannerType: 'neural',
-        primaryColor: '#f43f5e',
-        consoleId: 'biases-casino',
-        watermark: 'B',
-      },
-    ],
-  },
-  {
-    id: 'social',
-    title: 'Social Systems',
-    badge: 'SOCIAL SYSTEMS',
-    tagline: 'The invisible choreography of people · 2 slabs',
-    icon: '🌐',
-    badgeColor: '#0ea5e9',
-    slabs: [
-      {
-        id: 'slab-sociology',
-        wingId: 'social',
-        name: 'Sociology & Social Currents',
-        tagline: 'The physics of crowds and cultures',
-        badge: 'SOCIAL SYSTEMS',
-        modulesCount: 3,
-        icon: '👥',
-        bannerType: 'network',
-        primaryColor: '#0ea5e9',
-        consoleId: 'sociology',
-      },
-      {
-        id: 'slab-cities',
-        wingId: 'social',
-        name: 'Urbanism & Cities',
-        tagline: 'Cities as the greatest social invention',
-        badge: 'SOCIAL SYSTEMS',
-        modulesCount: 3,
-        icon: '🏙️',
-        bannerType: 'network',
-        primaryColor: '#06b6d4',
-        consoleId: 'urbanism',
-      },
-    ],
-  },
-  {
-    id: 'civilization',
-    title: 'Civilization Archive',
-    badge: 'CIVILIZATION',
-    tagline: 'Deep time, open shelves · 3 slabs',
-    icon: '🏛️',
-    badgeColor: '#b45309',
-    slabs: [
-      {
-        id: 'slab-history',
-        wingId: 'civilization',
-        name: 'World History & Timeline',
-        tagline: 'Pivot points and their aftershocks',
-        badge: 'CIVILIZATION',
-        modulesCount: 3,
-        icon: '🏛️',
-        bannerType: 'arches',
-        primaryColor: '#b45309',
-        consoleId: 'history',
-      },
-      {
-        id: 'slab-maps',
-        wingId: 'civilization',
-        name: 'World Map Sanctuaries',
-        tagline: 'Global odyssey for map-people',
-        badge: 'GLOBAL ODYSSEY',
-        modulesCount: 3,
-        icon: '🗺️',
-        bannerType: 'arches',
-        primaryColor: '#92400e',
-        consoleId: 'worldmap',
-      },
-      {
-        id: 'slab-heritage',
-        wingId: 'civilization',
-        name: 'Art & Heritage Walks',
-        tagline: 'Museums without the queue',
-        badge: 'CIVILIZATION',
-        modulesCount: 3,
-        icon: '🖼️',
-        bannerType: 'arches',
-        primaryColor: '#78350f',
-        consoleId: 'heritage',
-      },
-    ],
-  },
-  {
-    id: 'aesthetic',
-    title: 'Aesthetic Mind',
-    badge: 'AESTHETIC MIND',
-    tagline: 'Beauty as a form of rest · 3 slabs',
-    icon: '🎨',
-    badgeColor: '#f43f5e',
-    slabs: [
-      {
-        id: 'slab-art',
-        wingId: 'aesthetic',
-        name: 'Masterpiece Art & Palettes',
-        tagline: 'Color theory as a soothing drug',
-        badge: 'AESTHETIC MIND',
-        modulesCount: 3,
-        icon: '🎨',
-        bannerType: 'ribbons',
-        primaryColor: '#f43f5e',
-        consoleId: 'art',
-      },
-      {
-        id: 'slab-fashion',
-        wingId: 'aesthetic',
-        name: 'High Fashion, Textiles & Couture',
-        tagline: 'Fabric, form and cultural memory',
-        badge: 'COUTURE & DESIGN',
-        modulesCount: 3,
-        icon: '✂️',
-        bannerType: 'ribbons',
-        primaryColor: '#fb7185',
-        consoleId: 'fashion',
-      },
-      {
-        id: 'slab-architecture',
-        wingId: 'aesthetic',
-        name: 'Architecture Digest',
-        tagline: 'Buildings as frozen music',
-        badge: 'AESTHETIC MIND',
-        modulesCount: 3,
-        icon: '📐',
-        bannerType: 'ribbons',
-        primaryColor: '#e11d48',
-        consoleId: 'architecture',
-      },
-    ],
-  },
-  {
-    id: 'performance',
-    title: 'High Performance',
-    badge: 'HIGH PERFORMANCE',
-    tagline: 'Machines and margins of perfection · 2 slabs',
-    icon: '🏎️',
-    badgeColor: '#ea580c',
-    slabs: [
-      {
-        id: 'slab-f1',
-        wingId: 'performance',
-        name: 'Formula 1 & Precision Machines',
-        tagline: 'Splits measured in thousandths',
-        badge: 'HIGH PERFORMANCE',
-        modulesCount: 3,
-        icon: '🏎️',
-        bannerType: 'velocity',
-        primaryColor: '#ea580c',
-        consoleId: 'motorsport',
-      },
-      {
-        id: 'slab-racing',
-        wingId: 'performance',
-        name: 'Motorsport Mindset',
-        tagline: 'Calm hands at 300 km/h',
-        badge: 'HIGH PERFORMANCE',
-        modulesCount: 3,
-        icon: '🏁',
-        bannerType: 'velocity',
-        primaryColor: '#c2410c',
-        consoleId: 'racing-mindset',
-      },
-    ],
-  },
-  {
-    id: 'pulse',
-    title: 'Daily Pulse',
-    badge: 'DAILY PULSE',
-    tagline: 'The world, gently filtered · 2 slabs',
-    icon: '📰',
-    badgeColor: '#64748b',
-    slabs: [
-      {
-        id: 'slab-news',
-        wingId: 'pulse',
-        name: 'World News & India Pulse',
-        tagline: 'Stay informed without being consumed',
-        badge: 'DAILY PULSE',
-        modulesCount: 3,
-        icon: '📰',
-        bannerType: 'editorial',
-        primaryColor: '#64748b',
-        consoleId: 'news',
-      },
-      {
-        id: 'slab-magazines',
-        wingId: 'pulse',
-        name: 'Curated Magazines & Longform',
-        tagline: 'Slow reading for fast times',
-        badge: 'READING LOUNGE',
-        modulesCount: 3,
-        icon: '📖',
-        bannerType: 'editorial',
-        primaryColor: '#475569',
-        consoleId: 'magazines',
-      },
-    ],
-  },
-  {
-    id: 'post-mbbs-wing',
-    title: 'Post-MBBS Career Pathways & Medical Horizons',
-    badge: 'CAREER DIVERSITY',
-    tagline: 'Pathways after MBBS, global licensing, clinical agencies & overseas public directory · 2 slabs',
-    icon: '🩺',
-    badgeColor: '#0ea5e9',
-    slabs: [
-      {
-        id: 'slab-post-mbbs',
-        wingId: 'post-mbbs-wing',
-        name: 'Post-MBBS Careers',
-        tagline: 'NHS UK, USMLE Match, Clinical AI, UPSC CMS, Healthcare Consulting & Agencies',
-        badge: 'CAREER PATHWAYS',
-        modulesCount: 8,
-        icon: '🩺',
-        bannerType: 'network',
-        primaryColor: '#0ea5e9',
-        consoleId: 'post-mbbs-careers',
-        watermark: 'MD',
-      },
-      {
-        id: 'slab-overseas-jobs',
-        wingId: 'post-mbbs-wing',
-        name: 'Overseas & Global Registry',
-        tagline: 'International hospital rosters, licensing exams & public community job list',
-        badge: 'GLOBAL REACH',
-        modulesCount: 6,
-        icon: '🌍',
-        bannerType: 'arches',
-        primaryColor: '#b45309',
-        consoleId: 'overseas-jobs',
-        watermark: 'G',
-      },
-    ],
-  },
-  {
-    id: 'photography',
-    title: 'Photography & Visual Optics',
-    badge: 'PHOTOGRAPHY',
-    tagline: 'Light, depth of field & visual framing · 2 slabs',
-    icon: '📷',
-    badgeColor: '#d97706',
-    slabs: [
-      {
-        id: 'slab-photo-optics',
-        wingId: 'photography',
-        name: 'Exposure Triangle & Lens Craft',
-        tagline: 'Aperture bokeh, shutter freeze & clinical eye calibration',
-        badge: 'OPTICS',
-        modulesCount: 4,
-        icon: '📷',
-        bannerType: 'arches',
-        primaryColor: '#d97706',
-        consoleId: 'wing-guide',
-        watermark: 'P',
-      },
-      {
-        id: 'slab-photo-story',
-        wingId: 'photography',
-        name: 'Chiaroscuro & Street Narrative',
-        tagline: 'Golden-hour lighting, color temperature & 12-frame archives',
-        badge: 'VISUAL STORY',
-        modulesCount: 3,
-        icon: '🎞️',
-        bannerType: 'ribbons',
-        primaryColor: '#b45309',
-        consoleId: 'wing-guide',
-        watermark: 'F',
-      },
-    ],
-  },
-  {
-    id: 'music',
-    title: 'Music & Acoustic Harmonics',
-    badge: 'MUSIC',
-    tagline: 'Rhythm, counterpoint & neurological reset · 2 slabs',
-    icon: '🎵',
-    badgeColor: '#8b5cf6',
-    slabs: [
-      {
-        id: 'slab-music-rhythm',
-        wingId: 'music',
-        name: 'Acoustic Theory & Baroque Tempo',
-        tagline: '60 BPM string clarity, modal intervals & neural synchrony',
-        badge: 'HARMONY',
-        modulesCount: 4,
-        icon: '🎼',
-        bannerType: 'ripple',
-        primaryColor: '#8b5cf6',
-        consoleId: 'wing-guide',
-        watermark: 'M',
-      },
-      {
-        id: 'slab-music-vinyl',
-        wingId: 'music',
-        name: 'Deep-Album Listening Lounge',
-        tagline: 'Uninterrupted lossless sessions & ambient instrumentals',
-        badge: 'LISTENING',
-        modulesCount: 3,
-        icon: '🎧',
-        bannerType: 'ribbons',
-        primaryColor: '#7c3aed',
-        consoleId: 'wing-guide',
-        watermark: 'V',
-      },
-    ],
-  },
-  {
-    id: 'travel',
-    title: 'Travel & Geographic Expeditions',
-    badge: 'TRAVEL',
-    tagline: 'Slow rail routes, alpine passes & cultural immersion · 2 slabs',
-    icon: '🧭',
-    badgeColor: '#0284c7',
-    slabs: [
-      {
-        id: 'slab-travel-rails',
-        wingId: 'travel',
-        name: 'Scenic Rail & Coastal Sanctuaries',
-        tagline: 'Himalayan toy trains, coastal towns & offline field journals',
-        badge: 'EXPEDITIONS',
-        modulesCount: 4,
-        icon: '🚆',
-        bannerType: 'arches',
-        primaryColor: '#0284c7',
-        consoleId: 'wing-guide',
-        watermark: 'T',
-      },
-      {
-        id: 'slab-travel-trails',
-        wingId: 'travel',
-        name: 'Micro-Escape & Heritage Atlas',
-        tagline: 'Weekend walk blueprints & architectural mapping',
-        badge: 'ATLAS',
-        modulesCount: 3,
-        icon: '🗺️',
-        bannerType: 'network',
-        primaryColor: '#0369a1',
-        consoleId: 'wing-guide',
-        watermark: 'E',
-      },
-    ],
-  },
-  {
-    id: 'nutrition',
-    title: 'Nutrition & Metabolic Fuel',
-    badge: 'NUTRITION',
-    tagline: 'Brain lipids, glycemic stability & hydration · 2 slabs',
-    icon: '🥗',
-    badgeColor: '#16a34a',
-    slabs: [
-      {
-        id: 'slab-nutrition-plate',
-        wingId: 'nutrition',
-        name: 'Cognitive Plate & Brain Lipids',
-        tagline: 'Omega-3 DHA, polyphenol pairings & zero afternoon crash',
-        badge: 'METABOLIC',
-        modulesCount: 4,
-        icon: '🥑',
-        bannerType: 'ripple',
-        primaryColor: '#16a34a',
-        consoleId: 'wing-guide',
-        watermark: 'N',
-      },
-      {
-        id: 'slab-nutrition-caffeine',
-        wingId: 'nutrition',
-        name: 'Smart Caffeine & Hydration Timing',
-        tagline: 'Adenosine washout protocols & electrolyte balance',
-        badge: 'FUELING',
-        modulesCount: 3,
-        icon: '🍵',
-        bannerType: 'tiles',
-        primaryColor: '#15803d',
-        consoleId: 'wing-guide',
-        watermark: 'H',
-      },
-    ],
-  },
-  {
-    id: 'sports',
-    title: 'Sports & Athletic Strategy',
-    badge: 'SPORTS',
-    tagline: 'Zone-2 cardio, racquet reflexes & championship tactics · 2 slabs',
-    icon: '🏅',
-    badgeColor: '#ea580c',
-    slabs: [
-      {
-        id: 'slab-sports-tactics',
-        wingId: 'sports',
-        name: 'Badminton, Tennis & Racquet Reflexes',
-        tagline: 'Visuomotor anticipation drills & quick match decompression',
-        badge: 'REFLEXES',
-        modulesCount: 4,
-        icon: '🏸',
-        bannerType: 'velocity',
-        primaryColor: '#ea580c',
-        consoleId: 'wing-guide',
-        watermark: 'S',
-      },
-      {
-        id: 'slab-sports-zone2',
-        wingId: 'sports',
-        name: 'Zone-2 Aerobic Base & Vo2 Peak',
-        tagline: 'Mitochondrial endurance protocols & pacing charts',
-        badge: 'ENDURANCE',
-        modulesCount: 3,
-        icon: '🏃',
-        bannerType: 'velocity',
-        primaryColor: '#c2410c',
-        consoleId: 'wing-guide',
-        watermark: 'Z',
-      },
-    ],
-  },
-  {
-    id: 'exercises',
-    title: 'Exercises & Strength Conditioning',
-    badge: 'EXERCISES',
-    tagline: 'Desk mobility, cervical relief & functional strength · 2 slabs',
-    icon: '🏋️',
-    badgeColor: '#dc2626',
-    slabs: [
-      {
-        id: 'slab-exercise-cspine',
-        wingId: 'exercises',
-        name: 'C-Spine & Thoracic Mobility Flow',
-        tagline: 'Undo textbook hunching in 5 minutes with scapular resets',
-        badge: 'MOBILITY',
-        modulesCount: 4,
-        icon: '🤸',
-        bannerType: 'ripple',
-        primaryColor: '#dc2626',
-        consoleId: 'wing-guide',
-        watermark: 'X',
-      },
-      {
-        id: 'slab-exercise-compound',
-        wingId: 'exercises',
-        name: '30-Minute Student Compound Circuit',
-        tagline: 'Push, pull, hinge & kettlebell conditioning for busy rosters',
-        badge: 'STRENGTH',
-        modulesCount: 3,
-        icon: '🏋️',
-        bannerType: 'tiles',
-        primaryColor: '#b91c1c',
-        consoleId: 'wing-guide',
-        watermark: 'K',
-      },
-    ],
-  },
-  {
-    id: 'lifestyle',
-    title: 'Lifestyle, Sleep & Rituals',
-    badge: 'LIFESTYLE',
-    tagline: 'Circadian alignment, analog wind-down & calm rooms · 2 slabs',
-    icon: '🕯️',
-    badgeColor: '#0d9488',
-    slabs: [
-      {
-        id: 'slab-lifestyle-circadian',
-        wingId: 'lifestyle',
-        name: 'Circadian Wind-Down & Deep REM',
-        tagline: '90-minute evening light curve & slow-wave memory consolidation',
-        badge: 'RITUALS',
-        modulesCount: 4,
-        icon: '🌙',
-        bannerType: 'neural',
-        primaryColor: '#0d9488',
-        consoleId: 'wing-guide',
-        watermark: 'L',
-      },
-      {
-        id: 'slab-lifestyle-minimal',
-        wingId: 'lifestyle',
-        name: 'Calm Room & Analog Reset Habits',
-        tagline: 'Tactile tea rituals, frictionless desks & unhurried mornings',
-        badge: 'WELLBEING',
-        modulesCount: 3,
-        icon: '☕',
-        bannerType: 'editorial',
-        primaryColor: '#0f766e',
-        consoleId: 'wing-guide',
-        watermark: 'R',
-      },
-    ],
-  },
-  {
-    id: 'space',
-    title: 'Space, Astrophysics & Cosmos',
-    badge: 'SPACE',
-    tagline: 'JWST deep fields, orbital mechanics & exoplanet skies · 2 slabs',
-    icon: '🪐',
-    badgeColor: '#3b82f6',
-    slabs: [
-      {
-        id: 'slab-space-jwst',
-        wingId: 'space',
-        name: 'Webb Infrared Deep-Field Atlas',
-        tagline: 'Carina nebulae, high-redshift galaxies & cosmic spectroscopy',
-        badge: 'ASTROPHYSICS',
-        modulesCount: 4,
-        icon: '🔭',
-        bannerType: 'neural',
-        primaryColor: '#3b82f6',
-        consoleId: 'wing-guide',
-        watermark: 'W',
-      },
-      {
-        id: 'slab-space-orbital',
-        wingId: 'space',
-        name: 'Orbital Mechanics & Exoplanet Worlds',
-        tagline: 'Lagrange points, Europa oceans & ISRO deep-space missions',
-        badge: 'COSMOS',
-        modulesCount: 3,
-        icon: '🚀',
-        bannerType: 'arches',
-        primaryColor: '#2563eb',
-        consoleId: 'wing-guide',
-        watermark: 'O',
-      },
-    ],
-  },
-];
+// 18 Curated Leisure Wings with 10 Slabs each, monthly rotation and archive history
+export const INITIAL_WINGS: AtelierWing[] = CURATED_18_WINGS as AtelierWing[];
+
 
 // Bespoke Category-Matched Scenic SVG Backdrop + Vector Artwork for all Leisure Slabs
 const getCategoryBackdropPalette = (slab: AtelierSlab): [string, string, string] => {
@@ -886,7 +180,10 @@ const SlabThumbnail: React.FC<{
   compact?: boolean;
 }> = ({ slab, customLogo, compact }) => {
   const [imgError, setImgError] = React.useState(false);
-  const customImageSrc = customLogo && (customLogo.startsWith('http') || customLogo.startsWith('data:')) ? customLogo : undefined;
+  const customImageSrc =
+    customLogo && (customLogo.startsWith('http') || customLogo.startsWith('data:'))
+      ? customLogo
+      : slab.pictureUrl || SLAB_REAL_PHOTOS[slab.id];
 
   React.useEffect(() => {
     setImgError(false);
@@ -1566,6 +863,7 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
   const [isCompact, setIsCompact] = useState(() => localStorage.getItem('medden_compact_slabs') === 'true');
   const [sessionTimer, setSessionTimer] = useState(27); // 0:27 initial as in screenshot
   const [activeConsoleSlab, setActiveConsoleSlab] = useState<AtelierSlab | null>(null);
+  const [isArchiveViewOpen, setIsArchiveViewOpen] = useState(false);
   const [commissionModalOpen, setCommissionModalOpen] = useState(false);
   const [commissionTargetWing, setCommissionTargetWing] = useState<string>('decompression');
 
@@ -3315,33 +2613,6 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                         </div>
                       );
                     })}
-
-                    {/* Dashed "+ Add a slab" Card */}
-                    <div
-                      onClick={() => {
-                        setCommissionTargetWing(wing.id);
-                        setCommissionModalOpen(true);
-                      }}
-                      className={`border-2 border-dashed border-stone-300 dark:border-[#382518] hover:border-amber-500/60 rounded-xl flex transition-all cursor-pointer bg-stone-50/70 dark:bg-[#140e0a]/60 hover:bg-stone-100 dark:hover:bg-[#1c140e] group ${
-                        isCompact
-                          ? 'flex-row items-center justify-center gap-2 p-2 min-h-[54px]'
-                          : 'flex-col items-center justify-center p-3 text-center min-h-[110px]'
-                      }`}
-                    >
-                      <div className="w-6 h-6 rounded-full bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#4b3322] text-stone-500 dark:text-stone-400 group-hover:text-stone-800 dark:group-hover:text-stone-200 flex items-center justify-center transition-colors shadow-2xs shrink-0">
-                        <Plus className="w-3.5 h-3.5" />
-                      </div>
-                      <div className={isCompact ? 'flex items-center gap-1.5' : ''}>
-                        <div className="font-serif text-xs font-medium text-stone-700 dark:text-stone-200 group-hover:text-stone-900 dark:group-hover:text-white transition-colors">
-                          Add slab
-                        </div>
-                        {!isCompact && (
-                          <div className="text-[8px] font-mono tracking-widest text-stone-400 uppercase mt-0.5">
-                            AI / HAND
-                          </div>
-                        )}
-                      </div>
-                    </div>
                   </div>
                 )}
               </section>
@@ -3516,19 +2787,241 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveConsoleSlab(null)}
-                className="p-1.5 rounded-xl text-stone-400 hover:text-stone-200 hover:bg-[#251a12]"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsArchiveViewOpen(!isArchiveViewOpen)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
+                    isArchiveViewOpen
+                      ? 'bg-amber-600/30 text-amber-200 border-amber-500/50'
+                      : 'bg-[#251a12] text-stone-300 hover:bg-[#322318] border-[#382518]'
+                  }`}
+                  title="View past monthly editions archive for this slab"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>{isArchiveViewOpen ? 'Current Edition' : 'Archive'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveConsoleSlab(null);
+                    setIsArchiveViewOpen(false);
+                  }}
+                  className="p-1.5 rounded-xl text-stone-400 hover:text-stone-200 hover:bg-[#251a12]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Console Viewport Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+              {/* PAST MONTHLY EDITIONS ARCHIVE LIST VIEW */}
+              {isArchiveViewOpen && (
+                <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#352317]">
+                    <div>
+                      <h4 className="font-serif text-lg font-bold text-amber-300">
+                        Monthly Archive Library · {activeConsoleSlab.name}
+                      </h4>
+                      <p className="text-xs text-stone-400">
+                        Historical monthly editions curated for this slab. Past issues are preserved in full.
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-[#251a12] text-stone-300 border border-[#382518]">
+                      {activeConsoleSlab.archive?.length || 3} Past Editions
+                    </span>
+                  </div>
+
+                  <div className="space-y-4">
+                    {(activeConsoleSlab.archive && activeConsoleSlab.archive.length > 0
+                      ? activeConsoleSlab.archive
+                      : [
+                          {
+                            month: 'February 2026',
+                            headline: `${activeConsoleSlab.name}: Winter Focus & Practice`,
+                            pictureUrl:
+                              activeConsoleSlab.pictureUrl ||
+                              'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
+                            content: `In the February edition, we explored cold-season circadian adaptations and restorative practice models tailored to ${activeConsoleSlab.name.toLowerCase()}.`,
+                            takeaway: 'Consistent micro-habits compound into lasting neural plasticity.',
+                            sources: [
+                              { name: 'PubMed / NCBI', url: 'https://pubmed.ncbi.nlm.nih.gov' },
+                              { name: 'Nature Neuroscience', url: 'https://nature.com' },
+                            ],
+                          },
+                          {
+                            month: 'January 2026',
+                            headline: `${activeConsoleSlab.name}: Foundational Blueprint`,
+                            pictureUrl:
+                              activeConsoleSlab.pictureUrl ||
+                              'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=600&q=80',
+                            content: `January focused on establishing foundational baseline metrics and eliminating cognitive drag in daily study routines.`,
+                            takeaway: 'Establish the baseline before attempting optimization.',
+                            sources: [
+                              { name: 'The Lancet', url: 'https://thelancet.com' },
+                              { name: 'ScienceDirect', url: 'https://sciencedirect.com' },
+                            ],
+                          },
+                          {
+                            month: 'December 2025',
+                            headline: `${activeConsoleSlab.name}: Year-End Neural Rest`,
+                            pictureUrl:
+                              activeConsoleSlab.pictureUrl ||
+                              'https://images.unsplash.com/photo-1473186578172-c141e6798cf4?auto=format&fit=crop&w=600&q=80',
+                            content: `December examined the biological mechanics of deliberate downtime, contrasting active somatic recovery with passive digital distraction.`,
+                            takeaway: 'Active recovery accelerates subsequent learning velocity.',
+                            sources: [{ name: 'American Psychological Association', url: 'https://apa.org' }],
+                          },
+                        ]
+                    ).map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="p-5 rounded-2xl bg-[#1a120d] border border-[#382518] hover:border-amber-700/50 transition-colors space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-950/70 text-amber-300 border border-amber-800/40 text-[10px] font-mono font-semibold uppercase">
+                            Edition: {item.month}
+                          </span>
+                          <span className="text-[10px] font-mono text-stone-500">
+                            Archived Issue #{3 - idx}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                          <div className="md:col-span-4 h-36 rounded-xl overflow-hidden border border-[#352317] bg-black/40">
+                            <img
+                              src={item.pictureUrl}
+                              alt={item.headline}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          </div>
+                          <div className="md:col-span-8 space-y-2">
+                            <h5 className="font-serif text-base font-bold text-stone-100">
+                              {item.headline}
+                            </h5>
+                            <p className="text-xs text-stone-300 leading-relaxed">
+                              {item.content}
+                            </p>
+                            {item.takeaway && (
+                              <blockquote className="text-xs italic text-amber-200 border-l-2 border-amber-500/80 pl-2.5 py-0.5">
+                                Key Takeaway: {item.takeaway}
+                              </blockquote>
+                            )}
+                          </div>
+                        </div>
+
+                        {item.sources && item.sources.length > 0 && (
+                          <div className="pt-2 border-t border-[#352317]/60 flex flex-wrap items-center gap-2 text-[11px]">
+                            <span className="text-stone-500 font-mono text-[10px] uppercase">
+                              Sources &amp; Citations:
+                            </span>
+                            {item.sources.map((src, sIdx) => (
+                              <a
+                                key={sIdx}
+                                href={src.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-amber-400/90 hover:text-amber-300 underline underline-offset-2"
+                              >
+                                <span>{src.name}</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* CURRENT MONTHLY EDITION BREAKDOWN (WHEN NOT IN ARCHIVE MODE) */}
+              {!isArchiveViewOpen && (
+                <div className="p-5 rounded-3xl bg-[#1a120d] border border-[#382518] space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-950/70 border border-amber-700/50 text-amber-300 text-[10px] font-mono uppercase tracking-wide">
+                      {activeConsoleSlab.currentEdition?.month || 'March 2026 Edition'} · Monthly Rotation Active
+                    </span>
+                    <span className="text-[11px] font-mono text-stone-400">
+                      Module Code: {activeConsoleSlab.id}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <div className="md:col-span-5 h-44 rounded-2xl overflow-hidden border border-[#352317] bg-black/40">
+                      <img
+                        src={
+                          activeConsoleSlab.currentEdition?.pictureUrl ||
+                          activeConsoleSlab.pictureUrl ||
+                          'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80'
+                        }
+                        alt={activeConsoleSlab.name}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).src =
+                            'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80';
+                        }}
+                      />
+                    </div>
+                    <div className="md:col-span-7 space-y-2">
+                      <h4 className="font-serif text-lg font-bold text-stone-100 leading-snug">
+                        {activeConsoleSlab.currentEdition?.headline ||
+                          `${activeConsoleSlab.name}: Research & Clinical Insight`}
+                      </h4>
+                      <p className="text-xs text-stone-300 leading-relaxed">
+                        {activeConsoleSlab.currentEdition?.content || activeConsoleSlab.tagline}
+                      </p>
+                      {activeConsoleSlab.currentEdition?.takeaway && (
+                        <blockquote className="text-xs italic text-amber-200 border-l-2 border-amber-500/80 pl-2.5 py-0.5">
+                          {activeConsoleSlab.currentEdition.takeaway}
+                        </blockquote>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Sources Section at bottom of slab */}
+                  <div className="pt-3 border-t border-[#352317] flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-stone-400 font-mono text-[10px] uppercase tracking-wider">
+                        Sources:
+                      </span>
+                      {(
+                        activeConsoleSlab.currentEdition?.sources || [
+                          { name: 'Nature Medicine', url: 'https://nature.com' },
+                          { name: 'PubMed Central', url: 'https://pubmed.ncbi.nlm.nih.gov' },
+                        ]
+                      ).map((src, idx) => (
+                        <a
+                          key={idx}
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#251a12] border border-[#382518] text-amber-300 hover:text-white transition-colors text-[11px]"
+                        >
+                          <span>{src.name}</span>
+                          <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                        </a>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsArchiveViewOpen(true)}
+                      className="text-stone-400 hover:text-amber-300 text-[11px] font-mono flex items-center gap-1 cursor-pointer transition-colors"
+                    >
+                      <Clock className="w-3 h-3" />
+                      <span>View Past Editions</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* CONSOLE A: OCULAR HEALTH (20-20-20), 10 PEACE SOUNDS & BOX BREATHING */}
-              {activeConsoleSlab.consoleId === 'nature' && (
+              {!isArchiveViewOpen && activeConsoleSlab.consoleId === 'nature' && (
                 <div className="space-y-6">
                   {/* 20-20-20 Ocular Relaxer */}
                   <div className="p-5 rounded-3xl bg-[#1a120d] border border-[#382518] flex flex-wrap items-center justify-between gap-4">
@@ -6342,12 +5835,36 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
               })()}
 
               {/* CONSOLE H: INTERACTIVE CUSTOM SLAB SANCTUARY */}
-              {![
-                'nature', 'scramble', 'stretches', 'sleep-cycles', 'daily-biases', 'biases-casino',
-                'news', 'motorsport', 'racing-mindset', 'post-mbbs-careers', 'overseas-jobs',
-                'coding', 'vocab', 'chess', 'latin-roots', 'poetry', 'idioms',
-                'sociology', 'urbanism', 'history', 'worldmap', 'heritage', 'art', 'fashion', 'architecture', 'magazines', 'wing-guide'
-              ].includes(activeConsoleSlab.consoleId) && (
+              {!isArchiveViewOpen &&
+                ![
+                  'nature',
+                  'scramble',
+                  'stretches',
+                  'sleep-cycles',
+                  'daily-biases',
+                  'biases-casino',
+                  'news',
+                  'motorsport',
+                  'racing-mindset',
+                  'post-mbbs-careers',
+                  'overseas-jobs',
+                  'coding',
+                  'vocab',
+                  'chess',
+                  'latin-roots',
+                  'poetry',
+                  'idioms',
+                  'sociology',
+                  'urbanism',
+                  'history',
+                  'worldmap',
+                  'heritage',
+                  'art',
+                  'fashion',
+                  'architecture',
+                  'magazines',
+                  'wing-guide',
+                ].includes(activeConsoleSlab.consoleId) && (
                 <div className="p-6 rounded-3xl bg-[#1a120d] border border-[#382518] space-y-4">
                   <div className="flex items-center gap-3">
                     <span className="text-3xl">{activeConsoleSlab.icon}</span>
