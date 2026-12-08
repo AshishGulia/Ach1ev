@@ -509,13 +509,13 @@ html.dark .atelier-root {
 .atelier-v-bars {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: 2px;
   height: 48px;
 }
 
 .atelier-v-bars i {
-  width: 6px;
-  border-radius: 3px 3px 1px 1px;
+  width: 2.5px;
+  border-radius: 1px 1px 0 0;
   background: var(--at-line);
   transition: background .3s;
 }

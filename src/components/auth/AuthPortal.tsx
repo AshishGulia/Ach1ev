@@ -432,7 +432,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
       className={`auth-portal-root ${
         isModal
           ? 'fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain'
-          : 'h-[100dvh] max-h-[100dvh] w-full relative overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col'
+          : 'min-h-[100dvh] w-full relative overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col'
       } transition-colors duration-300 text-[#fff8ee]`}
       style={{
         fontFamily: "'Libre Baskerville', Baskerville, Georgia, serif",

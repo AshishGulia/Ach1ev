@@ -562,7 +562,7 @@ export const ProductDemoShowcase: React.FC = () => {
                   <p className="text-xs font-bold text-[#6b3810]">@ Price of 1 coffee</p>
                 )}
                 {tier.id === 'master-ultimate' && (
-                  <p className="text-xs font-bold text-[#6b3810]">@ price of 1 tea cake</p>
+                  <p className="text-xs font-bold text-[#6b3810]">@Price of 1 tea cake</p>
                 )}
                 <p className="text-xs font-medium text-[#2c1206] leading-relaxed px-1">{tier.description}</p>
               </div>
