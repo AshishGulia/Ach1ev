@@ -8799,144 +8799,156 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             </div>
           </div>
 
-          {/* Link Pages inside More Drawer with Vertical Roller Wheel Window */}
+          {/* Link Pages inside More Drawer: 1 number in front of Pages, opens 3-number vertical window */}
           <div id="an-more-link-pages-section" className="an-grp">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-1.5">
-                <span className="eyebrow" style={{ marginBottom: 0 }}>Pages</span>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300 border border-[#A47C43]/30">
-                  Total {notePages.length}
-                </span>
-              </div>
+              <span className="eyebrow" style={{ marginBottom: 0 }}>Pages</span>
 
-              {/* Single Page button that triggers/toggles vertical window pop up */}
+              {/* Single number button showing current page number */}
               <button
                 type="button"
-                onClick={() => setIsSinglePagePickerOpen((prev) => !prev)}
-                className={`px-2.5 py-1 rounded-lg border text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 ${
+                onClick={() => {
+                  setIsSinglePagePickerOpen((prev) => {
+                    const nextOpen = !prev;
+                    if (nextOpen) {
+                      setSelectedLinkTargetIdx(currentActivePageIndex);
+                    }
+                    return nextOpen;
+                  });
+                }}
+                className={`min-w-[34px] h-7 px-2.5 rounded-lg border text-xs font-mono font-bold flex items-center justify-center cursor-pointer transition-all active:scale-95 ${
                   isSinglePagePickerOpen
                     ? 'bg-[#A47C43] text-white border-[#A47C43] shadow-xs'
                     : 'border-[var(--an-line)] hover:border-[#A47C43] text-[var(--an-ink)] bg-[var(--an-card)]'
                 }`}
-                title="Single Page link window"
+                title={`Current Page ${currentActivePageIndex + 1} — Click to open 3-number page link window`}
               >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Single Page</span>
-                <ChevronDown className={`w-3 h-3 transition-transform ${isSinglePagePickerOpen ? 'rotate-180' : ''}`} />
+                {currentActivePageIndex + 1}
               </button>
             </div>
 
-            {/* Vertical Window Pop Up */}
-            {isSinglePagePickerOpen && (
-              <div className="p-3 rounded-2xl border border-[var(--an-line)] bg-[var(--an-card)] space-y-3 shadow-md relative overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between text-xs font-mono border-b border-[var(--an-line)] pb-2 select-none">
-                  <span className="text-[var(--an-muted)]">
-                    Current: <strong className="text-[#A47C43]">Page {currentActivePageIndex + 1}</strong>
-                  </span>
-                  <span className="text-[10.5px] font-bold text-[var(--an-muted)]">
-                    {selectedLinkTargetIdx !== null ? `Selected: Page ${selectedLinkTargetIdx + 1}` : 'Scroll & pick page'}
-                  </span>
-                </div>
+            {/* 3-Number Vertical Window Pop Up (Previous, Middle with distinct color, Next) */}
+            {isSinglePagePickerOpen && (() => {
+              const maxReachableIdx = Math.max(notePages.length - 1, currentActivePageIndex + 1, 1);
+              const centerIdx =
+                selectedLinkTargetIdx !== null
+                  ? Math.max(0, Math.min(maxReachableIdx, selectedLinkTargetIdx))
+                  : currentActivePageIndex;
+              const centerNum = centerIdx + 1;
+              const prevNum = centerNum - 1;
+              const nextNum = centerNum + 1;
+              const canGoPrev = prevNum >= 1;
+              const canGoNext = nextNum <= maxReachableIdx + 1;
+              const isAlreadyLinked = (pageLinks[currentActivePageIndex] || []).includes(centerIdx);
 
-                {/* Vertical Mini Scroll Column with top and bottom transparent fade effect */}
-                <div className="relative py-1 select-none">
-                  {/* Top Transparent Fade Mask */}
-                  <div
-                    className="pointer-events-none absolute top-0 left-0 right-0 h-14 z-20 rounded-t-xl"
-                    style={{
-                      background: 'linear-gradient(to bottom, var(--an-card) 0%, rgba(0,0,0,0) 100%)',
-                    }}
-                  />
-
-                  {/* Middle Indicator Bar highlighting the center focus area */}
-                  <div
-                    className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-2 right-2 h-10 rounded-xl border border-[#A47C43]/40 bg-[#A47C43]/10 z-10"
-                  />
-
-                  {/* Bottom Transparent Fade Mask */}
-                  <div
-                    className="pointer-events-none absolute bottom-0 left-0 right-0 h-14 z-20 rounded-b-xl"
-                    style={{
-                      background: 'linear-gradient(to top, var(--an-card) 0%, rgba(0,0,0,0) 100%)',
-                    }}
-                  />
-
-                  {/* Scrollable vertical column with barrel wheel fade */}
+              return (
+                <div className="p-2.5 rounded-2xl border border-[var(--an-line)] bg-[var(--an-card)] space-y-2.5 shadow-md relative overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                  {/* 3-Number Vertical Window */}
                   <div
                     ref={verticalWheelScrollRef}
-                    className="h-44 overflow-y-auto scroll-smooth snap-y snap-mandatory py-14 flex flex-col items-center gap-1.5 custom-scrollbar"
-                    style={{
-                      WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 20%, black 50%, rgba(0,0,0,0.85) 80%, transparent 100%)',
-                      maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 20%, black 50%, rgba(0,0,0,0.85) 80%, transparent 100%)',
+                    onWheel={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (e.deltaY > 0 && canGoNext) {
+                        setSelectedLinkTargetIdx(centerIdx + 1);
+                      } else if (e.deltaY < 0 && canGoPrev) {
+                        setSelectedLinkTargetIdx(centerIdx - 1);
+                      }
                     }}
+                    className="relative py-1.5 px-2 rounded-xl border border-[var(--an-line)]/60 bg-black/[0.02] dark:bg-white/[0.02] flex flex-col items-center justify-center gap-1 select-none overflow-hidden"
                   >
-                    {notePages.map((pg, idx) => {
-                      const isSelected = selectedLinkTargetIdx === idx;
-                      const isCurrent = currentActivePageIndex === idx;
-                      const isLinked = (pageLinks[currentActivePageIndex] || []).includes(idx);
+                    {/* Top transparent fade border mask */}
+                    <div
+                      className="pointer-events-none absolute top-0 left-0 right-0 h-5 z-20"
+                      style={{
+                        background: 'linear-gradient(to bottom, var(--an-card) 0%, rgba(0,0,0,0) 100%)',
+                      }}
+                    />
 
-                      return (
-                        <button
-                          key={`vscroll-${pg.id}`}
-                          type="button"
-                          onClick={() => setSelectedLinkTargetIdx(idx)}
-                          className={`snap-center w-52 h-9 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer flex items-center justify-between px-3.5 shrink-0 active:scale-95 ${
-                            isSelected
-                              ? 'bg-[#A47C43] text-white shadow-md scale-105 z-10 ring-2 ring-[#A47C43]/40'
-                              : isCurrent
-                                ? 'bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300 border border-[#A47C43]/40'
-                                : isLinked
-                                  ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30'
-                                  : 'hover:bg-black/5 dark:hover:bg-white/5 text-[var(--an-ink)] opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          <span className="flex items-center gap-1.5">
-                            <FileText className="w-3.5 h-3.5 opacity-70" />
-                            <span>Page {idx + 1}</span>
-                          </span>
-                          <span className="text-[10px] font-mono">
-                            {isCurrent ? '(You)' : isLinked ? '(Linked)' : isSelected ? '✓' : ''}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Confirming Button Below */}
-                <div className="pt-2 border-t border-[var(--an-line)]">
-                  {selectedLinkTargetIdx === null ? (
-                    <div className="py-2 px-3 text-center text-xs font-mono text-[var(--an-muted)] border border-dashed border-[var(--an-line)] rounded-xl">
-                      Scroll and press any page number above to link with Page {currentActivePageIndex + 1}
-                    </div>
-                  ) : selectedLinkTargetIdx === currentActivePageIndex ? (
-                    <div className="py-2 px-3 text-center text-xs font-mono text-[var(--an-muted)] bg-black/5 dark:bg-white/5 rounded-xl">
-                      You are currently on Page {currentActivePageIndex + 1}. Select a different page number above.
-                    </div>
-                  ) : (
+                    {/* 1. Top Number (Before middle/current page) */}
                     <button
                       type="button"
-                      onClick={() => {
-                        togglePageLink(currentActivePageIndex, selectedLinkTargetIdx);
-                        showToast(
-                          (pageLinks[currentActivePageIndex] || []).includes(selectedLinkTargetIdx)
-                            ? `Unlinked Page ${currentActivePageIndex + 1} & Page ${selectedLinkTargetIdx + 1}`
-                            : `Linked current Page ${currentActivePageIndex + 1} with Page ${selectedLinkTargetIdx + 1}`
-                        );
-                      }}
-                      className="w-full py-2.5 px-3 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-mono font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer active:scale-95 transition-all"
+                      disabled={!canGoPrev}
+                      onClick={() => canGoPrev && setSelectedLinkTargetIdx(centerIdx - 1)}
+                      className={`w-full h-8 rounded-lg font-mono text-xs font-semibold flex items-center justify-center transition-all ${
+                        canGoPrev
+                          ? 'text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 opacity-65 hover:opacity-95 cursor-pointer'
+                          : 'text-stone-300 dark:text-stone-700 opacity-35 cursor-default'
+                      }`}
+                      title={canGoPrev ? `Select Page ${prevNum}` : undefined}
                     >
-                      <Link2 className="w-4 h-4 shrink-0" />
-                      <span>
-                        {(pageLinks[currentActivePageIndex] || []).includes(selectedLinkTargetIdx)
-                          ? `Unlink Current Page (${currentActivePageIndex + 1}) & Page ${selectedLinkTargetIdx + 1}`
-                          : `Confirm: Link Current Page (${currentActivePageIndex + 1}) with Page ${selectedLinkTargetIdx + 1}`}
-                      </span>
+                      {prevNum}
                     </button>
-                  )}
+
+                    {/* 2. Middle Number (Distinct Color from Top & Bottom) */}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLinkTargetIdx(centerIdx)}
+                      className="w-full h-9 rounded-xl font-mono text-sm font-extrabold flex items-center justify-center bg-[#A47C43] text-white border border-[#8f5f2c] shadow-md scale-[1.02] z-10 cursor-pointer transition-all"
+                      title={`Selected Page ${centerNum}`}
+                    >
+                      {centerNum}
+                    </button>
+
+                    {/* 3. Bottom Number (After middle/current page) */}
+                    <button
+                      type="button"
+                      disabled={!canGoNext}
+                      onClick={() => canGoNext && setSelectedLinkTargetIdx(centerIdx + 1)}
+                      className={`w-full h-8 rounded-lg font-mono text-xs font-semibold flex items-center justify-center transition-all ${
+                        canGoNext
+                          ? 'text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 opacity-65 hover:opacity-95 cursor-pointer'
+                          : 'text-stone-300 dark:text-stone-700 opacity-35 cursor-default'
+                      }`}
+                      title={canGoNext ? `Select Page ${nextNum}` : undefined}
+                    >
+                      {nextNum}
+                    </button>
+
+                    {/* Bottom transparent fade border mask */}
+                    <div
+                      className="pointer-events-none absolute bottom-0 left-0 right-0 h-5 z-20"
+                      style={{
+                        background: 'linear-gradient(to top, var(--an-card) 0%, rgba(0,0,0,0) 100%)',
+                      }}
+                    />
+                  </div>
+
+                  {/* Confirming Button Below */}
+                  <div className="pt-1">
+                    {centerIdx === currentActivePageIndex ? (
+                      <div className="py-1.5 px-2.5 text-center text-[11px] font-mono text-[var(--an-muted)] bg-black/5 dark:bg-white/5 rounded-xl">
+                        Tap {prevNum >= 1 ? `${prevNum} or ` : ''}{nextNum} above to link with Page {currentActivePageIndex + 1}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (centerIdx >= notePages.length) {
+                            const newPageId = `pg-${Date.now()}`;
+                            const createdPage = {
+                              id: newPageId,
+                              title: `Page ${centerIdx + 1}`,
+                              contentHtml: '<p><br></p>',
+                            };
+                            setNotePages((prev) => [...prev, createdPage]);
+                          }
+                          togglePageLink(currentActivePageIndex, centerIdx);
+                        }}
+                        className="w-full py-2 px-3 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-mono font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer active:scale-95 transition-all"
+                      >
+                        <Link2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {isAlreadyLinked
+                            ? `Unlink Page ${currentActivePageIndex + 1} & Page ${centerNum}`
+                            : `Link Page ${currentActivePageIndex + 1} with Page ${centerNum}`}
+                        </span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           {TOOL_GROUPS.map((group) => {

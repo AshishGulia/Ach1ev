@@ -127,7 +127,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [showShowcase, setShowShowcase] = useState<boolean>(false);
+  const [showShowcase, setShowShowcase] = useState<boolean>(true);
   const showcaseMountRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -1096,9 +1096,14 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
 
       {/* Bouncing down arrow indicating scroll down for tour */}
       {!isModal && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none animate-bounce">
+        <button
+          type="button"
+          onClick={() => showcaseMountRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center animate-bounce cursor-pointer p-1"
+          aria-label="Scroll down to view features and plans"
+        >
           <ChevronDown className="w-5 h-5 text-amber-400" />
-        </div>
+        </button>
       )}
       </div>
 
@@ -1106,7 +1111,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
         <section
           ref={showcaseMountRef}
           aria-label="Achiev Medical Study Guide & Tour"
-          className="w-full relative z-10 overflow-hidden min-h-[120px]"
+          className="w-full relative z-10 overflow-x-hidden shrink-0"
           style={{ backgroundColor: '#0b0402' }}
         >
           <div className="relative z-10">
