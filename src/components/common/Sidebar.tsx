@@ -8,6 +8,7 @@ import {
   Trash2,
   ArrowLeft,
   ArrowRight,
+  ChevronRight,
   BookOpenText,
   Settings,
   Users,
@@ -831,8 +832,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 style={toggleBtnStyle}
                 className={`raw-icon-btn w-6 h-6 group flex items-center justify-center transition-all shadow-xs hover:brightness-110 active:scale-[0.96] cursor-pointer ${leatherBtnCls}`}
               >
-                <ArrowRight
-                  className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:translate-x-0.5"
+                <ChevronRight
+                  className="w-4 h-4 stroke-[2.2] transition-transform duration-200 group-hover:translate-x-0.5"
                   style={{ color: sb.toggleBtnText }}
                 />
               </button>

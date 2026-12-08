@@ -407,6 +407,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     borderColor: 'color-mix(in srgb, var(--th-accent) 34%, transparent)',
   };
 
+  const themeCloudConnectBtnStyle: React.CSSProperties = {
+    backgroundColor: 'var(--th-bg, #0e0907)',
+    borderColor: 'var(--th-border, #382518)',
+    color: 'var(--th-ink, #efe4d4)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+  };
+
   // Per-theme Light / Dark screenshot preview toggle state
   const [themePreviewModes, setThemePreviewModes] = useState<Record<string, 'light' | 'dark'>>({});
 
@@ -1976,9 +1984,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         onClick={handleConnectDriveClick}
                         disabled={driveConnecting}
-                        className="themed-accent-btn px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
+                        className="themed-cloud-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
+                        style={themeCloudConnectBtnStyle}
                       >
-                        <HardDrive className="w-3.5 h-3.5" />
+                        <HardDrive className="w-3.5 h-3.5" style={themeAccentIconStyle} />
                         <span>{driveConnecting ? 'Authorizing...' : 'Connect Google Drive'}</span>
                       </button>
                     )}
@@ -2035,8 +2044,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             className={`flex-1 py-1 px-2 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${
                               isLinked
                                 ? 'bg-stone-200 dark:bg-[#2a1d14] text-stone-700 dark:text-stone-300'
-                                : 'themed-accent-btn bg-amber-700 hover:bg-amber-800 text-white'
+                                : 'themed-cloud-btn'
                             }`}
+                            style={!isLinked ? themeCloudConnectBtnStyle : undefined}
                           >
                             {isLinked ? 'Disconnect' : 'Connect'}
                           </button>
@@ -2092,9 +2102,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      className="themed-accent-btn px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="themed-cloud-btn px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      style={themeCloudConnectBtnStyle}
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-3.5 h-3.5" style={themeAccentIconStyle} />
                       <span>Connect Drive Website</span>
                     </button>
                   </div>

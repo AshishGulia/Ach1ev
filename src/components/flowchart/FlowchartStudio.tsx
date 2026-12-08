@@ -48,6 +48,7 @@ export interface StudioFlowNode {
   parentId?: string | null;
   level: number;
   columnIndex?: number;
+  rowIndex?: number;
   phraseTag?: string;
   title: string;
   subtitle: string;
@@ -432,6 +433,50 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
   const touchPinchRef = useRef<{ dist: number; startZoom: number } | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+    if (typeof document !== 'undefined') {
+      const aside = document.querySelector('aside[aria-label="Workspace sidebar"]');
+      if (aside) {
+        const rect = aside.getBoundingClientRect();
+        return rect.right > 0 ? rect.right : 0;
+      }
+    }
+    return 64;
+  });
+
+  // Dynamically track sidebar rail/drawer width to prevent canvas overlap in fullscreen
+  useEffect(() => {
+    const updateSidebarWidth = () => {
+      const aside = document.querySelector('aside[aria-label="Workspace sidebar"]');
+      if (aside) {
+        const rect = aside.getBoundingClientRect();
+        setSidebarWidth(rect.right > 0 ? rect.right : 0);
+      }
+    };
+
+    updateSidebarWidth();
+    window.addEventListener('resize', updateSidebarWidth);
+
+    const aside = document.querySelector('aside[aria-label="Workspace sidebar"]');
+    let ro: ResizeObserver | null = null;
+    let mo: MutationObserver | null = null;
+    if (aside) {
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(() => updateSidebarWidth());
+        ro.observe(aside);
+      }
+      if (typeof MutationObserver !== 'undefined') {
+        mo = new MutationObserver(() => updateSidebarWidth());
+        mo.observe(aside, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+    }
+
+    return () => {
+      window.removeEventListener('resize', updateSidebarWidth);
+      if (ro) ro.disconnect();
+      if (mo) mo.disconnect();
+    };
+  }, [isFullscreen]);
 
   // Native non-passive Ctrl/Cmd + Mouse Scroll zoom on canvas
   useEffect(() => {
@@ -673,7 +718,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
     }));
   };
 
-  // Add N boxes Sideways (same level) or Below (next level, unlimited levels)
+  // Add N boxes Sideways (same level, new column) or Below (same level & column, stacked vertically)
   const handleAddBoxes = (
     anchorNode: StudioFlowNode,
     direction: 'sideways' | 'below',
@@ -681,65 +726,174 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
   ) => {
     if (!activeChart) return;
     const safeCount = Math.max(1, Math.min(12, count));
-    const targetLevel = direction === 'below' ? anchorNode.level + 1 : anchorNode.level;
-    const existingSameLevel = activeChart.nodes.filter((n) => n.level === targetLevel);
+    const targetLevel = anchorNode.level;
     const createdNodes: StudioFlowNode[] = [];
 
-    for (let i = 0; i < safeCount; i++) {
-      const idx = existingSameLevel.length + i + 1;
-      createdNodes.push({
-        id: `node-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-        parentId: direction === 'below' ? anchorNode.id : anchorNode.parentId || null,
-        level: targetLevel,
-        columnIndex: idx - 1,
-        phraseTag: direction === 'below' ? 'Process Step' : anchorNode.phraseTag || 'Branch Pathway',
-        title:
-          direction === 'below'
-            ? `Next Step ${idx}`
-            : `Branch ${idx}`,
-        subtitle: `Level ${targetLevel} · Column ${idx}`,
-        description: 'Document key criteria, body content, or actions here.',
-        pearls: ['Add supporting note or reference here.'],
-        connections: [anchorNode.title],
-        shape: anchorNode.shape || 'rounded',
-        size: 'normal',
-        badge: `L${targetLevel}`,
+    if (direction === 'below') {
+      // BOTTOM PLUS: STAY IN THE EXACT SAME LEVEL & SAME COLUMN, INSERT DIRECTLY BELOW ANCHOR NODE
+      const targetCol = typeof anchorNode.columnIndex === 'number' ? anchorNode.columnIndex : 0;
+      const anchorRow = typeof anchorNode.rowIndex === 'number' ? anchorNode.rowIndex : 0;
+
+      for (let i = 0; i < safeCount; i++) {
+        const newRow = anchorRow + 1 + i;
+        createdNodes.push({
+          id: `node-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          parentId: anchorNode.id,
+          level: targetLevel,
+          columnIndex: targetCol,
+          rowIndex: newRow,
+          phraseTag: 'Process Step',
+          title: safeCount === 1 ? `Next Step in Col ${targetCol + 1}` : `Step ${newRow + 1} (Col ${targetCol + 1})`,
+          subtitle: `Level ${targetLevel} · Col ${targetCol + 1} · Step ${newRow + 1}`,
+          description: 'Document key criteria, body content, or actions here.',
+          pearls: ['Add supporting note or reference here.'],
+          connections: [anchorNode.title],
+          shape: anchorNode.shape || 'rounded',
+          size: 'normal',
+          badge: `L${targetLevel}`,
+        });
+      }
+
+      // Shift subsequent rowIndex for any existing nodes in this same column & level
+      const updatedExistingNodes = activeChart.nodes.map((n) => {
+        if (
+          n.level === targetLevel &&
+          (typeof n.columnIndex === 'number' ? n.columnIndex : 0) === targetCol &&
+          (typeof n.rowIndex === 'number' ? n.rowIndex : 0) > anchorRow
+        ) {
+          return {
+            ...n,
+            rowIndex: (typeof n.rowIndex === 'number' ? n.rowIndex : 0) + safeCount,
+          };
+        }
+        return n;
       });
+
+      const anchorIdx = updatedExistingNodes.findIndex((n) => n.id === anchorNode.id);
+      const nextNodes: StudioFlowNode[] = [
+        ...updatedExistingNodes.slice(0, anchorIdx + 1),
+        ...createdNodes,
+        ...updatedExistingNodes.slice(anchorIdx + 1),
+      ];
+
+      updateActiveChart((c) => ({
+        ...c,
+        nodes: nextNodes,
+        nodesCount: nextNodes.length,
+        levelsCount: Math.max(...nextNodes.map((n) => n.level), 1),
+        infoCount: nextNodes.length,
+      }));
+
+      setSelectedNodeId(createdNodes[0].id);
+      showBanner(
+        `Added ${safeCount} box${safeCount > 1 ? 'es' : ''} below inside Level ${targetLevel} (Col ${targetCol + 1})`
+      );
+    } else {
+      // RIGHT PLUS: ADD SIBLING COLUMN(S) HORIZONTALLY IN SAME LEVEL
+      const existingSameLevel = activeChart.nodes.filter((n) => n.level === targetLevel);
+      const maxCol = existingSameLevel.reduce(
+        (max, n) => Math.max(max, typeof n.columnIndex === 'number' ? n.columnIndex : 0),
+        -1
+      );
+      const targetColStart = maxCol + 1;
+
+      for (let i = 0; i < safeCount; i++) {
+        const colIdx = targetColStart + i;
+        createdNodes.push({
+          id: `node-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          parentId: anchorNode.parentId || null,
+          level: targetLevel,
+          columnIndex: colIdx,
+          rowIndex: 0,
+          phraseTag: anchorNode.phraseTag || 'Branch Pathway',
+          title: `Branch ${colIdx + 1}`,
+          subtitle: `Level ${targetLevel} · Column ${colIdx + 1}`,
+          description: 'Document key criteria, body content, or actions here.',
+          pearls: ['Add supporting note or reference here.'],
+          connections: [anchorNode.title],
+          shape: anchorNode.shape || 'rounded',
+          size: 'normal',
+          badge: `L${targetLevel}`,
+        });
+      }
+
+      const anchorIdx = activeChart.nodes.findIndex((n) => n.id === anchorNode.id);
+      const nextNodes: StudioFlowNode[] = [
+        ...activeChart.nodes.slice(0, anchorIdx + 1),
+        ...createdNodes,
+        ...activeChart.nodes.slice(anchorIdx + 1),
+      ];
+
+      updateActiveChart((c) => ({
+        ...c,
+        nodes: nextNodes,
+        nodesCount: nextNodes.length,
+        levelsCount: Math.max(...nextNodes.map((n) => n.level), 1),
+        infoCount: nextNodes.length,
+      }));
+
+      setSelectedNodeId(createdNodes[0].id);
+      showBanner(
+        `Added ${safeCount} column${safeCount > 1 ? 's' : ''} sideways on Level ${targetLevel}`
+      );
     }
+  };
 
-    const anchorIdx = activeChart.nodes.findIndex((n) => n.id === anchorNode.id);
-    let nextNodes: StudioFlowNode[] = [
-      ...activeChart.nodes.slice(0, anchorIdx + 1),
-      ...createdNodes,
-      ...activeChart.nodes.slice(anchorIdx + 1),
-    ];
+  const handleAddNextLevel = () => {
+    if (!activeChart) return;
+    const currentMaxLevel =
+      activeChart.nodes.length > 0
+        ? Math.max(...activeChart.nodes.map((n) => n.level))
+        : 0;
+    const nextLevel = currentMaxLevel + 1;
+    const newNode: StudioFlowNode = {
+      id: `node-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      parentId: activeChart.nodes[activeChart.nodes.length - 1]?.id || null,
+      level: nextLevel,
+      columnIndex: 0,
+      rowIndex: 0,
+      phraseTag: 'Process Step',
+      title: `Level ${nextLevel} · Milestone`,
+      subtitle: `Level ${nextLevel} · Column 1`,
+      description: 'Document key criteria, body content, or actions for this level.',
+      pearls: ['Add supporting notes or references here.'],
+      connections: [],
+      shape: 'rounded',
+      size: 'normal',
+      badge: `L${nextLevel}`,
+    };
 
+    const nextNodes = [...activeChart.nodes, newNode];
     updateActiveChart((c) => ({
       ...c,
       nodes: nextNodes,
       nodesCount: nextNodes.length,
-      levelsCount: Math.max(...nextNodes.map((n) => n.level), 1),
+      levelsCount: nextLevel,
       infoCount: nextNodes.length,
     }));
-
-    setSelectedNodeId(createdNodes[0].id);
-    showBanner(
-      `Added ${safeCount} box${safeCount > 1 ? 'es' : ''} ${
-        direction === 'sideways' ? `sideways on Level ${targetLevel}` : `below at Level ${targetLevel}`
-      }`
-    );
-  };
-
-  const handleAddChildNode = () => {
-    if (!activeChart || !activeNode) return;
-    handleAddBoxes(activeNode, 'below', addBoxCount);
+    setSelectedNodeId(newNode.id);
+    showBanner(`Added Level ${nextLevel} band`);
   };
 
   const handleDeleteNode = (nodeId: string) => {
     if (!activeChart) return;
+    const deletedNode = activeChart.nodes.find((n) => n.id === nodeId);
     const updatedNodes = activeChart.nodes
       .filter((n) => n.id !== nodeId)
       .map((n) => (n.parentId === nodeId ? { ...n, parentId: null } : n));
+
+    // If deleted node was in a multi-step column, re-index rows in that column
+    if (deletedNode) {
+      const delLvl = deletedNode.level;
+      const delCol = deletedNode.columnIndex ?? 0;
+      const remainingInCol = updatedNodes
+        .filter((n) => n.level === delLvl && (n.columnIndex ?? 0) === delCol)
+        .sort((a, b) => (a.rowIndex ?? 0) - (b.rowIndex ?? 0));
+      remainingInCol.forEach((n, idx) => {
+        n.rowIndex = idx;
+      });
+    }
+
     updateActiveChart((c) => ({
       ...c,
       nodes: updatedNodes,
@@ -783,9 +937,13 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
 
   return (
     <div
-      className={`flex flex-col bg-[#fcfbf8] dark:bg-[#110c09] text-stone-900 dark:text-[#efe4d4] select-text overflow-hidden ${
-        isFullscreen ? 'fixed inset-0 z-[120] w-screen h-screen' : 'relative h-full w-full'
+      className={`flex flex-col bg-[#fcfbf8] dark:bg-[#110c09] text-stone-900 dark:text-[#efe4d4] select-text overflow-hidden transition-all duration-200 ${
+        isFullscreen ? 'fixed top-0 bottom-0 right-0 z-40' : 'relative h-full w-full'
       }`}
+      style={{
+        left: isFullscreen ? `${sidebarWidth}px` : undefined,
+        width: isFullscreen ? `calc(100vw - ${sidebarWidth}px)` : undefined,
+      }}
     >
       <style>{`
         @keyframes fcDrawerSlideUp {
@@ -806,7 +964,10 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
           {onBackToLibrary && (
             <button
               type="button"
-              onClick={onBackToLibrary}
+              onClick={() => {
+                if (isFullscreen) setIsFullscreen(false);
+                onBackToLibrary();
+              }}
               className="px-2 py-1 rounded-lg border border-stone-300 dark:border-[#382518] hover:bg-stone-200 dark:hover:bg-[#211711] text-stone-700 dark:text-[#efe4d4] text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
               title="Back to Shelf"
             >
@@ -1158,7 +1319,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
                   transform: zoomLevel === 100 ? undefined : `scale(${zoomLevel / 100})`,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '28px',
+                  gap: '48px',
                 }}
               >
                 {levelNumbers.map((lvl, lvlIdx) => {
@@ -1172,7 +1333,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
                       {lvlIdx > 0 && (
                         <div className="flex items-center pl-48 -my-4 pointer-events-none">
                           <div
-                            className="w-0.5 h-8"
+                            className="w-0.5 h-10 rounded-full"
                             style={{ backgroundColor: levelColor || (isDarkThemeMode ? '#a47c43' : '#8f5f2c') }}
                           />
                         </div>
@@ -1253,98 +1414,163 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
 
                         {/* Horizontal Non-Wrapping Endless Track of Columns in this Level */}
                         <div className="flex items-start gap-6 min-w-max">
-                          {nodesInLevel.map((node, colIdx) => {
-                            const colKey = `${lvl}-${colIdx}`;
-                            const colColor = activeChart.columnColors?.[colKey];
-                            const resolved = getResolvedNodeStyle(activeChart, node, colIdx, isDarkThemeMode);
-                            const isColPopoverOpen =
-                              activeColorPopover?.kind === 'column' &&
-                              activeColorPopover.level === lvl &&
-                              activeColorPopover.colIdx === colIdx;
+                          {(() => {
+                            const colIndices = Array.from(
+                              new Set(
+                                nodesInLevel.map((n, idx) =>
+                                  typeof n.columnIndex === 'number' ? n.columnIndex : idx
+                                )
+                              )
+                            ).sort((a, b) => a - b);
+                            if (colIndices.length === 0 && nodesInLevel.length > 0) {
+                              colIndices.push(0);
+                            }
 
-                            return (
-                              <div key={node.id} className="flex flex-col items-center relative">
-                                {/* Per-Column Header Pill + Color Picker */}
-                                <div className="mb-2 flex items-center gap-1.5 relative">
-                                  <span className="text-[10px] font-mono text-stone-500 dark:text-[#a69079] px-2 py-0.5 rounded-md bg-stone-200/70 dark:bg-[#211711]">
-                                    Col {colIdx + 1}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setActiveColorPopover(
-                                        isColPopoverOpen
-                                          ? null
-                                          : { kind: 'column', level: lvl, colIdx }
-                                      )
-                                    }
-                                    className="px-2 py-0.5 rounded-md bg-white dark:bg-[#1e1510] border border-stone-300 dark:border-[#4b3322] text-[10px] font-semibold flex items-center gap-1 hover:border-[#A47C43] cursor-pointer"
-                                    title={`Pick color for Level ${lvl}, Column ${colIdx + 1}`}
-                                  >
-                                    <span
-                                      className="w-2.5 h-2.5 rounded-full border border-black/20"
-                                      style={{ backgroundColor: colColor || levelColor || '#a47c43' }}
-                                    />
-                                    <Columns className="w-2.5 h-2.5 opacity-70" />
-                                  </button>
+                            return colIndices.map((colIdx) => {
+                              const colKey = `${lvl}-${colIdx}`;
+                              const colColor = activeChart.columnColors?.[colKey];
+                              const isColPopoverOpen =
+                                activeColorPopover?.kind === 'column' &&
+                                activeColorPopover.level === lvl &&
+                                activeColorPopover.colIdx === colIdx;
 
-                                  {isColPopoverOpen && (
-                                    <div className="absolute left-0 top-full mt-1.5 z-40 w-[260px] p-3 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-300 dark:border-[#4b3322] shadow-2xl space-y-2">
-                                      <div className="flex items-center justify-between text-[11px] font-bold">
-                                        <span>L{lvl} · Column {colIdx + 1} Color</span>
-                                        <div className="flex items-center gap-1.5">
-                                          {colColor && (
+                              const nodesInCol = nodesInLevel
+                                .filter(
+                                  (n, idx) =>
+                                    (typeof n.columnIndex === 'number' ? n.columnIndex : idx) === colIdx
+                                )
+                                .sort((a, b) => (a.rowIndex ?? 0) - (b.rowIndex ?? 0));
+
+                              return (
+                                <div key={colIdx} className="flex flex-col items-center relative">
+                                  {/* Per-Column Header Pill + Color Picker */}
+                                  <div className="mb-2 flex items-center gap-1.5 relative">
+                                    <span className="text-[10px] font-mono text-stone-500 dark:text-[#a69079] px-2 py-0.5 rounded-md bg-stone-200/70 dark:bg-[#211711]">
+                                      Col {colIdx + 1}
+                                      {nodesInCol.length > 1 && (
+                                        <span className="ml-1 opacity-75 font-sans font-normal">
+                                          ({nodesInCol.length} steps)
+                                        </span>
+                                      )}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setActiveColorPopover(
+                                          isColPopoverOpen
+                                            ? null
+                                            : { kind: 'column', level: lvl, colIdx }
+                                        )
+                                      }
+                                      className="px-2 py-0.5 rounded-md bg-white dark:bg-[#1e1510] border border-stone-300 dark:border-[#4b3322] text-[10px] font-semibold flex items-center gap-1 hover:border-[#A47C43] cursor-pointer"
+                                      title={`Pick color for Level ${lvl}, Column ${colIdx + 1}`}
+                                    >
+                                      <span
+                                        className="w-2.5 h-2.5 rounded-full border border-black/20"
+                                        style={{ backgroundColor: colColor || levelColor || '#a47c43' }}
+                                      />
+                                      <Columns className="w-2.5 h-2.5 opacity-70" />
+                                    </button>
+
+                                    {isColPopoverOpen && (
+                                      <div className="absolute left-0 top-full mt-1.5 z-40 w-[260px] p-3 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-300 dark:border-[#4b3322] shadow-2xl space-y-2">
+                                        <div className="flex items-center justify-between text-[11px] font-bold">
+                                          <span>L{lvl} · Column {colIdx + 1} Color</span>
+                                          <div className="flex items-center gap-1.5">
+                                            {colColor && (
+                                              <button
+                                                type="button"
+                                                onClick={() => handleClearColumnColor(lvl, colIdx)}
+                                                className="text-[10px] text-red-500 hover:underline cursor-pointer"
+                                              >
+                                                Reset
+                                              </button>
+                                            )}
                                             <button
                                               type="button"
-                                              onClick={() => handleClearColumnColor(lvl, colIdx)}
-                                              className="text-[10px] text-red-500 hover:underline cursor-pointer"
+                                              onClick={() => setActiveColorPopover(null)}
+                                              className="p-0.5 rounded hover:bg-stone-200 dark:hover:bg-[#2a1d14] cursor-pointer"
                                             >
-                                              Reset
+                                              <X className="w-3.5 h-3.5" />
                                             </button>
-                                          )}
-                                          <button
-                                            type="button"
-                                            onClick={() => setActiveColorPopover(null)}
-                                            className="p-0.5 rounded hover:bg-stone-200 dark:hover:bg-[#2a1d14] cursor-pointer"
-                                          >
-                                            <X className="w-3.5 h-3.5" />
-                                          </button>
+                                          </div>
                                         </div>
+                                        <RoundColorColumnsPicker
+                                          columns={UNIFIED_COLOR_COLUMNS}
+                                          selectedColor={colColor}
+                                          onSelectColor={(c) => handleUpdateColumnColor(lvl, colIdx, c)}
+                                          showStandardRow
+                                          swatchSizeClass="w-4 h-4"
+                                        />
                                       </div>
-                                      <RoundColorColumnsPicker
-                                        columns={UNIFIED_COLOR_COLUMNS}
-                                        selectedColor={colColor}
-                                        onSelectColor={(c) => handleUpdateColumnColor(lvl, colIdx, c)}
-                                        showStandardRow
-                                        swatchSizeClass="w-4 h-4"
-                                      />
-                                    </div>
-                                  )}
-                                </div>
+                                    )}
+                                  </div>
 
-                                <NodeBox
-                                  node={node}
-                                  colIdx={colIdx}
-                                  styleTokens={resolved}
-                                  isSelected={selectedNodeId === node.id}
-                                  onSelect={() => {
-                                    setSelectedNodeId(node.id);
-                                    setInspectorDrawerOpen(true);
-                                  }}
-                                  onAddSideways={() => handleAddBoxes(node, 'sideways', addBoxCount)}
-                                  onAddBelow={() => handleAddBoxes(node, 'below', addBoxCount)}
-                                  onDelete={() => handleDeleteNode(node.id)}
-                                  addBoxCount={addBoxCount}
-                                  searchQuery={searchQuery}
-                                />
-                              </div>
-                            );
-                          })}
+                                  {/* Vertically Stacked Boxes within this Column */}
+                                  <div className="flex flex-col items-center">
+                                    {nodesInCol.map((node, rowIdx) => {
+                                      const resolved = getResolvedNodeStyle(
+                                        activeChart,
+                                        node,
+                                        colIdx,
+                                        isDarkThemeMode
+                                      );
+                                      return (
+                                        <React.Fragment key={node.id}>
+                                          {rowIdx > 0 && (
+                                            <div className="flex flex-col items-center my-1 pointer-events-none">
+                                              <div
+                                                className="w-0.5 h-6 rounded-full transition-colors"
+                                                style={{
+                                                  backgroundColor:
+                                                    colColor ||
+                                                    levelColor ||
+                                                    (isDarkThemeMode ? '#a47c43' : '#8f5f2c'),
+                                                }}
+                                              />
+                                            </div>
+                                          )}
+                                          <NodeBox
+                                            node={node}
+                                            colIdx={colIdx}
+                                            styleTokens={resolved}
+                                            isSelected={selectedNodeId === node.id}
+                                            onSelect={() => {
+                                              setSelectedNodeId(node.id);
+                                              setInspectorDrawerOpen(true);
+                                            }}
+                                            onAddSideways={() => handleAddBoxes(node, 'sideways', addBoxCount)}
+                                            onAddBelow={() => handleAddBoxes(node, 'below', addBoxCount)}
+                                            onDelete={() => handleDeleteNode(node.id)}
+                                            addBoxCount={addBoxCount}
+                                            searchQuery={searchQuery}
+                                          />
+                                        </React.Fragment>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            });
+                          })()}
                         </div>
                       </div>
                     </React.Fragment>
                   );
                 })}
+
+                {/* Add Next Level Band Button at the bottom */}
+                <div className="flex items-center gap-3 pl-44 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleAddNextLevel}
+                    className="px-4 py-2 rounded-xl border border-dashed border-[#A47C43]/70 hover:border-[#A47C43] bg-white/70 dark:bg-[#1a120d]/70 hover:bg-[#A47C43]/15 text-xs font-bold text-[#A47C43] flex items-center gap-2 cursor-pointer transition-all shadow-xs"
+                    title="Add a new Level band directly below"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Level {Math.max(...levelNumbers, 0) + 1} Band</span>
+                  </button>
+                </div>
               </div>
             ) : (
               /* VIEW B: GATHER INFO CARDS */
@@ -1542,7 +1768,8 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
 
                         <div className="flex flex-col items-end gap-1 shrink-0">
                           <span className="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full border border-stone-300 dark:border-[#4b3322]">
-                            L{activeNode.level}
+                            L{activeNode.level} · Col {(activeNode.columnIndex ?? 0) + 1}
+                            {(activeNode.rowIndex ?? 0) > 0 ? ` · Step ${(activeNode.rowIndex ?? 0) + 1}` : ''}
                           </span>
                           <button
                             type="button"
@@ -1932,6 +2159,7 @@ const NodeBox: React.FC<{
   searchQuery?: string;
 }> = ({
   node,
+  colIdx,
   styleTokens,
   isSelected,
   onSelect,
@@ -2063,16 +2291,16 @@ const NodeBox: React.FC<{
         <Plus className="w-3 h-3" />
       </button>
 
-      {/* Bottom Corner Control: Add box Below (next level) */}
+      {/* Bottom Corner Control: Add box Below (same level & column) */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           onAddBelow();
         }}
-        title={`Add box below on Level ${node.level + 1}`}
+        title={`Add box below in same Level ${node.level} (Col ${(node.columnIndex ?? colIdx) + 1})`}
         className="themed-accent-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[#A47C43]/70 hover:bg-[#A47C43] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20 opacity-70 hover:opacity-100"
-        aria-label="Add box below"
+        aria-label="Add box below in same level"
       >
         <Plus className="w-3 h-3" />
       </button>

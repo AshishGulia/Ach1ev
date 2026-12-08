@@ -8799,10 +8799,10 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             </div>
           </div>
 
-          {/* Link Pages inside More Drawer: 1 number in front of Pages, opens 3-number vertical window */}
-          <div id="an-more-link-pages-section" className="an-grp">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="eyebrow" style={{ marginBottom: 0 }}>Pages</span>
+          {/* Link Page inside More Drawer: 1 number in front of Link Page, opens compact 3-number vertical window */}
+          <div id="an-more-link-pages-section" className="an-grp !p-2 !mb-2">
+            <div className="flex items-center justify-between gap-1.5 mb-1.5">
+              <span className="eyebrow text-[10.5px] uppercase font-mono font-bold tracking-wider" style={{ marginBottom: 0 }}>Link Page</span>
 
               {/* Single number button showing current page number */}
               <button
@@ -8816,7 +8816,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     return nextOpen;
                   });
                 }}
-                className={`min-w-[34px] h-7 px-2.5 rounded-lg border text-xs font-mono font-bold flex items-center justify-center cursor-pointer transition-all active:scale-95 ${
+                className={`min-w-[30px] h-6 px-2 rounded-md border text-[11px] font-mono font-bold flex items-center justify-center cursor-pointer transition-all active:scale-95 ${
                   isSinglePagePickerOpen
                     ? 'bg-[#A47C43] text-white border-[#A47C43] shadow-xs'
                     : 'border-[var(--an-line)] hover:border-[#A47C43] text-[var(--an-ink)] bg-[var(--an-card)]'
@@ -8842,7 +8842,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               const isAlreadyLinked = (pageLinks[currentActivePageIndex] || []).includes(centerIdx);
 
               return (
-                <div className="p-2.5 rounded-2xl border border-[var(--an-line)] bg-[var(--an-card)] space-y-2.5 shadow-md relative overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                <div className="p-2 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] space-y-1.5 shadow-sm relative overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                   {/* 3-Number Vertical Window */}
                   <div
                     ref={verticalWheelScrollRef}
@@ -8855,11 +8855,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                         setSelectedLinkTargetIdx(centerIdx - 1);
                       }
                     }}
-                    className="relative py-1.5 px-2 rounded-xl border border-[var(--an-line)]/60 bg-black/[0.02] dark:bg-white/[0.02] flex flex-col items-center justify-center gap-1 select-none overflow-hidden"
+                    className="relative py-1 px-1.5 rounded-lg border border-[var(--an-line)]/60 bg-black/[0.02] dark:bg-white/[0.02] flex flex-col items-center justify-center gap-0.5 select-none overflow-hidden"
                   >
                     {/* Top transparent fade border mask */}
                     <div
-                      className="pointer-events-none absolute top-0 left-0 right-0 h-5 z-20"
+                      className="pointer-events-none absolute top-0 left-0 right-0 h-3.5 z-20"
                       style={{
                         background: 'linear-gradient(to bottom, var(--an-card) 0%, rgba(0,0,0,0) 100%)',
                       }}
@@ -8870,7 +8870,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       type="button"
                       disabled={!canGoPrev}
                       onClick={() => canGoPrev && setSelectedLinkTargetIdx(centerIdx - 1)}
-                      className={`w-full h-8 rounded-lg font-mono text-xs font-semibold flex items-center justify-center transition-all ${
+                      className={`w-full h-6 rounded-md font-mono text-[11px] font-semibold flex items-center justify-center transition-all ${
                         canGoPrev
                           ? 'text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 opacity-65 hover:opacity-95 cursor-pointer'
                           : 'text-stone-300 dark:text-stone-700 opacity-35 cursor-default'
@@ -8884,7 +8884,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedLinkTargetIdx(centerIdx)}
-                      className="w-full h-9 rounded-xl font-mono text-sm font-extrabold flex items-center justify-center bg-[#A47C43] text-white border border-[#8f5f2c] shadow-md scale-[1.02] z-10 cursor-pointer transition-all"
+                      className="w-full h-7 rounded-lg font-mono text-xs font-extrabold flex items-center justify-center bg-[#A47C43] text-white border border-[#8f5f2c] shadow-sm scale-[1.01] z-10 cursor-pointer transition-all"
                       title={`Selected Page ${centerNum}`}
                     >
                       {centerNum}
@@ -8895,7 +8895,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       type="button"
                       disabled={!canGoNext}
                       onClick={() => canGoNext && setSelectedLinkTargetIdx(centerIdx + 1)}
-                      className={`w-full h-8 rounded-lg font-mono text-xs font-semibold flex items-center justify-center transition-all ${
+                      className={`w-full h-6 rounded-md font-mono text-[11px] font-semibold flex items-center justify-center transition-all ${
                         canGoNext
                           ? 'text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 opacity-65 hover:opacity-95 cursor-pointer'
                           : 'text-stone-300 dark:text-stone-700 opacity-35 cursor-default'
@@ -8907,7 +8907,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
                     {/* Bottom transparent fade border mask */}
                     <div
-                      className="pointer-events-none absolute bottom-0 left-0 right-0 h-5 z-20"
+                      className="pointer-events-none absolute bottom-0 left-0 right-0 h-3.5 z-20"
                       style={{
                         background: 'linear-gradient(to top, var(--an-card) 0%, rgba(0,0,0,0) 100%)',
                       }}
@@ -8915,10 +8915,10 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   </div>
 
                   {/* Confirming Button Below */}
-                  <div className="pt-1">
+                  <div className="pt-0.5">
                     {centerIdx === currentActivePageIndex ? (
-                      <div className="py-1.5 px-2.5 text-center text-[11px] font-mono text-[var(--an-muted)] bg-black/5 dark:bg-white/5 rounded-xl">
-                        Tap {prevNum >= 1 ? `${prevNum} or ` : ''}{nextNum} above to link with Page {currentActivePageIndex + 1}
+                      <div className="py-1 px-2 text-center text-[10.5px] font-mono text-[var(--an-muted)] bg-black/5 dark:bg-white/5 rounded-lg">
+                        Tap {prevNum >= 1 ? `${prevNum} or ` : ''}{nextNum} to link with Page {currentActivePageIndex + 1}
                       </div>
                     ) : (
                       <button
@@ -8935,13 +8935,13 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                           }
                           togglePageLink(currentActivePageIndex, centerIdx);
                         }}
-                        className="w-full py-2 px-3 rounded-xl bg-[#A47C43] hover:bg-[#8e6834] text-white text-xs font-mono font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer active:scale-95 transition-all"
+                        className="w-full py-1.5 px-2.5 rounded-lg bg-[#A47C43] hover:bg-[#8e6834] text-white text-[11px] font-mono font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-all"
                       >
-                        <Link2 className="w-3.5 h-3.5 shrink-0" />
+                        <Link2 className="w-3 h-3 shrink-0" />
                         <span>
                           {isAlreadyLinked
-                            ? `Unlink Page ${currentActivePageIndex + 1} & Page ${centerNum}`
-                            : `Link Page ${currentActivePageIndex + 1} with Page ${centerNum}`}
+                            ? `Unlink Page ${currentActivePageIndex + 1} & ${centerNum}`
+                            : `Link Page ${currentActivePageIndex + 1} with ${centerNum}`}
                         </span>
                       </button>
                     )}
