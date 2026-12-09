@@ -5,6 +5,7 @@ import {
   DEFAULT_FILES_FOLDER_ID,
   DEFAULT_NOTES_FOLDER_ID,
   LibraryFolderItem,
+  RecentOpenedFileRecord,
   UploadedDocumentRecord,
   addUploadedDocument,
   deleteUploadedDocument,
@@ -94,7 +95,9 @@ const formatExplorerDate = (iso?: string): string => {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const datePart = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const timePart = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return `${datePart} · ${timePart}`;
 };
 
 export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
@@ -114,6 +117,9 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   const [folders, setFolders] = useState<LibraryFolderItem[]>(() => getLibraryFolders());
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocumentRecord[]>(() =>
     getUploadedDocuments()
+  );
+  const [recentOpenedList, setRecentOpenedList] = useState<RecentOpenedFileRecord[]>(() =>
+    getRecentOpenedFiles()
   );
 
   const handleUploadClick = () => {
@@ -177,6 +183,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
     const syncAll = () => {
       setFolders(getLibraryFolders());
       setUploadedDocs(getUploadedDocuments());
+      setRecentOpenedList(getRecentOpenedFiles());
       setNotebookFolderMapState(getNotebookFolderMap());
       setDestLabel(getSavedDestinationLabel());
     };
@@ -696,6 +703,23 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
 
   const uploadedWorkspaceBooks = books.filter((b) => b.isUserUploaded || b.pdfFileUrl || b.driveFileId);
 
+  // Books accessed through the 3D Shelf (via recordRecentOpenedFile)
+  const recentShelfAccessedBooks = recentOpenedList.filter((r) => {
+    if (r.kind !== 'book' && r.source !== 'shelf') return false;
+    const alreadyInDocs = uploadedDocs.some(
+      (d) => d.id === r.refId || d.title.toLowerCase() === (r.title || '').toLowerCase()
+    );
+    const alreadyInWorkspaceBooks = uploadedWorkspaceBooks.some(
+      (b) => b.id === r.refId || b.title.toLowerCase() === (r.title || '').toLowerCase()
+    );
+    if (alreadyInDocs || alreadyInWorkspaceBooks) return false;
+    const q = searchQuery.trim().toLowerCase();
+    return !q || (r.title || '').toLowerCase().includes(q) || (r.subtitle || '').toLowerCase().includes(q);
+  });
+
+  const totalRecentFilesCount =
+    uploadedDocs.length + uploadedWorkspaceBooks.length + recentShelfAccessedBooks.length;
+
   const visibleNoteIds = filteredNotebooks.map((n) => n.id);
   const allNotesSelected =
     visibleNoteIds.length > 0 && visibleNoteIds.every((id) => selectedNoteIds.includes(id));
@@ -817,18 +841,11 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
     activeTab === 'notes' ? selectedNoteIds.length : selectedFileIds.length;
 
   return (
-    <div className="themed-workspace-surface flex-1 h-[calc(100dvh-44px)] max-h-full w-full overflow-hidden flex flex-col bg-transparent">
-      {/* Top Combined Library & Folder Ribbon */}
-      <header className="themed-glass-bar shrink-0 px-3 sm:px-4 py-1 border-b border-stone-200/70 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex items-center gap-2 mr-auto">
-          <FolderOpen className="w-3.5 h-3.5 text-[#A47C43]" />
-          <h2 className="font-serif font-bold text-xs sm:text-sm text-stone-900 dark:text-[#efe4d4] tracking-tight">
-            Library
-          </h2>
-        </div>
-
+    <div className="themed-workspace-surface flex-1 h-full min-h-0 max-h-full w-full overflow-hidden flex flex-col bg-transparent">
+      {/* Top Combined Folder & Quick Actions Sub-Ribbon (no duplicate Library label/icon) */}
+      <header className="themed-glass-bar shrink-0 px-3 sm:px-4 py-1.5 border-b border-stone-200/70 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-2">
         {/* Category Switcher + Search + Quick Actions */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 w-full justify-between sm:justify-start">
           <div className="flex items-center p-0.5 rounded-lg bg-stone-100 dark:bg-[#231912] border border-stone-200 dark:border-[#3a281b]">
             <button
               type="button"
@@ -849,7 +866,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
               }`}
             >
               <FileText className="w-3 h-3" />
-              <span>Recent Files ({uploadedDocs.length + uploadedWorkspaceBooks.length})</span>
+              <span>Recent Files ({totalRecentFilesCount})</span>
             </button>
           </div>
 
@@ -1032,7 +1049,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                       ? notebooks.length
                       : notebooks.filter((n) => notebookFolderMap[n.id] === folder.id).length
                     : folder.id === DEFAULT_FILES_FOLDER_ID
-                    ? uploadedDocs.length
+                    ? totalRecentFilesCount
                     : uploadedDocs.filter((d) => d.folderId === folder.id).length;
 
                 return (
@@ -1296,15 +1313,15 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
             )
           ) : (
             <div className="flex-1 min-h-0 flex flex-col space-y-4 overflow-hidden">
-              {filteredDocs.length === 0 && uploadedWorkspaceBooks.length === 0 ? (
+              {filteredDocs.length === 0 && uploadedWorkspaceBooks.length === 0 && recentShelfAccessedBooks.length === 0 ? (
                 <div className="themed-glass-card max-w-md mx-auto my-auto p-8 rounded-3xl border border-stone-200 dark:border-[#382518] bg-white/80 dark:bg-[#1a120d]/90 text-center space-y-3">
                   <UploadCloud className="w-10 h-10 mx-auto text-[#A47C43]" />
                   <h3 className="font-serif font-bold text-base text-stone-900 dark:text-stone-100">
                     No PDFs or files uploaded yet
                   </h3>
                   <p className="text-xs text-stone-500 dark:text-stone-400">
-                    All PDFs, Word docs, Excel sheets, CSVs, and images uploaded across Read Studio,
-                    Calendar Roster Scanner, and Library are stored right here.
+                    All PDFs, Word docs, Excel sheets, CSVs, images, and Shelf books accessed across Read Studio,
+                    Shelf, and Library are stored right here.
                   </p>
                   <button
                     type="button"
@@ -1317,7 +1334,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
               ) : (
                 <div className="flex-1 min-h-0 flex flex-col bg-transparent overflow-hidden">
                   {/* Sticky File Explorer Column Header - directly printed on background */}
-                  <div className="shrink-0 grid grid-cols-[24px_minmax(0,1fr)_148px] md:grid-cols-[24px_minmax(220px,2.2fr)_80px_135px_125px_156px] items-center gap-2 px-2 sm:px-3 py-2 border-b border-stone-300/60 dark:border-stone-700/60 bg-transparent text-[11px] font-mono uppercase tracking-wider font-bold text-stone-600 dark:text-[#b79a79]">
+                  <div className="shrink-0 grid grid-cols-[24px_minmax(0,1fr)_148px] md:grid-cols-[24px_minmax(200px,2fr)_72px_125px_170px_156px] items-center gap-2 px-2 sm:px-3 py-2 border-b border-stone-300/60 dark:border-stone-700/60 bg-transparent text-[11px] font-mono uppercase tracking-wider font-bold text-stone-600 dark:text-[#b79a79]">
                     <div className="flex items-center justify-center">
                       <input
                         type="checkbox"
@@ -1333,7 +1350,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                     <div>File Name &amp; Details</div>
                     <div className="hidden md:block">Type</div>
                     <div className="hidden md:block">Folder</div>
-                    <div className="hidden md:block">Size · Date</div>
+                    <div className="hidden md:block">Date &amp; Time</div>
                     <div></div>
                   </div>
 
@@ -1354,7 +1371,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                             setOpenMenuDocId(null);
                             handleSingleClickDoc(doc);
                           }}
-                          className={`relative grid grid-cols-[24px_minmax(0,1fr)_148px] md:grid-cols-[24px_minmax(220px,2.2fr)_80px_135px_125px_156px] items-center gap-2 px-2 sm:px-3 py-3 min-h-[64px] cursor-pointer transition-colors ${
+                          className={`relative grid grid-cols-[24px_minmax(0,1fr)_148px] md:grid-cols-[24px_minmax(200px,2fr)_72px_125px_170px_156px] items-center gap-2 px-2 sm:px-3 py-3 min-h-[64px] cursor-pointer transition-colors ${
                             isChecked
                               ? 'bg-[#A47C43]/14 dark:bg-[#A47C43]/16'
                               : 'hover:bg-stone-500/10 dark:hover:bg-white/5'
@@ -1384,7 +1401,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                                 {doc.title || doc.fileName}
                               </h3>
                               <p className="text-[11px] font-mono text-stone-500 dark:text-[#a69079] truncate">
-                                {doc.fileName} · {doc.subject}
+                                {doc.fileName} · {doc.subject} · {formatExplorerDate(doc.lastOpenedAt || doc.uploadedAt)}
                               </p>
                               {(doc.extractedTables?.length || 0) > 0 && (
                                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 px-1.5 py-0.5 rounded">
@@ -1406,10 +1423,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                             <span className="truncate">{currentFolder?.name || 'Recent Files'}</span>
                           </div>
 
-                          {/* Size & Date */}
+                          {/* Size & Date + Time */}
                           <div className="hidden md:block text-[11px] font-mono text-stone-500 dark:text-[#a69079] tabular-nums">
-                            <div>{doc.sizeLabel}</div>
-                            <div className="text-[10px] opacity-80">{formatExplorerDate(doc.uploadedAt)}</div>
+                            <div className="font-semibold text-stone-700 dark:text-[#d5c3ac]">{formatExplorerDate(doc.lastOpenedAt || doc.uploadedAt)}</div>
+                            <div className="text-[10px] opacity-80">{doc.sizeLabel}</div>
                           </div>
 
                           {/* Row Actions: Share, Download, Delete & 3-Dots Move Menu */}
@@ -1597,6 +1614,114 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                       );
                     })}
 
+                    {/* Books Accessed via 3D Shelf */}
+                    {recentShelfAccessedBooks.length > 0 &&
+                      selectedFilesFolderId === DEFAULT_FILES_FOLDER_ID && (
+                        <>
+                          <div className="px-4 py-2 bg-stone-100/65 dark:bg-[#20150e]/85 text-[10.5px] font-mono uppercase tracking-wider font-bold text-stone-500 dark:text-[#a69079]">
+                            Recently Viewed via Shelf ({recentShelfAccessedBooks.length})
+                          </div>
+                          {recentShelfAccessedBooks.map((rec) => {
+                            const matchedBook = books.find(
+                              (b) =>
+                                b.id === rec.refId ||
+                                b.title.toLowerCase() === (rec.title || '').toLowerCase()
+                            );
+                            const synth: UploadedDocumentRecord = {
+                              id: rec.refId || rec.id,
+                              title: rec.title,
+                              fileName: `${rec.title}.pdf`,
+                              ext: rec.ext || 'pdf',
+                              mimeType: matchedBook?.mimeType || 'application/pdf',
+                              sizeBytes: matchedBook?.fileSizeBytes || 0,
+                              sizeLabel: matchedBook?.edition || 'Shelf Book',
+                              source: 'library',
+                              subject: matchedBook?.subject || currentSubject,
+                              folderId: DEFAULT_FILES_FOLDER_ID,
+                              uploadedAt: rec.openedAt || new Date().toISOString(),
+                              lastOpenedAt: rec.openedAt || new Date().toISOString(),
+                              pdfFileUrl: matchedBook?.pdfFileUrl,
+                              driveFileId: matchedBook?.driveFileId,
+                              extractedText:
+                                matchedBook?.pages
+                                  ?.map((p) => `${p.title}\n${p.summaryPearl}`)
+                                  .join('\n\n') ||
+                                `${rec.title}\nAccessed from 3D Shelf on ${formatExplorerDate(rec.openedAt)}.`,
+                            };
+
+                            return (
+                              <div
+                                key={rec.id}
+                                onClick={() =>
+                                  onOpenInRead ? onOpenInRead(synth) : setPreviewDoc(synth)
+                                }
+                                className="grid grid-cols-[24px_minmax(0,1fr)_148px] md:grid-cols-[24px_minmax(200px,2fr)_72px_125px_170px_156px] items-center gap-2 px-2 sm:px-3 py-3 min-h-[64px] cursor-pointer hover:bg-stone-100/70 dark:hover:bg-[#231810]/85 transition-colors"
+                              >
+                                <div className="flex items-center justify-center">
+                                  <BookOpen className="w-4 h-4 text-[#A47C43]" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-serif text-sm font-bold text-stone-900 dark:text-stone-100 truncate">
+                                    {rec.title}
+                                  </div>
+                                  <div className="text-[11px] font-mono text-stone-500 truncate">
+                                    {rec.subtitle || 'Shelf Book'} · {formatExplorerDate(rec.openedAt)}
+                                  </div>
+                                </div>
+                                <div className="hidden md:block text-xs font-mono text-stone-600 dark:text-[#cbb9a3]">
+                                  {(rec.ext || 'BOOK').toUpperCase()}
+                                </div>
+                                <div className="hidden md:block text-xs text-stone-500 truncate">
+                                  3D Shelf
+                                </div>
+                                <div className="hidden md:block text-[11px] font-mono text-stone-500 dark:text-[#a69079] tabular-nums">
+                                  <div className="font-semibold text-stone-700 dark:text-[#d5c3ac]">
+                                    {formatExplorerDate(rec.openedAt)}
+                                  </div>
+                                  <div className="text-[10px] opacity-80">Viewed on Shelf</div>
+                                </div>
+                                <div
+                                  className="flex items-center justify-end gap-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void triggerShareText(
+                                        rec.title,
+                                        `Shelf Book: ${rec.title} (Viewed ${formatExplorerDate(rec.openedAt)})`
+                                      )
+                                    }
+                                    className="p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:text-[#8f5f2c] hover:bg-stone-200/70 dark:hover:bg-[#2a1c13] cursor-pointer"
+                                    title="Share book"
+                                  >
+                                    <Share2 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => triggerDownloadFile(synth)}
+                                    className="p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:text-[#8f5f2c] hover:bg-stone-200/70 dark:hover:bg-[#2a1c13] cursor-pointer"
+                                    title={`Save to Device (${destLabel})`}
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onOpenInRead ? onOpenInRead(synth) : setPreviewDoc(synth)
+                                    }
+                                    className="p-1.5 rounded-lg text-stone-500 hover:text-[#8f5f2c] hover:bg-stone-200/70 dark:hover:bg-[#2a1c13] cursor-pointer"
+                                    title="Open book"
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </>
+                      )}
+
                     {/* Attached Shelf / Drive Textbooks Inside Scrollable Detail List */}
                     {uploadedWorkspaceBooks.length > 0 &&
                       selectedFilesFolderId === DEFAULT_FILES_FOLDER_ID && (
@@ -1605,6 +1730,13 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                             Drive &amp; Attached Textbooks ({uploadedWorkspaceBooks.length})
                           </div>
                           {uploadedWorkspaceBooks.map((bk) => {
+                            const recentMatch = recentOpenedList.find(
+                              (r) =>
+                                r.refId === bk.id ||
+                                (r.title || '').toLowerCase() === bk.title.toLowerCase()
+                            );
+                            const effectiveDateIso =
+                              recentMatch?.openedAt || bk.updatedAt || new Date().toISOString();
                             const synth: UploadedDocumentRecord = {
                               id: bk.id,
                               title: bk.title,
@@ -1616,8 +1748,8 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                               source: 'library',
                               subject: bk.subject,
                               folderId: DEFAULT_FILES_FOLDER_ID,
-                              uploadedAt: bk.updatedAt || new Date().toISOString(),
-                              lastOpenedAt: new Date().toISOString(),
+                              uploadedAt: effectiveDateIso,
+                              lastOpenedAt: effectiveDateIso,
                               pdfFileUrl: bk.pdfFileUrl,
                               driveFileId: bk.driveFileId,
                               extractedText: bk.pages
@@ -1631,7 +1763,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                                 onClick={() =>
                                   onOpenInRead ? onOpenInRead(synth) : setPreviewDoc(synth)
                                 }
-                                className="grid grid-cols-[36px_minmax(0,1fr)_148px] md:grid-cols-[40px_minmax(220px,2.2fr)_80px_135px_125px_156px] items-center gap-2 px-3 sm:px-4 py-3 min-h-[64px] cursor-pointer hover:bg-stone-100/70 dark:hover:bg-[#231810]/85 transition-colors"
+                                className="grid grid-cols-[24px_minmax(0,1fr)_148px] md:grid-cols-[24px_minmax(200px,2fr)_72px_125px_170px_156px] items-center gap-2 px-2 sm:px-3 py-3 min-h-[64px] cursor-pointer hover:bg-stone-100/70 dark:hover:bg-[#231810]/85 transition-colors"
                               >
                                 <div className="flex items-center justify-center">
                                   <BookOpen className="w-4 h-4 text-[#A47C43]" />
@@ -1641,7 +1773,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                                     {bk.title}
                                   </div>
                                   <div className="text-[11px] font-mono text-stone-500 truncate">
-                                    {bk.subject} · Attached Textbook
+                                    {bk.subject} · Attached Textbook · {formatExplorerDate(effectiveDateIso)}
                                   </div>
                                 </div>
                                 <div className="hidden md:block text-xs font-mono text-stone-600 dark:text-[#cbb9a3]">
@@ -1650,8 +1782,11 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                                 <div className="hidden md:block text-xs text-stone-500 truncate">
                                   Shelf Vault
                                 </div>
-                                <div className="hidden md:block text-[11px] font-mono text-stone-500 tabular-nums">
-                                  {bk.edition || 'Book'}
+                                <div className="hidden md:block text-[11px] font-mono text-stone-500 dark:text-[#a69079] tabular-nums">
+                                  <div className="font-semibold text-stone-700 dark:text-[#d5c3ac]">
+                                    {formatExplorerDate(effectiveDateIso)}
+                                  </div>
+                                  <div className="text-[10px] opacity-80">{bk.edition || 'Book'}</div>
                                 </div>
                                 <div
                                   className="flex items-center justify-end gap-1"

@@ -907,7 +907,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     const linked = (pageLinks[pageIdx] || []).filter((idx) => idx >= 0 && idx < notePages.length && idx !== pageIdx);
     if (linked.length === 0) return null;
     return (
-      <div className="flex flex-col items-end gap-1.5" contentEditable={false}>
+      <div
+        className="flex flex-col items-end gap-1.5"
+        contentEditable={false}
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerDownCapture={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+      >
         {linked.map((targetIdx) => {
           const [minIdx, maxIdx] = pageIdx < targetIdx ? [pageIdx, targetIdx] : [targetIdx, pageIdx];
           const lockKey = `${minIdx}-${maxIdx}`;
@@ -916,23 +923,32 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           return (
             <span
               key={`plink-${pageIdx}-${targetIdx}`}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold border shadow-xs transition-all ${
-                isLocked
-                  ? 'bg-amber-500/20 text-[#8f5f2c] dark:text-amber-200 border-amber-500/60 ring-1 ring-amber-400/40'
-                  : 'bg-[#A47C43]/15 text-[#8f5f2c] dark:text-amber-300 border-[#A47C43]/45 hover:bg-[#A47C43]/25'
+              className={`an-sheet-quick-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold border shadow-xs transition-all ${
+                isLocked ? 'ring-1 ring-amber-400/50' : ''
               }`}
+              style={{
+                backgroundColor: 'var(--an-page, #f3e5c8)',
+                background: 'var(--an-page, #f3e5c8)',
+                color: 'var(--an-ink, #23160c)',
+                borderColor: 'color-mix(in srgb, var(--an-ink, #23160c) 32%, transparent)',
+              }}
             >
-              {isLocked && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />}
+              {isLocked && <Lock className="w-2.5 h-2.5 shrink-0" style={{ color: 'var(--an-ink, #23160c)' }} />}
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setActiveLinkedPreviewModal({ sourcePageIdx: pageIdx, targetPageIdx: targetIdx });
                 }}
-                className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+                className="an-sheet-quick-btn !border-0 !p-0 !shadow-none inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+                style={{
+                  backgroundColor: 'transparent',
+                  background: 'transparent',
+                  color: 'var(--an-ink, #23160c)',
+                }}
                 title={`Page ${pageIdx + 1} ↔ Page ${targetIdx + 1} — Click to view thumbnail preview & manage link`}
               >
-                <Link2 className="w-3 h-3 text-[#A47C43] shrink-0" />
+                <Link2 className="w-3 h-3 shrink-0" style={{ color: 'var(--an-ink, #23160c)' }} />
                 <span>Page {pageIdx + 1} ↔ Page {targetIdx + 1}</span>
               </button>
               <button
@@ -941,7 +957,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   e.stopPropagation();
                   togglePageLink(pageIdx, targetIdx);
                 }}
-                className="ml-0.5 opacity-65 hover:opacity-100 hover:text-red-600 cursor-pointer text-xs leading-none"
+                className="ml-0.5 opacity-75 hover:opacity-100 hover:text-red-600 cursor-pointer text-xs leading-none"
+                style={{ color: 'var(--an-ink, #23160c)' }}
                 title={`Unlink Page ${targetIdx + 1}`}
               >
                 ×
@@ -6730,11 +6747,13 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                               } shadow-xl border p-8 relative flex flex-col transition-all cursor-text ${
                                 isInkArmed ? 'pencil-draw-armed' : ''
                               }`}
-                              style={{
+                                style={{
                                 backgroundColor: resolvedSheetBg,
                                 color: isLightSheet ? '#23160C' : '#F3E7D4',
                                 borderColor: 'var(--an-line)',
-                              }}
+                                ['--an-page' as string]: resolvedSheetBg,
+                                ['--an-ink' as string]: isLightSheet ? '#23160C' : '#F3E7D4',
+                              } as React.CSSProperties}
                               onClick={() => {
                                 setCurrentActivePageIndex(idx);
                                 if (pageEditorRefs.current[page.id]) {
@@ -6749,6 +6768,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                     !targetEl.closest('.an-vector-snap-card') &&
                                     !targetEl.closest('.an-vector-snap-stage') &&
                                     !targetEl.closest('.an-sheet-ink-svg') &&
+                                    !targetEl.closest('.an-sheet-quick-tools') &&
+                                    !targetEl.closest('.an-sheet-quick-btn') &&
                                     !targetEl.closest('button') &&
                                     !targetEl.closest('input')
                                   ) {
@@ -6757,13 +6778,19 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                 }
                               }}
                             >
-                              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--an-line)] shrink-0 select-none">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--an-line)] shrink-0 select-none relative z-30">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="text-xs font-mono font-bold text-[#A47C43]">
                                     Page {idx + 1}
                                   </span>
                                 </div>
-                                <div className="flex items-center gap-2 ml-auto">
+                                <div
+                                  className="flex items-center gap-2 ml-auto"
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onPointerDownCapture={(e) => e.stopPropagation()}
+                                  onMouseDown={(e) => e.stopPropagation()}
+                                  onTouchStart={(e) => e.stopPropagation()}
+                                >
                                   {renderPageLinkBadges(idx)}
                                   <span className="text-xs font-mono opacity-70">{todayDate}</span>
                                   <button
@@ -6772,10 +6799,16 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                       e.stopPropagation();
                                       openLinkPagesDrawerFor(idx);
                                     }}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border border-[var(--an-line)] hover:border-[#A47C43] transition-colors cursor-pointer"
+                                    className="an-sheet-quick-btn inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-semibold border transition-colors cursor-pointer"
+                                    style={{
+                                      backgroundColor: resolvedSheetBg,
+                                      background: resolvedSheetBg,
+                                      color: isLightSheet ? '#23160C' : '#F3E7D4',
+                                      borderColor: isLightSheet ? 'rgba(35, 22, 12, 0.32)' : 'rgba(243, 231, 212, 0.35)',
+                                    }}
                                     title="Link Pages"
                                   >
-                                    <Link2 className="w-3 h-3 text-[#A47C43]" />
+                                    <Link2 className="w-3 h-3" style={{ color: isLightSheet ? '#23160C' : '#F3E7D4' }} />
                                     <span>Link Page</span>
                                   </button>
                                 </div>
@@ -6986,6 +7019,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       !targetEl.closest('.an-sheet-ink-svg') &&
                       !targetEl.closest('.an-sheet-rz-handle') &&
                       !targetEl.closest('.an-sheet-rz-corner') &&
+                      !targetEl.closest('.an-sheet-quick-tools') &&
+                      !targetEl.closest('.an-sheet-quick-btn') &&
                       !targetEl.closest('button') &&
                       !targetEl.closest('input')
                     ) {
@@ -7067,31 +7102,36 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   <div className="an-sheet-width-pill">{sheetWidthPx} × {sheetMinHeightPx} px</div>
                 )}
 
-                {/* Top-Right Paper Quick Tools: Speech to Text, Correct Spellings, Link Page & Linked Page Badges */}
-                <div className="an-sheet-quick-tools">
-                  {/* Linked page badges shifted to right side with other 3 buttons */}
+                {/* Top-Right Paper Quick Tools: Linked Page Badges, Speech to Text & Link Page (protected from pen drawing, matching page color with contrasting text) */}
+                <div
+                  className="an-sheet-quick-tools"
+                  contentEditable={false}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onPointerDownCapture={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                >
+                  {/* Linked page badges shifted to right side */}
                   {renderPageLinkBadges(pageIdx)}
 
                   {(() => {
-                    const isDarkPaper = paperColor === 'dark' || (paperColor?.startsWith('#') && (() => {
-                      const c = paperColor.replace('#', '');
-                      const rgb = parseInt(c.length === 3 ? c.split('').map((x: string) => x+x).join('') : c, 16);
-                      const r = (rgb >> 16) & 0xff;
-                      const g = (rgb >> 8) & 0xff;
-                      const b = (rgb >> 0) & 0xff;
-                      return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 128;
-                    })());
-                    const quickBtnStyle = isDarkPaper
-                      ? { background: 'rgba(255,255,255,0.08)', color: '#f5ebe0', borderColor: 'rgba(255,255,255,0.15)' }
-                      : { background: 'rgba(0,0,0,0.06)', color: '#2b1d14', borderColor: 'rgba(0,0,0,0.1)' };
+                    const contrastText = isLightSheet ? '#23160C' : '#F3E7D4';
+                    const contrastBorder = isLightSheet ? 'rgba(35, 22, 12, 0.32)' : 'rgba(243, 231, 212, 0.35)';
+                    const quickBtnStyle: React.CSSProperties = {
+                      backgroundColor: resolvedSheetBg,
+                      background: resolvedSheetBg,
+                      color: contrastText,
+                      borderColor: contrastBorder,
+                    };
 
                     return (
                       <>
                         <button
                           type="button"
                           style={quickBtnStyle}
-                          className={`an-speech-btn ${isDictating && currentActivePageIndex === pageIdx ? 'listening' : ''}`}
-                          onClick={() => {
+                          className={`an-speech-btn an-sheet-quick-btn ${isDictating && currentActivePageIndex === pageIdx ? 'listening' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
                             setCurrentActivePageIndex(pageIdx);
                             if (pageEditorRefs.current[page.id]) {
                               editorRef.current = pageEditorRefs.current[page.id];
@@ -7104,37 +7144,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                           {isDictating && currentActivePageIndex === pageIdx ? (
                             <MicOff className="w-3.5 h-3.5" />
                           ) : (
-                            <Mic className="w-3.5 h-3.5 text-[#A47C43]" />
+                            <Mic className="w-3.5 h-3.5" style={{ color: contrastText }} />
                           )}
                           <span>{isDictating && currentActivePageIndex === pageIdx ? 'Stop Dictation' : 'Speech to Text'}</span>
                         </button>
                         <button
                           type="button"
                           style={quickBtnStyle}
-                          className="an-spell-btn"
-                          onClick={() => {
-                            setCurrentActivePageIndex(pageIdx);
-                            if (pageEditorRefs.current[page.id]) {
-                              editorRef.current = pageEditorRefs.current[page.id];
-                            }
-                            handleCorrectSpellings();
-                          }}
-                          title="Auto-correct spellings & punctuation across page"
-                        >
-                          <Check className="w-3 h-3 text-[#A47C43]" />
-                          <span>Correct Spellings</span>
-                        </button>
-                        <button
-                          type="button"
-                          style={quickBtnStyle}
-                          className="an-spell-btn"
+                          className="an-spell-btn an-sheet-quick-btn"
                           onClick={(e) => {
                             e.stopPropagation();
                             openLinkPagesDrawerFor(pageIdx);
                           }}
                           title="Link Pages"
                         >
-                          <Link2 className="w-3 h-3 text-[#A47C43]" />
+                          <Link2 className="w-3 h-3" style={{ color: contrastText }} />
                           <span>Link Page</span>
                         </button>
                       </>
@@ -8759,6 +8783,18 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               >
                 <FileText className="w-4 h-4 text-[#A47C43]" />
                 <span>Thumbnails</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleCorrectSpellings();
+                  setIsToolsOpen(false);
+                }}
+                className="an-ti justify-center"
+                title="Auto-correct spellings & punctuation across current page"
+              >
+                <Check className="w-4 h-4 text-[#A47C43]" />
+                <span>Correct Spellings</span>
               </button>
               <button
                 type="button"

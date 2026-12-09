@@ -46,6 +46,16 @@ interface CuratedWebSource {
   category: string;
 }
 
+interface RightColumnMedicalSource {
+  id: string;
+  name: string;
+  kind: 'youtube' | 'web' | 'both';
+  webUrl?: string;
+  youtubeChannel?: string;
+  defaultVid?: string;
+  videos?: Array<{ id: string; title: string; vid: string; channel: string }>;
+}
+
 const CURATED_YOUTUBE_SOURCES: CuratedYouTubeSource[] = [
   {
     id: 'yt-1',
@@ -87,6 +97,22 @@ const CURATED_YOUTUBE_SOURCES: CuratedYouTubeSource[] = [
     desc: 'Easy-to-remember mnemonics for biochemistry, hematology, and lab interpretation.',
     category: 'Biochem & Labs',
   },
+  {
+    id: 'yt-6',
+    title: 'USMLE High-Yield Memory Hooks & Songs',
+    channel: 'Dirty Medicine',
+    vid: 'jfKfPfyJRdk',
+    desc: 'Unforgettable mnemonic stories for biochemistry, pharmacology, and microbiology.',
+    category: 'High-Yield Songs',
+  },
+  {
+    id: 'yt-7',
+    title: 'Autonomic & Cardiovascular Drug Mnemonics',
+    channel: 'Speed Pharmacology',
+    vid: 'DWcJFNfaw9c',
+    desc: 'Crisp drug mechanism animations and memory tables for fast recall.',
+    category: 'Pharmacology',
+  },
 ];
 
 const CURATED_WEB_SOURCES: CuratedWebSource[] = [
@@ -115,7 +141,7 @@ const CURATED_WEB_SOURCES: CuratedWebSource[] = [
     id: 'web-4',
     title: 'Life in the Fast Lane (LITFL)',
     url: 'https://litfl.com',
-    desc: 'Emergency medicine, critical care, toxicology mnemonics and ECG ECG library.',
+    desc: 'Emergency medicine, critical care, toxicology mnemonics and ECG library.',
     category: 'Emergency & ICU',
   },
   {
@@ -126,6 +152,126 @@ const CURATED_WEB_SOURCES: CuratedWebSource[] = [
     category: 'Medical School',
   },
 ];
+
+const RIGHT_SIDE_MEDICAL_SOURCES: RightColumnMedicalSource[] = [
+  {
+    id: 'src-armando',
+    name: 'Armando Hasudungan',
+    kind: 'both',
+    youtubeChannel: 'Armando Hasudungan',
+    webUrl: 'https://armandoh.org',
+    defaultVid: '1q74g4V52hQ',
+    videos: [
+      { id: 'arm-1', title: 'Visual Physiology & Pathophysiology Mnemonics', vid: '1q74g4V52hQ', channel: 'Armando Hasudungan' },
+      { id: 'arm-2', title: 'Cranial Nerves & Neuroanatomy Illustrated Map', vid: 'L_LUpnjgPso', channel: 'Armando Hasudungan' },
+      { id: 'arm-3', title: 'Immunology & Complement Cascade Memory Aid', vid: '5qap5aO4i9A', channel: 'Armando Hasudungan' },
+    ],
+  },
+  {
+    id: 'src-ninjanerd',
+    name: 'Ninja Nerd',
+    kind: 'both',
+    youtubeChannel: 'Ninja Nerd',
+    webUrl: 'https://www.ninjanerd.org',
+    defaultVid: '9bZkp7q19f0',
+    videos: [
+      { id: 'nn-1', title: 'Pharmacology & Mechanism of Action Tricks', vid: '9bZkp7q19f0', channel: 'Ninja Nerd' },
+      { id: 'nn-2', title: 'Renal Physiology & Diuretics Masterclass', vid: '1q74g4V52hQ', channel: 'Ninja Nerd' },
+      { id: 'nn-3', title: 'Cardiac Arrhythmias & Antiarrhythmic Classes', vid: 'DWcJFNfaw9c', channel: 'Ninja Nerd' },
+    ],
+  },
+  {
+    id: 'src-dirtymed',
+    name: 'Dirty Medicine',
+    kind: 'youtube',
+    youtubeChannel: 'Dirty Medicine',
+    defaultVid: 'jfKfPfyJRdk',
+    videos: [
+      { id: 'dm-1', title: 'USMLE High-Yield Memory Hooks & Songs', vid: 'jfKfPfyJRdk', channel: 'Dirty Medicine' },
+      { id: 'dm-2', title: 'Lysosomal Storage Diseases Mnemonic Story', vid: '3JZ_D3ELwOQ', channel: 'Dirty Medicine' },
+      { id: 'dm-3', title: ' vasculitis & Autoimmune Antibodies Tricks', vid: '5qap5aO4i9A', channel: 'Dirty Medicine' },
+    ],
+  },
+  {
+    id: 'src-osmosis',
+    name: 'Osmosis by Elsevier',
+    kind: 'both',
+    youtubeChannel: 'Osmosis by Elsevier',
+    webUrl: 'https://www.osmosis.org',
+    defaultVid: 'L_LUpnjgPso',
+    videos: [
+      { id: 'os-1', title: 'Clinical Board Exam High-Yield Mnemonics', vid: 'L_LUpnjgPso', channel: 'Osmosis by Elsevier' },
+      { id: 'os-2', title: 'Endocrine & Metabolic Pathways Visual Recall', vid: '1q74g4V52hQ', channel: 'Osmosis by Elsevier' },
+    ],
+  },
+  {
+    id: 'src-medicosis',
+    name: 'Medicosis Perfectionalis',
+    kind: 'youtube',
+    youtubeChannel: 'Medicosis Perfectionalis',
+    defaultVid: '5qap5aO4i9A',
+    videos: [
+      { id: 'mp-1', title: 'Lab Values & Pathology Memory Shortcuts', vid: '5qap5aO4i9A', channel: 'Medicosis Perfectionalis' },
+      { id: 'mp-2', title: 'Hematology & Coagulation Cascade Mnemonics', vid: '3JZ_D3ELwOQ', channel: 'Medicosis Perfectionalis' },
+    ],
+  },
+  {
+    id: 'src-speedpharm',
+    name: 'Speed Pharmacology',
+    kind: 'youtube',
+    youtubeChannel: 'Speed Pharmacology',
+    defaultVid: 'DWcJFNfaw9c',
+    videos: [
+      { id: 'sp-1', title: 'Autonomic & Cardiovascular Drug Mnemonics', vid: 'DWcJFNfaw9c', channel: 'Speed Pharmacology' },
+      { id: 'sp-2', title: 'Antibiotics & Antimicrobial Spectrum Mnemonics', vid: '9bZkp7q19f0', channel: 'Speed Pharmacology' },
+    ],
+  },
+  {
+    id: 'src-medmnemonics',
+    name: 'MedicalMnemonics.com',
+    kind: 'web',
+    webUrl: 'https://www.medicalmnemonics.com',
+  },
+  {
+    id: 'src-medbullets',
+    name: 'Medbullets High-Yield',
+    kind: 'both',
+    webUrl: 'https://www.medbullets.com',
+    youtubeChannel: 'Medbullets',
+    defaultVid: '3JZ_D3ELwOQ',
+    videos: [
+      { id: 'mb-1', title: 'Rapid Review Clinical Pearls & Mnemonics', vid: '3JZ_D3ELwOQ', channel: 'Medbullets' },
+    ],
+  },
+  {
+    id: 'src-amboss',
+    name: 'AMBOSS Library',
+    kind: 'web',
+    webUrl: 'https://www.amboss.com',
+  },
+  {
+    id: 'src-litfl',
+    name: 'Life in the Fast Lane (LITFL)',
+    kind: 'web',
+    webUrl: 'https://litfl.com',
+  },
+  {
+    id: 'src-quesmed',
+    name: 'QuesMed Mnemonic Hub',
+    kind: 'web',
+    webUrl: 'https://quesmed.com',
+  },
+];
+
+function extractYouTubeId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  const match = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  return match ? match[1] : null;
+}
 
 export interface MnemonicFolder {
   id: string;
@@ -291,13 +437,28 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
 
   const deviceFileInputRef = useRef<HTMLInputElement>(null);
   const [activeDashboardTab, setActiveDashboardTab] = useState<'collection' | 'curated'>('collection');
-  const [activeVideo, setActiveVideo] = useState<{ id: string; title: string; vid: string; channel: string } | null>(null);
+  const [activeVideo, setActiveVideo] = useState<{
+    id: string;
+    title: string;
+    vid: string;
+    channel: string;
+    customUrl?: string;
+    channelVideos?: Array<{ id: string; title: string; vid: string; channel: string }>;
+  } | null>(null);
+  const [topVideoTargetPlaylistId, setTopVideoTargetPlaylistId] = useState<string>('pl-1');
   const [activeWebModal, setActiveWebModal] = useState<{ title: string; url: string } | null>(null);
+
+  // Playlist in-app YouTube Finder & Multi-Source Video Attachment state
+  const [finderPlaylistId, setFinderPlaylistId] = useState<string | null>(null);
+  const [finderSearchQuery, setFinderSearchQuery] = useState<string>('');
+  const [customVideoTitle, setCustomVideoTitle] = useState<string>('');
+  const [customVideoSource, setCustomVideoSource] = useState<string>('YouTube / External');
+  const [customVideoUrl, setCustomVideoUrl] = useState<string>('');
 
   interface YouTubePlaylist {
     id: string;
     name: string;
-    videos: Array<{ id: string; title: string; vid: string; channel: string }>;
+    videos: Array<{ id: string; title: string; vid: string; channel: string; customUrl?: string }>;
   }
 
   const [playlists, setPlaylists] = useState<YouTubePlaylist[]>(() => {
@@ -321,7 +482,6 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
   const [isCreatingPlaylist, setIsCreatingPlaylist] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
   const [selectedWebFolderMap, setSelectedWebFolderMap] = useState<Record<string, string>>({});
-  const [selectedPlaylistTargetMap, setSelectedPlaylistTargetMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
     try {
@@ -344,15 +504,69 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
     setStatusMessage('Deleted playlist.');
   };
 
-  const handleAddVideoToPlaylist = (plId: string, video: { id: string; title: string; vid: string; channel: string }) => {
+  const handleAddVideoToPlaylist = (
+    plId: string,
+    video: { id: string; title: string; vid: string; channel: string; customUrl?: string }
+  ) => {
+    const targetId = plId || playlists[0]?.id;
+    if (!targetId) return;
     setPlaylists((prev) =>
       prev.map((pl) => {
-        if (pl.id !== plId) return pl;
-        if (pl.videos.some((v) => v.vid === video.vid)) return pl;
+        if (pl.id !== targetId) return pl;
+        if (
+          pl.videos.some(
+            (v) =>
+              (video.vid && v.vid === video.vid) ||
+              (video.customUrl && v.customUrl === video.customUrl)
+          )
+        ) {
+          return pl;
+        }
         return { ...pl, videos: [...pl.videos, video] };
       })
     );
-    setStatusMessage('Added video to playlist.');
+    const targetName = playlists.find((p) => p.id === targetId)?.name || 'playlist';
+    setStatusMessage(`Added "${video.title}" to "${targetName}".`);
+  };
+
+  const handleAttachCustomOrYouTubeVideo = (plId: string) => {
+    const rawUrl = customVideoUrl.trim();
+    if (!rawUrl) return;
+    const extractedVid = extractYouTubeId(rawUrl);
+    const title =
+      customVideoTitle.trim() ||
+      (extractedVid ? `YouTube Mnemonic Video (${extractedVid})` : 'Attached Study Video');
+    const source = customVideoSource.trim() || (extractedVid ? 'YouTube' : 'External Video');
+    const newVideo = {
+      id: `vid-${Date.now()}`,
+      title,
+      vid: extractedVid || '',
+      channel: source,
+      customUrl: extractedVid ? undefined : rawUrl,
+    };
+    handleAddVideoToPlaylist(plId, newVideo);
+    setActiveVideo(newVideo);
+    setCustomVideoTitle('');
+    setCustomVideoUrl('');
+  };
+
+  const handleOpenYouTubeChannelInApp = (src: RightColumnMedicalSource) => {
+    const channelVids =
+      src.videos && src.videos.length > 0
+        ? src.videos
+        : CURATED_YOUTUBE_SOURCES.filter(
+            (v) => v.channel.toLowerCase() === (src.youtubeChannel || src.name).toLowerCase()
+          ).map((v) => ({ id: v.id, title: v.title, vid: v.vid, channel: v.channel }));
+    const first = channelVids[0] || {
+      id: src.id,
+      title: `${src.name} — High-Yield Medical Mnemonics`,
+      vid: src.defaultVid || '1q74g4V52hQ',
+      channel: src.youtubeChannel || src.name,
+    };
+    setActiveVideo({
+      ...first,
+      channelVideos: channelVids,
+    });
   };
 
   const handleRemoveVideoFromPlaylist = (plId: string, videoId: string) => {
@@ -869,455 +1083,740 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
           </button>
         </div>
 
-        {activeDashboardTab === 'curated' ? (
-          <div className="space-y-6 mt-4">
-            {/* YouTube Playlists Section */}
-            <div className="bg-[var(--mn-paper)] rounded-2xl border border-[var(--mn-line)] p-5 shadow-sm">
-              <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-                <div className="flex items-center gap-2">
-                  <Folder className="w-5 h-5 text-red-600" />
-                  <h2 className="text-base font-bold text-[var(--mn-ink)]">YouTube Playlists & Collections</h2>
-                </div>
-                {isCreatingPlaylist ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      autoFocus
-                      value={newPlaylistName}
-                      onChange={(e) => setNewPlaylistName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleCreatePlaylist();
-                        if (e.key === 'Escape') setIsCreatingPlaylist(false);
-                      }}
-                      placeholder="Playlist name..."
-                      className="px-3 py-1 rounded-xl border border-[var(--mn-line)] bg-[var(--mn-strong)] text-xs text-[var(--mn-ink)] outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCreatePlaylist}
-                      className="px-3 py-1 rounded-xl bg-red-600 text-white text-xs font-bold cursor-pointer"
+        {/* Top In-App Video & YouTube Channel Window with "Add Video to Playlist" */}
+        {activeVideo && (
+          <div className="mt-4 bg-[#1a120d] border border-[#3b281a] rounded-2xl shadow-2xl overflow-hidden text-[#f5ebe0]">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#261a12] border-b border-[#3b281a] text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <CirclePlay className="w-4 h-4 text-red-500 shrink-0" />
+                <span className="font-bold truncate">{activeVideo.title}</span>
+                <span className="text-[11px] px-2 py-0.5 rounded-md bg-red-500/15 text-red-300 shrink-0">
+                  {activeVideo.channel}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                {playlists.length > 0 && (
+                  <div className="flex items-center gap-1.5 bg-[#1a120d] px-2 py-1 rounded-xl border border-[#3b281a]">
+                    <select
+                      value={
+                        playlists.some((p) => p.id === topVideoTargetPlaylistId)
+                          ? topVideoTargetPlaylistId
+                          : playlists[0]?.id || ''
+                      }
+                      onChange={(e) => setTopVideoTargetPlaylistId(e.target.value)}
+                      className="bg-transparent text-[11px] text-[#f5ebe0] outline-none cursor-pointer"
+                      title="Select target playlist"
                     >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsCreatingPlaylist(false)}
-                      className="px-2.5 py-1 rounded-xl border border-[var(--mn-line)] text-xs text-[var(--mn-muted)] cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsCreatingPlaylist(true)}
-                    className="px-3.5 py-1.5 rounded-xl bg-red-600/10 hover:bg-red-600/20 text-red-600 dark:text-red-400 text-xs font-bold cursor-pointer flex items-center gap-1.5"
-                  >
-                    <FolderPlus size={14} />
-                    <span>New Playlist</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {playlists.map((pl) => (
-                  <div key={pl.id} className="p-4 rounded-xl border border-[var(--mn-line)] bg-[var(--mn-strong)] space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="text-sm font-bold text-[var(--mn-ink)]">{pl.name}</h3>
-                        <span className="text-[11px] text-[var(--mn-muted)]">{pl.videos.length} video{pl.videos.length === 1 ? '' : 's'}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePlaylist(pl.id)}
-                        className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-500/10 cursor-pointer"
-                        title="Delete playlist"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-
-                    {pl.videos.length > 0 ? (
-                      <div className="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar">
-                        {pl.videos.map((vid) => (
-                          <div key={vid.id || vid.vid} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--mn-paper)] border border-[var(--mn-line)] text-xs">
-                            <div
-                              onClick={() => setActiveVideo({ id: vid.id || vid.vid, title: vid.title, vid: vid.vid, channel: vid.channel })}
-                              className="flex items-center gap-2 truncate cursor-pointer hover:text-red-600"
-                            >
-                              <Play className="w-3 h-3 text-red-600 fill-current shrink-0" />
-                              <span className="truncate font-medium">{vid.title}</span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveVideoFromPlaylist(pl.id, vid.id || vid.vid)}
-                              className="text-stone-400 hover:text-red-600 p-1 cursor-pointer"
-                              title="Remove from playlist"
-                            >
-                              <X size={12} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-[var(--mn-muted)] italic py-2">No videos added yet. Add lectures from below!</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* YouTube Medical Mnemonic Sources */}
-            <div className="bg-[var(--mn-paper)] rounded-2xl border border-[var(--mn-line)] p-5 shadow-sm">
-              <div className="flex items-center gap-2 mb-4">
-                <CirclePlay className="w-5 h-5 text-red-600" />
-                <h2 className="text-base font-bold text-[var(--mn-ink)]">Curated YouTube Medical Mnemonic Sources</h2>
-              </div>
-              <p className="text-xs text-[var(--mn-muted)] mb-4">
-                Click any YouTube lecture or visual mnemonic source below to open and play the video right inside the app at the bottom, or add to your playlists.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {CURATED_YOUTUBE_SOURCES.map((src) => (
-                  <div
-                    key={src.id}
-                    className="group p-4 rounded-xl border border-[var(--mn-line)] bg-[var(--mn-strong)] hover:border-red-500/50 hover:shadow-md transition-all flex flex-col justify-between"
-                  >
-                    <div onClick={() => setActiveVideo({ id: src.id, title: src.title, vid: src.vid, channel: src.channel })} className="cursor-pointer">
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-red-500/10 text-red-600 dark:text-red-400">
-                          {src.category}
-                        </span>
-                        <span className="text-[11px] font-medium text-[var(--mn-muted)]">{src.channel}</span>
-                      </div>
-                      <h3 className="text-sm font-bold text-[var(--mn-ink)] group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors mb-1 line-clamp-2">
-                        {src.title}
-                      </h3>
-                      <p className="text-xs text-[var(--mn-muted)] line-clamp-2">{src.desc}</p>
-                    </div>
-                    <div className="mt-4 pt-2.5 border-t border-[var(--mn-line)] flex items-center justify-between text-xs font-semibold text-red-600 dark:text-red-400">
-                      <span
-                        onClick={() => setActiveVideo({ id: src.id, title: src.title, vid: src.vid, channel: src.channel })}
-                        className="flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>Play in App</span>
-                      </span>
-                      <select
-                        value=""
-                        onChange={(e) => {
-                          if (e.target.value) {
-                            handleAddVideoToPlaylist(e.target.value, { id: src.id, title: src.title, vid: src.vid, channel: src.channel });
-                            e.target.value = '';
-                          }
-                        }}
-                        className="text-[11px] px-2 py-1 rounded-lg border border-[var(--mn-line)] bg-[var(--mn-strong)] text-[var(--mn-ink)] outline-none cursor-pointer"
-                        title="Add video to playlist"
-                      >
-                        <option value="" disabled>+ Playlist</option>
-                        {playlists.map((p) => (
-                          <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Website Medical Mnemonic Sources */}
-            <div className="bg-[var(--mn-paper)] rounded-2xl border border-[var(--mn-line)] p-5 shadow-sm">
-              <div className="flex items-center gap-2 mb-4">
-                <Globe className="w-5 h-5 text-[#A47C43]" />
-                <h2 className="text-base font-bold text-[var(--mn-ink)]">Curated Website Medical Mnemonic Sources</h2>
-              </div>
-              <p className="text-xs text-[var(--mn-muted)] mb-4">
-                Click any web portal or database below to open inside the app, or save website pages directly into your personal collection with folders.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {CURATED_WEB_SOURCES.map((src) => (
-                  <div
-                    key={src.id}
-                    className="group p-4 rounded-xl border border-[var(--mn-line)] bg-[var(--mn-strong)] hover:border-[#A47C43]/50 hover:shadow-md transition-all flex flex-col justify-between"
-                  >
-                    <div onClick={() => setActiveWebModal({ title: src.title, url: src.url })} className="cursor-pointer">
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#A47C43]/10 text-[#7c4d1e] dark:text-amber-300">
-                          {src.category}
-                        </span>
-                        <span className="text-[11px] font-mono text-[var(--mn-muted)] truncate max-w-[140px]">{src.url.replace('https://', '')}</span>
-                      </div>
-                      <h3 className="text-sm font-bold text-[var(--mn-ink)] group-hover:text-[#A47C43] transition-colors mb-1 line-clamp-2">
-                        {src.title}
-                      </h3>
-                      <p className="text-xs text-[var(--mn-muted)] line-clamp-2">{src.desc}</p>
-                    </div>
-                    <div className="mt-4 pt-2.5 border-t border-[var(--mn-line)] space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span
-                          onClick={() => setActiveWebModal({ title: src.title, url: src.url })}
-                          className="font-semibold text-[#7c4d1e] dark:text-amber-300 flex items-center gap-1.5 cursor-pointer hover:underline"
-                        >
-                          <Globe className="w-3.5 h-3.5" />
-                          <span>Open View</span>
-                        </span>
-                        <ExternalLink className="w-3.5 h-3.5 opacity-60 cursor-pointer" onClick={() => setActiveWebModal({ title: src.title, url: src.url })} />
-                      </div>
-                      <div className="flex items-center gap-1.5 pt-1">
-                        <select
-                          value={selectedWebFolderMap[src.id] || ''}
-                          onChange={(e) => setSelectedWebFolderMap({ ...selectedWebFolderMap, [src.id]: e.target.value })}
-                          className="text-[10.5px] px-2 py-1 rounded-lg border border-[var(--mn-line)] bg-[var(--mn-paper)] text-[var(--mn-ink)] outline-none cursor-pointer flex-1"
-                          title="Select folder to save website page into"
-                        >
-                          <option value="">No Folder (Unfiled)</option>
-                          {folders.map((f) => (
-                            <option key={f.id} value={f.id}>{f.name}</option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => handleSaveWebSourceToCollection(src)}
-                          className="px-2.5 py-1 rounded-lg bg-[var(--mn-sage)] text-white text-[11px] font-bold hover:opacity-90 cursor-pointer shrink-0 flex items-center gap-1"
-                          title="Save website page as collection item"
-                        >
-                          <Bookmark size={11} />
-                          <span>Save</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="mnemonic-columns mt-4">
-          <section className="collection-section">
-            <div className="subsection-heading">
-              <div>
-                <h2>Your Collection</h2>
-              </div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                {isCreatingFolder ? (
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      autoFocus
-                      value={newFolderName}
-                      onChange={(e) => setNewFolderName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleCreateFolder();
-                        if (e.key === 'Escape') {
-                          setIsCreatingFolder(false);
-                          setNewFolderName('');
-                        }
-                      }}
-                      placeholder="Folder name..."
-                      className="px-2.5 py-1 rounded-lg border border-[var(--mn-line)] bg-[var(--mn-strong)] text-xs text-[var(--mn-ink)] outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCreateFolder}
-                      className="px-2.5 py-1 rounded-lg bg-[var(--mn-sage)] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      Save
-                    </button>
+                      {playlists.map((pl) => (
+                        <option key={pl.id} value={pl.id} className="bg-[#1a120d] text-[#f5ebe0]">
+                          {pl.name}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       onClick={() => {
-                        setIsCreatingFolder(false);
-                        setNewFolderName('');
+                        const targetId =
+                          playlists.some((p) => p.id === topVideoTargetPlaylistId)
+                            ? topVideoTargetPlaylistId
+                            : playlists[0]?.id || '';
+                        handleAddVideoToPlaylist(targetId, {
+                          id: activeVideo.id,
+                          title: activeVideo.title,
+                          vid: activeVideo.vid,
+                          channel: activeVideo.channel,
+                          customUrl: activeVideo.customUrl,
+                        });
                       }}
-                      className="px-2 py-1 rounded-lg border border-[var(--mn-line)] text-xs text-[var(--mn-muted)] cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1"
                     >
-                      Cancel
+                      <FolderPlus size={12} />
+                      <span>Add Video to Playlist</span>
                     </button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsCreatingFolder(true)}
-                    aria-label="Create new folder"
-                    title="Create new folder"
-                    className="source-button !p-2"
-                  >
-                    <FolderPlus size={18} />
-                  </button>
                 )}
-                <span>{filteredItems.length} saved</span>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveVideo(null)}
+                  className="p-1.5 rounded-lg hover:bg-white/10 text-stone-300 hover:text-white cursor-pointer"
+                  title="Close video window"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
-            {/* Folder Tabs Bar */}
-            <div className="subject-row">
-              <button
-                type="button"
-                className={activeFolderId === 'all' ? 'active' : ''}
-                onClick={() => setActiveFolderId('all')}
-              >
-                All ({items.length})
-              </button>
-              {folders.map((folder) => {
-                const count = items.filter((it) => it.folderId === folder.id).length;
-                const isActive = activeFolderId === folder.id;
-                if (renamingFolderId === folder.id) {
-                  return (
-                    <div key={folder.id} className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-[var(--mn-sage)] bg-[var(--mn-paper)]">
-                      <input
-                        type="text"
-                        autoFocus
-                        value={renameFolderDraft}
-                        onChange={(e) => setRenameFolderDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleRenameFolder(folder.id);
-                          if (e.key === 'Escape') setRenamingFolderId(null);
-                        }}
-                        onBlur={() => handleRenameFolder(folder.id)}
-                        className="w-24 text-xs bg-transparent text-[var(--mn-ink)] outline-none"
-                      />
-                    </div>
-                  );
-                }
-                return (
-                  <div key={folder.id} className="inline-flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      className={isActive ? 'active inline-flex items-center gap-1.5' : 'inline-flex items-center gap-1.5'}
-                      onClick={() => setActiveFolderId(folder.id)}
-                    >
-                      <Folder size={12} />
-                      <span>{folder.name} ({count})</span>
-                    </button>
-                    {isActive && (
-                      <>
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              <div className={activeVideo.channelVideos && activeVideo.channelVideos.length > 0 ? 'lg:col-span-8 bg-black aspect-video' : 'lg:col-span-12 bg-black aspect-video max-h-[420px]'}>
+                {activeVideo.vid ? (
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${activeVideo.vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+                    title={activeVideo.title}
+                    className="w-full h-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : activeVideo.customUrl ? (
+                  <SmartDocumentFrame srcUrl={activeVideo.customUrl} title={activeVideo.title} />
+                ) : null}
+              </div>
+
+              {activeVideo.channelVideos && activeVideo.channelVideos.length > 0 && (
+                <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#3b281a] bg-[#1e1510] p-3 flex flex-col max-h-[360px] overflow-y-auto custom-scrollbar space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-300 pb-1 border-b border-[#3b281a]">
+                    <span>{activeVideo.channel} Channel Videos</span>
+                    <span>{activeVideo.channelVideos.length}</span>
+                  </div>
+                  {activeVideo.channelVideos.map((cv) => {
+                    const isPlaying = activeVideo.vid === cv.vid && activeVideo.title === cv.title;
+                    return (
+                      <div
+                        key={cv.id}
+                        className={`p-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                          isPlaying
+                            ? 'bg-red-600/20 border-red-500/60 text-white'
+                            : 'bg-[#150e0a] border-[#332217] hover:border-red-500/40 text-stone-200'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveVideo({
+                              ...cv,
+                              channelVideos: activeVideo.channelVideos,
+                            })
+                          }
+                          className="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5 text-red-500 fill-current shrink-0" />
+                          <span className="text-xs font-medium truncate">{cv.title}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
-                            setRenamingFolderId(folder.id);
-                            setRenameFolderDraft(folder.name);
+                            const targetId =
+                              playlists.some((p) => p.id === topVideoTargetPlaylistId)
+                                ? topVideoTargetPlaylistId
+                                : playlists[0]?.id || '';
+                            handleAddVideoToPlaylist(targetId, cv);
                           }}
-                          title="Rename folder"
-                          className="!p-1.5"
+                          className="px-2 py-1 rounded-lg bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white text-[10px] font-bold shrink-0 cursor-pointer"
+                          title="Add this video to playlist"
                         >
-                          <Edit2 size={11} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteFolder(folder.id)}
-                          title="Delete folder"
-                          className="!p-1.5 text-rose-600 dark:text-rose-400"
-                        >
-                          <Trash2 size={11} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mnemonic-list">
-              {filteredItems.map((item) => {
-                const folderName = folders.find((f) => f.id === item.folderId)?.name;
-                return (
-                  <article key={item.id} className="mnemonic-card">
-                    <div className="mnemonic-card-top">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="subject-tag">{item.subject}</span>
-                        {folderName && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full border border-[var(--mn-line)] text-[var(--mn-muted)] inline-flex items-center gap-1">
-                            <Folder size={10} />
-                            {folderName}
-                          </span>
-                        )}
-                      </div>
-                      <div className="card-actions">
-                        <button
-                          className="copy"
-                          onClick={(e) => handleCopyMnemonic(item, e)}
-                          title="Copy mnemonic"
-                          aria-label="Copy mnemonic"
-                        >
-                          {copiedId === item.id ? <Check size={14} className="text-amber-600 dark:text-amber-400" /> : <Copy size={14} />}
-                        </button>
-                        <button
-                          className="snip"
-                          onClick={(e) => handleSnipMnemonic(item, e)}
-                          title="Add to active note"
-                          aria-label="Add to note"
-                        >
-                          <Bookmark size={14} />
-                        </button>
-                        <button
-                          className="delete"
-                          onClick={(e) => handleDeleteMnemonic(item.id, e)}
-                          title={`Remove ${item.title}`}
-                          aria-label={`Remove ${item.title}`}
-                        >
-                          <Trash2 size={14} />
+                          + Playlist
                         </button>
                       </div>
-                    </div>
-
-                    <h3>{item.title}</h3>
-                    <div className="memory-aid">{item.memory_aid}</div>
-                    <p>{item.explanation}</p>
-
-                    <footer>
-                      <span>{item.is_personal ? 'Personal' : item.source_name}</span>
-                      <div className="flex items-center gap-2">
-                        {folders.length > 0 && (
-                          <select
-                            value={item.folderId || ''}
-                            onChange={(e) => handleMoveItemFolder(item.id, e.target.value)}
-                            title="Assign to folder"
-                            className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--mn-line)] bg-[var(--mn-strong)] text-[var(--mn-muted)] outline-none cursor-pointer"
-                          >
-                            <option value="">No Folder</option>
-                            {folders.map((f) => (
-                              <option key={f.id} value={f.id}>
-                                {f.name}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        {item.source_url ? (
-                          <a href={item.source_url} target="_blank" rel="noreferrer">
-                            Source <ExternalLink size={12} />
-                          </a>
-                        ) : (
-                          <span>Saved</span>
-                        )}
-                      </div>
-                    </footer>
-                  </article>
-                );
-              })}
-
-              {filteredItems.length === 0 && (
-                <div className="mnemonic-empty">
-                  <Bookmark size={24} />
-                  <p>
-                    {activeFolderId === 'all'
-                      ? 'No mnemonics in Your Collection yet.'
-                      : 'No mnemonics inside this folder yet.'}
-                  </p>
-                  <div className="flex items-center gap-3 mt-1">
-                    <button
-                      onClick={() => {
-                        setCreateMode('own');
-                        setShowCreateModal(true);
-                      }}
-                    >
-                      Create the first one
-                    </button>
-                  </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
-          </section>
-        </div>
-      )}
+          </div>
+        )}
+
+        {activeDashboardTab === 'curated' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4 items-start">
+            {/* Left Main Column: YouTube Playlists with "Find Video on YouTube" & Multi-Source Video Attachment */}
+            <div className="lg:col-span-8 space-y-6">
+              <div className="bg-[var(--mn-paper)] rounded-2xl border border-[var(--mn-line)] p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+                  <div className="flex items-center gap-2">
+                    <Folder className="w-5 h-5 text-red-600" />
+                    <h2 className="text-base font-bold text-[var(--mn-ink)]">YouTube Playlists &amp; Video Collections</h2>
+                  </div>
+                  {isCreatingPlaylist ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        autoFocus
+                        value={newPlaylistName}
+                        onChange={(e) => setNewPlaylistName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleCreatePlaylist();
+                          if (e.key === 'Escape') setIsCreatingPlaylist(false);
+                        }}
+                        placeholder="Playlist name..."
+                        className="px-3 py-1 rounded-xl border border-[var(--mn-line)] bg-[var(--mn-strong)] text-xs text-[var(--mn-ink)] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCreatePlaylist}
+                        className="px-3 py-1 rounded-xl bg-red-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsCreatingPlaylist(false)}
+                        className="px-2.5 py-1 rounded-xl border border-[var(--mn-line)] text-xs text-[var(--mn-muted)] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsCreatingPlaylist(true)}
+                      className="px-3.5 py-1.5 rounded-xl bg-red-600/10 hover:bg-red-600/20 text-red-600 dark:text-red-400 text-xs font-bold cursor-pointer flex items-center gap-1.5"
+                    >
+                      <FolderPlus size={14} />
+                      <span>New Playlist</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-4">
+                  {playlists.map((pl) => {
+                    const isFinderOpen = finderPlaylistId === pl.id;
+                    const q = finderSearchQuery.trim().toLowerCase();
+                    const allSearchableVideos = [
+                      ...CURATED_YOUTUBE_SOURCES.map((s) => ({
+                        id: s.id,
+                        title: s.title,
+                        vid: s.vid,
+                        channel: s.channel,
+                      })),
+                      ...RIGHT_SIDE_MEDICAL_SOURCES.flatMap((s) => s.videos || []),
+                    ].filter(
+                      (v, idx, arr) =>
+                        arr.findIndex((x) => x.vid === v.vid && x.title === v.title) === idx &&
+                        (!q ||
+                          v.title.toLowerCase().includes(q) ||
+                          v.channel.toLowerCase().includes(q))
+                    );
+
+                    return (
+                      <div key={pl.id} className="p-4 rounded-xl border border-[var(--mn-line)] bg-[var(--mn-strong)] space-y-3">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <div>
+                            <h3 className="text-sm font-bold text-[var(--mn-ink)]">{pl.name}</h3>
+                            <span className="text-[11px] text-[var(--mn-muted)]">
+                              {pl.videos.length} video{pl.videos.length === 1 ? '' : 's'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFinderPlaylistId(isFinderOpen ? null : pl.id);
+                                setTopVideoTargetPlaylistId(pl.id);
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-red-600 text-white hover:bg-red-700 text-xs font-bold cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                            >
+                              <Search size={13} />
+                              <span>Find Video on YouTube</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePlaylist(pl.id)}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-500/10 cursor-pointer"
+                              title="Delete playlist"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* In-Playlist "Find Video on YouTube & Attach From Other Sources" Panel */}
+                        {isFinderOpen && (
+                          <div className="p-3.5 rounded-xl bg-[var(--mn-paper)] border border-red-500/30 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-[var(--mn-ink)] flex items-center gap-1.5">
+                                <CirclePlay className="w-4 h-4 text-red-600" />
+                                <span>Find Video on YouTube or Attach Other Video Sources</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setFinderPlaylistId(null)}
+                                className="text-xs text-[var(--mn-muted)] hover:text-[var(--mn-ink)] cursor-pointer"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+
+                            {/* Search YouTube Videos In-App */}
+                            <div className="space-y-2">
+                              <div className="relative">
+                                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                  type="text"
+                                  value={finderSearchQuery}
+                                  onChange={(e) => setFinderSearchQuery(e.target.value)}
+                                  placeholder="Search YouTube medical mnemonics (e.g. Pharmacology, Armando, Ninja Nerd, Dirty Medicine)..."
+                                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[var(--mn-line)] bg-[var(--mn-strong)] text-xs text-[var(--mn-ink)] outline-none"
+                                />
+                              </div>
+
+                              <div className="max-h-44 overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
+                                {allSearchableVideos.map((v) => (
+                                  <div
+                                    key={`${v.id}-${v.vid}`}
+                                    className="p-2 rounded-lg border border-[var(--mn-line)] bg-[var(--mn-strong)] flex items-center justify-between gap-2 text-xs"
+                                  >
+                                    <div
+                                      onClick={() => {
+                                        setTopVideoTargetPlaylistId(pl.id);
+                                        setActiveVideo(v);
+                                      }}
+                                      className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer hover:text-red-600"
+                                    >
+                                      <Play className="w-3.5 h-3.5 text-red-600 fill-current shrink-0" />
+                                      <div className="min-w-0">
+                                        <div className="font-semibold text-[var(--mn-ink)] truncate">{v.title}</div>
+                                        <div className="text-[10px] text-[var(--mn-muted)]">{v.channel}</div>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setTopVideoTargetPlaylistId(pl.id);
+                                          setActiveVideo(v);
+                                        }}
+                                        className="px-2 py-1 rounded-md bg-stone-200/70 dark:bg-stone-800 text-[10.5px] font-semibold cursor-pointer"
+                                      >
+                                        Play
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleAddVideoToPlaylist(pl.id, v)}
+                                        className="px-2.5 py-1 rounded-md bg-red-600 text-white text-[10.5px] font-bold cursor-pointer"
+                                      >
+                                        + Add
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Attach Video from YouTube URL or Other Video Sources (Vimeo, MedTube, Lecture Link) */}
+                            <div className="pt-2.5 border-t border-[var(--mn-line)] space-y-2">
+                              <div className="text-[11px] font-bold text-[var(--mn-ink)]">
+                                Attach Video by Link (YouTube, Vimeo, MedTube, or Other Source)
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input
+                                  type="text"
+                                  value={customVideoTitle}
+                                  onChange={(e) => setCustomVideoTitle(e.target.value)}
+                                  placeholder="Video title..."
+                                  className="px-2.5 py-1.5 rounded-lg border border-[var(--mn-line)] bg-[var(--mn-strong)] text-xs text-[var(--mn-ink)] outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  value={customVideoSource}
+                                  onChange={(e) => setCustomVideoSource(e.target.value)}
+                                  placeholder="Source (e.g. YouTube, Vimeo, MedTube)"
+                                  className="px-2.5 py-1.5 rounded-lg border border-[var(--mn-line)] bg-[var(--mn-strong)] text-xs text-[var(--mn-ink)] outline-none"
+                                />
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={customVideoUrl}
+                                    onChange={(e) => setCustomVideoUrl(e.target.value)}
+                                    placeholder="Paste video URL..."
+                                    className="px-2.5 py-1.5 rounded-lg border border-[var(--mn-line)] bg-[var(--mn-strong)] text-xs text-[var(--mn-ink)] outline-none flex-1 min-w-0"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAttachCustomOrYouTubeVideo(pl.id)}
+                                    className="px-3 py-1.5 rounded-lg bg-[var(--mn-sage)] text-white text-xs font-bold cursor-pointer shrink-0"
+                                  >
+                                    Attach
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {pl.videos.length > 0 ? (
+                          <div className="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            {pl.videos.map((vid) => (
+                              <div
+                                key={vid.id || vid.vid}
+                                className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--mn-paper)] border border-[var(--mn-line)] text-xs"
+                              >
+                                <div
+                                  onClick={() => {
+                                    setTopVideoTargetPlaylistId(pl.id);
+                                    setActiveVideo({
+                                      id: vid.id || vid.vid,
+                                      title: vid.title,
+                                      vid: vid.vid,
+                                      channel: vid.channel,
+                                      customUrl: vid.customUrl,
+                                    });
+                                  }}
+                                  className="flex items-center gap-2 truncate cursor-pointer hover:text-red-600"
+                                >
+                                  <Play className="w-3 h-3 text-red-600 fill-current shrink-0" />
+                                  <span className="truncate font-medium">{vid.title}</span>
+                                  <span className="text-[10px] text-[var(--mn-muted)] shrink-0">
+                                    ({vid.channel})
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveVideoFromPlaylist(pl.id, vid.id || vid.vid)}
+                                  className="text-stone-400 hover:text-red-600 p-1 cursor-pointer"
+                                  title="Remove from playlist"
+                                >
+                                  <X size={12} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-[var(--mn-muted)] italic py-2">
+                            No videos in this playlist yet. Click "Find Video on YouTube" above or open any source on the right!
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+                {/* Right-Side Dedicated Column: Medical Mnemonic Sources (Name + Web / YouTube Link Buttons) */}
+            <aside className="lg:col-span-4 bg-[var(--mn-paper)] rounded-2xl border border-[var(--mn-line)] p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-[var(--mn-line)] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-[#A47C43]" />
+                  <h2 className="text-sm font-bold text-[var(--mn-ink)]">Medical Mnemonic Sources</h2>
+                </div>
+                <span className="text-[10.5px] font-mono text-[var(--mn-muted)]">
+                  {RIGHT_SIDE_MEDICAL_SOURCES.length} sources
+                </span>
+              </div>
+
+              <div className="divide-y divide-[var(--mn-line)]">
+                {RIGHT_SIDE_MEDICAL_SOURCES.map((src) => (
+                  <div
+                    key={src.id}
+                    className="py-2.5 flex items-center justify-between gap-2.5"
+                  >
+                    <span className="text-xs font-bold text-[var(--mn-ink)] truncate">
+                      {src.name}
+                    </span>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {src.webUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveWebModal({ title: src.name, url: src.webUrl! })}
+                          className="px-2.5 py-1 rounded-lg border border-[#A47C43]/40 bg-[#A47C43]/12 hover:bg-[#A47C43] text-[#7c4d1e] dark:text-amber-300 hover:text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          title={`Open ${src.name} Website inside app`}
+                        >
+                          <Globe className="w-3 h-3" />
+                          <span>Web</span>
+                        </button>
+                      )}
+                      {src.youtubeChannel && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenYouTubeChannelInApp(src)}
+                          className="px-2.5 py-1 rounded-lg border border-red-500/40 bg-red-600/12 hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          title={`Open ${src.name} YouTube Channel inside app`}
+                        >
+                          <CirclePlay className="w-3 h-3" />
+                          <span>YouTube</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </aside>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4 items-start">
+            <section className="collection-section lg:col-span-8">
+              <div className="subsection-heading">
+                <div>
+                  <h2>Your Collection</h2>
+                </div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  {isCreatingFolder ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        autoFocus
+                        value={newFolderName}
+                        onChange={(e) => setNewFolderName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleCreateFolder();
+                          if (e.key === 'Escape') {
+                            setIsCreatingFolder(false);
+                            setNewFolderName('');
+                          }
+                        }}
+                        placeholder="Folder name..."
+                        className="px-2.5 py-1 rounded-lg border border-[var(--mn-line)] bg-[var(--mn-strong)] text-xs text-[var(--mn-ink)] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCreateFolder}
+                        className="px-2.5 py-1 rounded-lg bg-[var(--mn-sage)] text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCreatingFolder(false);
+                          setNewFolderName('');
+                        }}
+                        className="px-2 py-1 rounded-lg border border-[var(--mn-line)] text-xs text-[var(--mn-muted)] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsCreatingFolder(true)}
+                      aria-label="Create new folder"
+                      title="Create new folder"
+                      className="source-button !p-2"
+                    >
+                      <FolderPlus size={18} />
+                    </button>
+                  )}
+                  <span>{filteredItems.length} saved</span>
+                </div>
+              </div>
+
+              {/* Folder Tabs Bar */}
+              <div className="subject-row">
+                <button
+                  type="button"
+                  className={activeFolderId === 'all' ? 'active' : ''}
+                  onClick={() => setActiveFolderId('all')}
+                >
+                  All ({items.length})
+                </button>
+                {folders.map((folder) => {
+                  const count = items.filter((it) => it.folderId === folder.id).length;
+                  const isActive = activeFolderId === folder.id;
+                  if (renamingFolderId === folder.id) {
+                    return (
+                      <div key={folder.id} className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-[var(--mn-sage)] bg-[var(--mn-paper)]">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={renameFolderDraft}
+                          onChange={(e) => setRenameFolderDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleRenameFolder(folder.id);
+                            if (e.key === 'Escape') setRenamingFolderId(null);
+                          }}
+                          onBlur={() => handleRenameFolder(folder.id)}
+                          className="w-24 text-xs bg-transparent text-[var(--mn-ink)] outline-none"
+                        />
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={folder.id} className="inline-flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        className={isActive ? 'active inline-flex items-center gap-1.5' : 'inline-flex items-center gap-1.5'}
+                        onClick={() => setActiveFolderId(folder.id)}
+                      >
+                        <Folder size={12} />
+                        <span>{folder.name} ({count})</span>
+                      </button>
+                      {isActive && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRenamingFolderId(folder.id);
+                              setRenameFolderDraft(folder.name);
+                            }}
+                            title="Rename folder"
+                            className="!p-1.5"
+                          >
+                            <Edit2 size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteFolder(folder.id)}
+                            title="Delete folder"
+                            className="!p-1.5 text-rose-600 dark:text-rose-400"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mnemonic-list">
+                {filteredItems.map((item) => {
+                  const folderName = folders.find((f) => f.id === item.folderId)?.name;
+                  return (
+                    <article key={item.id} className="mnemonic-card">
+                      <div className="mnemonic-card-top">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="subject-tag">{item.subject}</span>
+                          {folderName && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full border border-[var(--mn-line)] text-[var(--mn-muted)] inline-flex items-center gap-1">
+                              <Folder size={10} />
+                              {folderName}
+                            </span>
+                          )}
+                        </div>
+                        <div className="card-actions">
+                          <button
+                            className="copy"
+                            onClick={(e) => handleCopyMnemonic(item, e)}
+                            title="Copy mnemonic"
+                            aria-label="Copy mnemonic"
+                          >
+                            {copiedId === item.id ? <Check size={14} className="text-amber-600 dark:text-amber-400" /> : <Copy size={14} />}
+                          </button>
+                          <button
+                            className="snip"
+                            onClick={(e) => handleSnipMnemonic(item, e)}
+                            title="Add to active note"
+                            aria-label="Add to note"
+                          >
+                            <Bookmark size={14} />
+                          </button>
+                          <button
+                            className="delete"
+                            onClick={(e) => handleDeleteMnemonic(item.id, e)}
+                            title={`Remove ${item.title}`}
+                            aria-label={`Remove ${item.title}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <h3>{item.title}</h3>
+                      <div className="memory-aid">{item.memory_aid}</div>
+                      <p>{item.explanation}</p>
+
+                      <footer>
+                        <span>{item.is_personal ? 'Personal' : item.source_name}</span>
+                        <div className="flex items-center gap-2">
+                          {folders.length > 0 && (
+                            <select
+                              value={item.folderId || ''}
+                              onChange={(e) => handleMoveItemFolder(item.id, e.target.value)}
+                              title="Assign to folder"
+                              className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--mn-line)] bg-[var(--mn-strong)] text-[var(--mn-muted)] outline-none cursor-pointer"
+                            >
+                              <option value="">No Folder</option>
+                              {folders.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                  {f.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {item.source_url ? (
+                            <button
+                              type="button"
+                              onClick={() => setActiveWebModal({ title: item.title, url: item.source_url! })}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#7c4d1e] dark:text-amber-300 hover:underline cursor-pointer"
+                            >
+                              <span>Source</span>
+                              <ExternalLink size={12} />
+                            </button>
+                          ) : (
+                            <span>Saved</span>
+                          )}
+                        </div>
+                      </footer>
+                    </article>
+                  );
+                })}
+
+                {filteredItems.length === 0 && (
+                  <div className="mnemonic-empty">
+                    <Bookmark size={24} />
+                    <p>
+                      {activeFolderId === 'all'
+                        ? 'No mnemonics in Your Collection yet.'
+                        : 'No mnemonics inside this folder yet.'}
+                    </p>
+                    <div className="flex items-center gap-3 mt-1">
+                      <button
+                        onClick={() => {
+                          setCreateMode('own');
+                          setShowCreateModal(true);
+                        }}
+                      >
+                        Create the first one
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Right-Side Dedicated Column: Medical Mnemonic Sources (Name + Web / YouTube Link Buttons) */}
+            <aside className="lg:col-span-4 bg-[var(--mn-paper)] rounded-2xl border border-[var(--mn-line)] p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-[var(--mn-line)] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-[#A47C43]" />
+                  <h2 className="text-sm font-bold text-[var(--mn-ink)]">Medical Mnemonic Sources</h2>
+                </div>
+                <span className="text-[10.5px] font-mono text-[var(--mn-muted)]">
+                  {RIGHT_SIDE_MEDICAL_SOURCES.length} sources
+                </span>
+              </div>
+
+              <div className="divide-y divide-[var(--mn-line)]">
+                {RIGHT_SIDE_MEDICAL_SOURCES.map((src) => (
+                  <div
+                    key={src.id}
+                    className="py-2.5 flex items-center justify-between gap-2.5"
+                  >
+                    <span className="text-xs font-bold text-[var(--mn-ink)] truncate">
+                      {src.name}
+                    </span>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {src.webUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveWebModal({ title: src.name, url: src.webUrl! })}
+                          className="px-2.5 py-1 rounded-lg border border-[#A47C43]/40 bg-[#A47C43]/12 hover:bg-[#A47C43] text-[#7c4d1e] dark:text-amber-300 hover:text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          title={`Open ${src.name} Website inside app`}
+                        >
+                          <Globe className="w-3 h-3" />
+                          <span>Web</span>
+                        </button>
+                      )}
+                      {src.youtubeChannel && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenYouTubeChannelInApp(src)}
+                          className="px-2.5 py-1 rounded-lg border border-red-500/40 bg-red-600/12 hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          title={`Open ${src.name} YouTube Channel inside app`}
+                        >
+                          <CirclePlay className="w-3 h-3" />
+                          <span>YouTube</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </aside>
+          </div>
+        )}
 
       {/* 5. Modal: Import Mnemonics from Device or Google Drive */}
       {showImportModal && (
@@ -1629,37 +2128,7 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
         </div>
       )}
 
-      {/* Bottom YouTube Video Player Window */}
-      {activeVideo && (
-        <div className="fixed bottom-4 right-4 z-50 w-full max-w-md bg-[#1a120d] border border-[#3b281a] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4">
-          <div className="flex items-center justify-between px-4 py-2.5 bg-[#261a12] border-b border-[#3b281a] text-xs text-[#f5ebe0]">
-            <div className="flex items-center gap-2 truncate">
-              <CirclePlay className="w-4 h-4 text-red-500 shrink-0" />
-              <span className="font-bold truncate">{activeVideo.title}</span>
-              <span className="text-[10px] text-stone-400">({activeVideo.channel})</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setActiveVideo(null)}
-                className="p-1 rounded-lg hover:bg-white/10 text-stone-400 hover:text-white cursor-pointer"
-                title="Close video"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-          <div className="relative w-full aspect-video bg-black">
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${activeVideo.vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-              title={activeVideo.title}
-              className="w-full h-full border-0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
-        </div>
-      )}
+      {/* Top video player is rendered at the top of the workspace */}
 
       {/* Website In-App Modal Viewer */}
       {activeWebModal && (

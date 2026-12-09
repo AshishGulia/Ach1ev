@@ -41,8 +41,16 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
   const [dailyImageQDraft, setDailyImageQDraft] = useState<string>(String(dailyImageQGoal));
 
   const [showGraph, setShowGraph] = useState<boolean>(true);
-
+  const [graphFilter, setGraphFilter] = useState<'today' | 'week' | 'month' | 'calendar'>('week');
   const todayKey = new Date().toISOString().split('T')[0];
+  const defaultWeekAgoKey = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 6);
+    return d.toISOString().split('T')[0];
+  })();
+  const [customFromDate, setCustomFromDate] = useState<string>(defaultWeekAgoKey);
+  const [customToDate, setCustomToDate] = useState<string>(todayKey);
+
   const todayMcqDone = mcqLogs[todayKey]?.completed ?? 0;
   const todayImageQDone = imageQLogs[todayKey]?.completed ?? 0;
 
@@ -90,13 +98,61 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
     setImageQLogs(getPracticeLogs('image'));
   };
 
-  // Prepare chart data for focus timer logs
-  const logEntries = Object.entries(focusTimerLogs)
-    .filter(([, secs]) => (secs || 0) > 0)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .slice(-14); // Last 14 days
+  // Build filtered date range & chart data for focus timer logs
+  const buildFilteredLogEntries = (): Array<[string, number]> => {
+    const now = new Date();
+    const toKey = (d: Date) => d.toISOString().split('T')[0];
 
-  const maxLogSecs = Math.max(3600, ...logEntries.map(([, secs]) => secs));
+    if (graphFilter === 'today') {
+      return [[todayKey, focusTimerLogs[todayKey] || 0]];
+    }
+
+    if (graphFilter === 'week') {
+      const days: Array<[string, number]> = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const k = toKey(d);
+        days.push([k, focusTimerLogs[k] || 0]);
+      }
+      return days;
+    }
+
+    if (graphFilter === 'month') {
+      const days: Array<[string, number]> = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const k = toKey(d);
+        days.push([k, focusTimerLogs[k] || 0]);
+      }
+      return days;
+    }
+
+    // Custom calendar range (from customFromDate to customToDate)
+    const startStr = customFromDate <= customToDate ? customFromDate : customToDate;
+    const endStr = customFromDate <= customToDate ? customToDate : customFromDate;
+    const start = new Date(`${startStr}T00:00:00`);
+    const end = new Date(`${endStr}T00:00:00`);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      return [[todayKey, focusTimerLogs[todayKey] || 0]];
+    }
+    const days: Array<[string, number]> = [];
+    const cur = new Date(start);
+    let safety = 0;
+    while (cur <= end && safety < 90) {
+      const k = toKey(cur);
+      days.push([k, focusTimerLogs[k] || 0]);
+      cur.setDate(cur.getDate() + 1);
+      safety++;
+    }
+    return days;
+  };
+
+  const logEntries = buildFilteredLogEntries();
+  const totalFilteredSecs = logEntries.reduce((sum, [, secs]) => sum + (secs || 0), 0);
+  const totalFilteredHours = (totalFilteredSecs / 3600).toFixed(2);
+  const maxLogSecs = Math.max(3600, (focusConfig.hours * 3600) + (focusConfig.minutes * 60), ...logEntries.map(([, secs]) => secs));
 
   return (
     <div className="themed-workspace-surface flex-1 h-[calc(100dvh-44px)] max-h-full w-full overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-6">
@@ -141,47 +197,103 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
       {/* Focus Timer Graph Section (Toggleable) */}
       {showGraph && (
         <div className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm animate-in fade-in duration-200">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-stone-800 dark:text-stone-200">
-                Daily Focus Hours Trend ({logEntries.length} active days)
+                Daily Focus Hours Graph
               </h3>
+              <span className="px-2 py-0.5 rounded-md bg-amber-500/12 text-amber-700 dark:text-amber-300 text-[11px] font-mono font-bold">
+                Total: {totalFilteredHours} hrs ({formatDurationWords(totalFilteredSecs)})
+              </span>
             </div>
-            <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
-              Goal: {focusConfig.hours}h {focusConfig.minutes}m / day
-            </span>
+
+            {/* Filter Pills: Today, This Week, This Month, Calendar Range */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'today', label: 'Today' },
+                  { id: 'week', label: 'This Week' },
+                  { id: 'month', label: 'This Month' },
+                  { id: 'calendar', label: 'Calendar' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setGraphFilter(tab.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                    graphFilter === tab.id
+                      ? 'bg-amber-700 text-white shadow-2xs'
+                      : 'bg-stone-100 dark:bg-[#231912] text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-[#2e2017]'
+                  }`}
+                >
+                  {tab.id === 'calendar' && <Calendar className="w-3 h-3" />}
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          {logEntries.length === 0 ? (
-            <div className="py-8 text-center text-xs text-stone-400 dark:text-stone-500 italic">
-              No focus timer session logs recorded yet. Study sessions will automatically plot here.
-            </div>
-          ) : (
-            <div className="h-48 w-full flex items-end gap-3 pt-6 pb-2 px-2 border-b border-stone-200 dark:border-[#2f2015] overflow-x-auto">
-              {logEntries.map(([dateKey, secs]) => {
-                const hours = secs / 3600;
-                const pct = Math.min(100, Math.max(6, (secs / maxLogSecs) * 100));
-                const label = formatLogDateLabel(dateKey).split(',')[0] || dateKey;
-
-                return (
-                  <div key={dateKey} className="flex-1 min-w-[36px] flex flex-col items-center gap-1.5 h-full justify-end group">
-                    <div className="text-[9.5px] font-mono text-stone-600 dark:text-stone-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                      {hours.toFixed(1)}h
-                    </div>
-                    <div
-                      className="w-full rounded-t-lg bg-amber-600 dark:bg-amber-500 hover:brightness-110 transition-all shadow-xs"
-                      style={{ height: `${pct}%` }}
-                      title={`${formatLogDateLabel(dateKey)}: ${hours.toFixed(2)} hrs`}
-                    />
-                    <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400 truncate max-w-full">
-                      {label}
-                    </span>
-                  </div>
-                );
-              })}
+          {/* Custom Calendar Date Range Picker */}
+          {graphFilter === 'calendar' && (
+            <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#140e0a] border border-stone-200 dark:border-[#352317] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Select Date Range:</span>
+                </span>
+                <input
+                  type="date"
+                  value={customFromDate}
+                  onChange={(e) => setCustomFromDate(e.target.value)}
+                  className="px-2.5 py-1 rounded-lg border border-stone-300 dark:border-[#3b281a] bg-white dark:bg-[#1d140e] text-xs font-mono text-stone-800 dark:text-stone-100 outline-none"
+                />
+                <span className="text-stone-400">to</span>
+                <input
+                  type="date"
+                  value={customToDate}
+                  onChange={(e) => setCustomToDate(e.target.value)}
+                  className="px-2.5 py-1 rounded-lg border border-stone-300 dark:border-[#3b281a] bg-white dark:bg-[#1d140e] text-xs font-mono text-stone-800 dark:text-stone-100 outline-none"
+                />
+              </div>
+              <div className="font-mono text-xs text-stone-700 dark:text-amber-300 font-bold">
+                Studied from {formatLogDateLabel(customFromDate)} to {formatLogDateLabel(customToDate)}: {totalFilteredHours} hrs
+              </div>
             </div>
           )}
+
+          {/* Ultra-Thin Sleek Bar Chart */}
+          <div className="h-48 w-full flex items-end gap-1.5 sm:gap-2 pt-6 pb-2 px-2 border-b border-stone-200 dark:border-[#2f2015] overflow-x-auto custom-scrollbar">
+            {logEntries.map(([dateKey, secs]) => {
+              const hours = (secs || 0) / 3600;
+              const pct = secs > 0 ? Math.min(100, Math.max(8, (secs / maxLogSecs) * 100)) : 4;
+              const shortLabel = formatLogDateLabel(dateKey).split(',')[0] || dateKey.slice(5);
+
+              return (
+                <div
+                  key={dateKey}
+                  className="flex-1 min-w-[20px] flex flex-col items-center gap-1.5 h-full justify-end group"
+                >
+                  <div className="text-[9px] font-mono text-stone-600 dark:text-stone-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                    {hours.toFixed(1)}h
+                  </div>
+                  <div
+                    className={`w-[4px] sm:w-[5px] rounded-full transition-all ${
+                      secs > 0
+                        ? 'bg-amber-600 dark:bg-amber-500 hover:brightness-110 shadow-2xs'
+                        : 'bg-stone-200 dark:bg-[#2c1f16]'
+                    }`}
+                    style={{ height: `${pct}%` }}
+                    title={`${formatLogDateLabel(dateKey)}: ${hours.toFixed(2)} hrs (${formatDurationWords(secs || 0)})`}
+                  />
+                  <span className="text-[9px] font-mono text-stone-500 dark:text-stone-400 truncate max-w-full">
+                    {shortLabel}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

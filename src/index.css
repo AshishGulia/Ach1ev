@@ -1928,7 +1928,7 @@ html.dark :is(
   .rs-chip,
   .rs-tab,
   .rs-btn
-):not([aria-pressed="true"]):not([aria-selected="true"]):not(.active):not(.primary):not(.themed-accent-btn):not(.themed-tab-active):not(.shelfwise-btn-primary):not(.an-btn-primary):not(.atelier-btn-ink):not([data-swatch]):not([role="switch"]):not(.raw-icon-btn):not(.joystick-btn):not(.atelier-tr-del):not(.atelier-bell):not(.sidebar-trash-btn):not(.atelier-sticky button):not(.shelf-world-root):not(.shelf-world-root *):not(.an-note-ribbon .an-ribbon-scroll *):not(.an-note-ribbon .an-ribbon-scroll button):not(.themed-cloud-btn) {
+):not([aria-pressed="true"]):not([aria-selected="true"]):not(.active):not(.primary):not(.themed-accent-btn):not(.themed-tab-active):not(.shelfwise-btn-primary):not(.an-btn-primary):not(.atelier-btn-ink):not([data-swatch]):not([role="switch"]):not(.raw-icon-btn):not(.joystick-btn):not(.atelier-tr-del):not(.atelier-bell):not(.sidebar-trash-btn):not(.atelier-sticky button):not(.shelf-world-root):not(.shelf-world-root *):not(.an-note-ribbon .an-ribbon-scroll *):not(.an-note-ribbon .an-ribbon-scroll button):not(.themed-cloud-btn):not(.an-sheet-quick-tools *):not(.an-sheet-quick-btn) {
   background-color: transparent !important;
   background-image: var(--th-btn-idle-bg) !important;
   border-color: var(--th-btn-idle-border, var(--th-border)) !important;
@@ -1965,9 +1965,28 @@ html.dark :is(
   .rs-chip,
   .rs-tab,
   .rs-btn
-):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-selected="true"]):not([aria-current="page"]):not([aria-current="true"]):not(.active):not(.primary):not(.themed-accent-btn):not(.themed-tab-active):not(.shelfwise-btn-primary):not(.an-btn-primary):not(.atelier-btn-ink):not([data-swatch]):not([role="switch"]):not(.raw-icon-btn):not(.joystick-btn):not(.atelier-tr-del):not(.atelier-bell):not(.sidebar-trash-btn):not(.atelier-sticky button):not(.shelf-world-root):not(.shelf-world-root *):not(.an-note-ribbon .an-ribbon-scroll *):not(.an-note-ribbon .an-ribbon-scroll button):not(.themed-cloud-btn):not(.themed-cloud-btn *) * {
+):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-selected="true"]):not([aria-current="page"]):not([aria-current="true"]):not(.active):not(.primary):not(.themed-accent-btn):not(.themed-tab-active):not(.shelfwise-btn-primary):not(.an-btn-primary):not(.atelier-btn-ink):not([data-swatch]):not([role="switch"]):not(.raw-icon-btn):not(.joystick-btn):not(.atelier-tr-del):not(.atelier-bell):not(.sidebar-trash-btn):not(.atelier-sticky button):not(.shelf-world-root):not(.shelf-world-root *):not(.an-note-ribbon .an-ribbon-scroll *):not(.an-note-ribbon .an-ribbon-scroll button):not(.themed-cloud-btn):not(.themed-cloud-btn *):not(.an-sheet-quick-tools *):not(.an-sheet-quick-btn) * {
   color: var(--th-btn-idle-ink) !important;
   text-shadow: none !important;
+}
+
+/* Paper Note Top-Right Quick Tools Buttons: Exact paper page color background + high-contrast text across all themes & light/dark modes */
+.an-sheet .an-sheet-quick-tools .an-sheet-quick-btn,
+.an-sheet .an-sheet-quick-tools .an-speech-btn:not(.listening),
+.an-sheet .an-sheet-quick-tools .an-spell-btn,
+[data-book-page] .an-sheet-quick-btn {
+  background: var(--an-page, #f3e5c8) !important;
+  background-color: var(--an-page, #f3e5c8) !important;
+  background-image: none !important;
+  color: var(--an-ink, #23160c) !important;
+  border: 1px solid color-mix(in srgb, var(--an-ink, #23160c) 32%, transparent) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+}
+.an-sheet .an-sheet-quick-tools .an-sheet-quick-btn *,
+.an-sheet .an-sheet-quick-tools .an-speech-btn:not(.listening) *,
+.an-sheet .an-sheet-quick-tools .an-spell-btn *,
+[data-book-page] .an-sheet-quick-btn * {
+  color: var(--an-ink, #23160c) !important;
 }
 
 /* Explicit bright crimson contrast guarantee for Theme 5 Dark Trash button against dark forest obsidian */

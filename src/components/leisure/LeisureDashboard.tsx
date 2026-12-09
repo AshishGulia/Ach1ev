@@ -2004,9 +2004,13 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
   };
 
   // Filtered Wings and Slabs:
-  // Default view (activeCategoryFilter === null, no search, !showFavoritesOnly) shows only Favorite Wings.
+  // Order favorite wings at the top of the list, and order favorite slabs at the top of each wing
   const isAllWingsMode = activeCategoryFilter === '__all__';
-  const filteredWings = wings
+  const orderedWings = [
+    ...wings.filter((w) => resolvedFavoriteWingIds.includes(w.id)),
+    ...wings.filter((w) => !resolvedFavoriteWingIds.includes(w.id)),
+  ];
+  const filteredWings = orderedWings
     .filter((w) => {
       if (searchQuery.trim() || showFavoritesOnly || isAllWingsMode) {
         return true;
@@ -2017,7 +2021,10 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
       return resolvedFavoriteWingIds.includes(w.id);
     })
     .map((w) => {
-      let slabs = w.slabs;
+      let slabs = [
+        ...w.slabs.filter((s) => Boolean(starredSlabs[s.id])),
+        ...w.slabs.filter((s) => !starredSlabs[s.id]),
+      ];
       if (showFavoritesOnly) {
         slabs = slabs.filter((s) => starredSlabs[s.id]);
       }
@@ -2270,20 +2277,6 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
               )}
             </div>
 
-            {/* Favorites Pill */}
-            <button
-              type="button"
-              onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
-              className={`px-3.5 py-2 rounded-full text-xs font-medium border flex items-center gap-1.5 transition-all cursor-pointer ${
-                showFavoritesOnly
-                  ? 'themed-soft-pill bg-amber-500/20 border-amber-500/60 text-amber-700 dark:text-amber-300 font-bold'
-                  : 'themed-glass-card bg-white dark:bg-[#160f0b] border-stone-200 dark:border-[#382518] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-              }`}
-            >
-              <Star className={`w-3.5 h-3.5 ${showFavoritesOnly ? 'fill-amber-400 text-amber-500 dark:text-amber-400' : ''}`} />
-              <span>Favorites</span>
-            </button>
-
             {/* + Commission with AI */}
             <button
               type="button"
@@ -2324,22 +2317,6 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveCategoryFilter(null);
-                      setMoreWingsOpen(false);
-                    }}
-                    className={`w-full px-3 py-1.5 rounded-xl text-left text-[11px] font-mono font-bold flex items-center justify-between transition cursor-pointer ${
-                      activeCategoryFilter === null
-                        ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                        : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-[#251a12]'
-                    }`}
-                  >
-                    <span>FAVORITE WINGS ({resolvedFavoriteWingIds.length})</span>
-                    {activeCategoryFilter === null && <Check className="w-3.5 h-3.5" />}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
                       setActiveCategoryFilter('__all__');
                       setMoreWingsOpen(false);
                     }}
@@ -2354,53 +2331,34 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                   </button>
 
                   <div className="h-px bg-stone-200/80 dark:bg-[#352317] my-1" />
-                  <div className="px-2 py-0.5 text-[10px] font-mono uppercase text-stone-400">
-                    Other &amp; All Wings (Star to Pin Top 3)
-                  </div>
 
                   <div className="max-h-60 overflow-y-auto space-y-0.5 custom-scrollbar">
-                    {wings
-                      .filter((w) => !resolvedFavoriteWingIds.includes(w.id))
-                      .concat(wings.filter((w) => resolvedFavoriteWingIds.includes(w.id)))
-                      .map((w) => {
-                        const isSelected = activeCategoryFilter === w.id;
-                        const isFav = resolvedFavoriteWingIds.includes(w.id);
-                        return (
-                          <div
-                            key={w.id}
-                            className={`flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl transition ${
-                              isSelected
-                                ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 font-bold'
-                                : 'hover:bg-stone-100 dark:hover:bg-[#251a12] text-stone-700 dark:text-stone-300'
-                            }`}
+                    {orderedWings.map((w) => {
+                      const isSelected = activeCategoryFilter === w.id;
+                      return (
+                        <div
+                          key={w.id}
+                          className={`flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl transition ${
+                            isSelected
+                              ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 font-bold'
+                              : 'hover:bg-stone-100 dark:hover:bg-[#251a12] text-stone-700 dark:text-stone-300'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveCategoryFilter(isSelected ? null : w.id);
+                              setMoreWingsOpen(false);
+                            }}
+                            className="flex items-center gap-1.5 text-left text-[11px] font-mono uppercase flex-1 min-w-0 cursor-pointer"
                           >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveCategoryFilter(isSelected ? null : w.id);
-                                setMoreWingsOpen(false);
-                              }}
-                              className="flex items-center gap-1.5 text-left text-[11px] font-mono uppercase flex-1 min-w-0 cursor-pointer"
-                            >
-                              <span>{w.icon}</span>
-                              <span className="truncate">{w.badge}</span>
-                              <span className="opacity-60">({w.slabs.length})</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => toggleFavoriteWing(w.id, e)}
-                              title={isFav ? 'Pinned in top 3 favorites' : 'Pin to top 3 favorite wings'}
-                              className="p-1 rounded-lg hover:bg-amber-500/20 cursor-pointer shrink-0"
-                            >
-                              <Star
-                                className={`w-3.5 h-3.5 ${
-                                  isFav ? 'fill-amber-400 text-amber-500' : 'text-stone-400'
-                                }`}
-                              />
-                            </button>
-                          </div>
-                        );
-                      })}
+                            <span>{w.icon}</span>
+                            <span className="truncate">{w.badge}</span>
+                            <span className="opacity-60">({w.slabs.length})</span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

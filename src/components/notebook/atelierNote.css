@@ -1915,7 +1915,10 @@ mark.hit {
   position: absolute;
   top: 16px;
   right: 18px;
-  z-index: 12;
+  z-index: 45;
+  pointer-events: auto;
+  cursor: default;
+  user-select: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1928,38 +1931,42 @@ mark.hit {
   gap: 5px;
   padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid var(--an-line);
-  background: var(--an-paper);
+  border: 1px solid color-mix(in srgb, var(--an-ink, #23160c) 30%, transparent);
+  background: var(--an-page, var(--an-paper));
   color: var(--an-ink);
   font-size: 11.5px;
-  font-weight: 500;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
   transition: all 0.15s ease;
+  cursor: pointer;
 }
 
 .an-speech-btn:hover {
-  border-color: var(--an-brass);
-  background: var(--an-brass-soft);
+  border-color: var(--an-ink);
+  filter: brightness(0.97);
 }
 
 .an-speech-btn.listening {
-  background: #7f1d1d;
-  color: #ffffff;
-  border-color: #991b1b;
+  background: #7f1d1d !important;
+  color: #ffffff !important;
+  border-color: #991b1b !important;
 }
 
-.an-spell-btn {
+.an-spell-btn,
+.an-sheet-quick-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  padding: 3.5px 9px;
   border-radius: 999px;
-  border: 1px solid var(--an-line);
-  background: var(--an-paper);
+  border: 1px solid color-mix(in srgb, var(--an-ink, #23160c) 30%, transparent);
+  background: var(--an-page, var(--an-paper));
   color: var(--an-ink);
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 10.5px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
   transition: all 0.15s ease;
+  cursor: pointer;
 }
 
 .an-spell-btn:hover {

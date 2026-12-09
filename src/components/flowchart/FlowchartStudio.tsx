@@ -544,6 +544,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
   const [newChartModalOpen, setNewChartModalOpen] = useState(false);
   const [photoPickerOpen, setPhotoPickerOpen] = useState(false);
   const [docUploadOpen, setDocUploadOpen] = useState(false);
+  const [shapePickerOpen, setShapePickerOpen] = useState(false);
   const [newChartForm, setNewChartForm] = useState({ title: '', category: '', subtitle: '' });
   const [newDocForm, setNewDocForm] = useState({ name: '', size: '1.2 MB', type: 'pdf' as const });
   const [newPhotoInput, setNewPhotoInput] = useState('');
@@ -1783,39 +1784,73 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
                       </div>
                     </div>
 
-                    {/* Node Colour minimised into a button */}
-                    <div className="p-3.5 rounded-2xl bg-stone-100/70 dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-stone-800 dark:text-[#efe4d4] flex items-center gap-1.5">
-                          <Palette className="w-3.5 h-3.5 text-amber-500" />
-                          <span>Node Colour</span>
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {activeNode.colorOverride && (
-                            <button
-                              type="button"
-                              onClick={handleClearNodeColorOverride}
-                              className="text-[10px] font-mono text-[#8f5f2c] dark:text-[#d4a373] hover:underline cursor-pointer"
-                            >
-                              Reset
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setActiveColorPopover(activeColorPopover?.kind === 'node-inspector' ? null : { kind: 'node-inspector', level: 0 })}
-                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#4b3322] text-[11px] font-semibold flex items-center gap-1.5 hover:border-amber-500 cursor-pointer"
-                          >
-                            <span
-                              className="w-3 h-3 rounded-full border border-black/20"
-                              style={{ backgroundColor: activeNode.colorOverride ? activeNode.color : '#a47c43' }}
-                            />
-                            <span>Change Color</span>
-                          </button>
-                        </div>
+                    {/* 4 Action Buttons: Box Colours, Add Icon, Attach Doc, Change Shape (no Node Colour section title) */}
+                    <div className="p-3 rounded-2xl bg-stone-100/70 dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-2.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShapePickerOpen(false);
+                            setActiveColorPopover(
+                              activeColorPopover?.kind === 'node-inspector'
+                                ? null
+                                : { kind: 'node-inspector', level: 0 }
+                            );
+                          }}
+                          className="p-2 rounded-xl bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#382518] hover:border-amber-400 text-stone-700 dark:text-[#efe4d4] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
+                            style={{ backgroundColor: activeNode.colorOverride ? activeNode.color : '#a47c43' }}
+                          />
+                          <span>Box Colours</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setPhotoPickerOpen(true)}
+                          className="p-2 rounded-xl bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#382518] hover:border-amber-400 text-stone-700 dark:text-[#efe4d4] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                          <span>Add Icon</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setDocUploadOpen(true)}
+                          className="p-2 rounded-xl bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#382518] hover:border-amber-400 text-stone-700 dark:text-[#efe4d4] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Paperclip className="w-3.5 h-3.5 text-[#8f5f2c] dark:text-amber-400 shrink-0" />
+                          <span>Attach Doc</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveColorPopover(null);
+                            setShapePickerOpen((prev) => !prev);
+                          }}
+                          className="p-2 rounded-xl bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#382518] hover:border-amber-400 text-stone-700 dark:text-[#efe4d4] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <LayoutGrid className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>Change Shape</span>
+                        </button>
                       </div>
 
                       {activeColorPopover?.kind === 'node-inspector' && (
                         <div className="p-3 rounded-xl bg-white dark:bg-[#110c09] border border-stone-300 dark:border-[#4b3322] shadow-xl space-y-2">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-stone-500">
+                            <span>Select Box Colour</span>
+                            {activeNode.colorOverride && (
+                              <button
+                                type="button"
+                                onClick={handleClearNodeColorOverride}
+                                className="text-[#8f5f2c] dark:text-[#d4a373] hover:underline cursor-pointer"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
                           <RoundColorColumnsPicker
                             columns={UNIFIED_COLOR_COLUMNS}
                             selectedColor={activeNode.colorOverride ? activeNode.color : undefined}
@@ -1829,25 +1864,43 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
                         </div>
                       )}
 
-                      {/* Photo & Document Attachments */}
-                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-stone-200/80 dark:border-[#352317]">
-                        <button
-                          type="button"
-                          onClick={() => setPhotoPickerOpen(true)}
-                          className="p-2 rounded-xl bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#382518] hover:border-amber-400 text-stone-700 dark:text-[#efe4d4] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <ImageIcon className="w-3.5 h-3.5 text-blue-500" />
-                          <span>{activeNode.photoUrl ? 'Change Icon' : 'Add Icon'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDocUploadOpen(true)}
-                          className="p-2 rounded-xl bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#382518] hover:border-amber-400 text-stone-700 dark:text-[#efe4d4] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <Paperclip className="w-3.5 h-3.5 text-[#8f5f2c] dark:text-amber-400" />
-                          <span>Attach Doc</span>
-                        </button>
-                      </div>
+                      {shapePickerOpen && (
+                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#110c09] border border-stone-300 dark:border-[#4b3322] shadow-xl space-y-2">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-stone-500">
+                            <span>Select Box Shape</span>
+                            <button
+                              type="button"
+                              onClick={() => setShapePickerOpen(false)}
+                              className="text-stone-400 hover:text-stone-700 dark:hover:text-white cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {SHAPE_OPTIONS.map((opt) => {
+                              const isSelectedShape = (activeNode.shape || 'rounded') === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => {
+                                    handleUpdateNodeShape(opt.id);
+                                    setShapePickerOpen(false);
+                                  }}
+                                  className={`px-2.5 py-1.5 rounded-lg border text-left transition-all cursor-pointer ${
+                                    isSelectedShape
+                                      ? 'border-amber-500 bg-amber-500/15 text-stone-900 dark:text-amber-200 font-bold'
+                                      : 'border-stone-200 dark:border-[#352317] bg-stone-50 dark:bg-[#1c130e] text-stone-700 dark:text-stone-300 hover:border-amber-400'
+                                  }`}
+                                >
+                                  <div className="text-[11px] font-semibold truncate">{opt.label}</div>
+                                  <div className="text-[9.5px] opacity-70 truncate">{opt.desc}</div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       {activeNode.documents && activeNode.documents.length > 0 && (
                         <div className="space-y-1.5 pt-1">
