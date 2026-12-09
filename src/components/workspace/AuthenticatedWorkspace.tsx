@@ -27,6 +27,7 @@ import { WindowsHeader } from '../common/WindowsHeader';
 import { AuthPortal } from '../auth/AuthPortal';
 import { TalkToDeveloperModal } from '../developer/TalkToDeveloperModal';
 import { GoalsView } from '../home/GoalsView';
+import { ProductTourOverlay } from '../common/ProductTour';
 import type { SettingsTabId } from '../settings/SettingsModal';
 import type { DeletedItem } from '../recycle/RecycleBinView';
 import {
@@ -2349,6 +2350,8 @@ export const AuthenticatedWorkspace: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ProductTourOverlay />
     </div>
   );
 };

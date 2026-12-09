@@ -30,6 +30,7 @@ import {
   RoundColorColumnsPicker,
   UNIFIED_COLOR_COLUMNS,
 } from '../common/RoundColorColumnsPicker';
+import { useAutoSectionTour, TourTriggerButton } from '../common/ProductTour';
 
 export type BoxShape = 'rounded' | 'rectangle' | 'pill' | 'diamond' | 'hexagon' | 'card';
 export type BoxSize = 'compact' | 'normal' | 'expanded';
@@ -378,6 +379,8 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
     return [ACHIEV_FOCUS_WORKFLOW_CHART];
   });
 
+  useAutoSectionTour('flowchart');
+
   const [activeChartId, setActiveChartId] = useState<string>(() => charts[0]?.id || '');
 
   const activeChart: StudioFlowchart | undefined =
@@ -396,6 +399,18 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
   // Bottom drawers
   const [chartsDrawerOpen, setChartsDrawerOpen] = useState(false);
   const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const onTourStep = (e: Event) => {
+      const detail = (e as CustomEvent<{ sectionId: string; stepId: string }>).detail;
+      if (detail?.sectionId === 'flowchart') {
+        setActiveViewMode('tree');
+        setInspectorDrawerOpen(detail.stepId === 'inspector-panel');
+      }
+    };
+    window.addEventListener('achiev_tour_step_change', onTourStep);
+    return () => window.removeEventListener('achiev_tour_step_change', onTourStep);
+  }, []);
   const [isDarkThemeMode, setIsDarkThemeMode] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
   );
@@ -1016,6 +1031,9 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
           </div>
         </div>
 
+        <div className="flex items-center gap-1.5 shrink-0">
+          <TourTriggerButton sectionId="flowchart" />
+        </div>
       </header>
 
       {/* ========================================================================= */}
@@ -1027,7 +1045,10 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
           className="flex-1 min-w-0 flex flex-col bg-[#fcfbf8] dark:bg-[#0e0907] border border-stone-200/80 dark:border-[#382518] rounded-xl overflow-hidden relative"
         >
           {activeChart && (
-            <div className="absolute top-3 right-3 z-40 bg-white/92 dark:bg-[#160f0b]/92 backdrop-blur-md border border-stone-200/90 dark:border-[#382518] p-1.5 rounded-2xl shadow-xl flex items-center gap-1.5 flex-wrap">
+            <div
+              data-tour="flowchart-view-modes"
+              className="absolute top-3 right-3 z-40 bg-white/92 dark:bg-[#160f0b]/92 backdrop-blur-md border border-stone-200/90 dark:border-[#382518] p-1.5 rounded-2xl shadow-xl flex items-center gap-1.5 flex-wrap"
+            >
               <div className="flex items-center gap-0.5 bg-stone-200/70 dark:bg-[#211711] p-0.5 rounded-xl shrink-0 border border-stone-300/80 dark:border-[#382518]">
                 <button
                   type="button"
@@ -1342,7 +1363,10 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
 
                       <div className="flex items-start gap-5 min-w-max">
                         {/* Sticky Left Level Control Card with Level Color Picker */}
-                        <div className="w-36 shrink-0 relative pt-2">
+                        <div
+                          data-tour={lvlIdx === 0 ? 'flowchart-levels' : undefined}
+                          className="w-36 shrink-0 relative pt-2"
+                        >
                           <div
                             className="p-2.5 rounded-xl border text-center space-y-1.5 shadow-2xs"
                             style={{
@@ -1534,6 +1558,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
                                           <NodeBox
                                             node={node}
                                             colIdx={colIdx}
+                                            isFirstNode={lvlIdx === 0 && colIdx === 0 && rowIdx === 0}
                                             styleTokens={resolved}
                                             isSelected={selectedNodeId === node.id}
                                             onSelect={() => {
@@ -1696,7 +1721,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
         {/* ======================================================================= */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 px-3 sm:px-5 z-30 flex items-end justify-end">
           {/* RIGHT CHATBOX DRAWER: INSPECTOR */}
-          <div className="pointer-events-auto flex flex-col items-end">
+          <div data-tour="flowchart-inspector" className="pointer-events-auto flex flex-col items-end">
             {inspectorDrawerOpen ? (
               <div className="fc-drawer-slide-up w-[320px] sm:w-[395px] max-h-[75vh] rounded-t-2xl border border-b-0 border-stone-300 dark:border-[#3d291b] bg-[#fcfbf8] dark:bg-[#140e0a] shadow-2xl flex flex-col overflow-hidden">
                 <div
@@ -2202,6 +2227,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
 const NodeBox: React.FC<{
   node: StudioFlowNode;
   colIdx: number;
+  isFirstNode?: boolean;
   styleTokens: ResolvedNodeStyle;
   isSelected: boolean;
   onSelect: () => void;
@@ -2213,6 +2239,7 @@ const NodeBox: React.FC<{
 }> = ({
   node,
   colIdx,
+  isFirstNode = false,
   styleTokens,
   isSelected,
   onSelect,
@@ -2240,7 +2267,10 @@ const NodeBox: React.FC<{
   else if (shape === 'hexagon') shapeClass = 'rounded-xl';
 
   return (
-    <div className="relative group pb-4 pr-4">
+    <div
+      data-tour={isFirstNode ? 'flowchart-first-node' : undefined}
+      className="relative group pb-4 pr-4"
+    >
       <div
         onClick={onSelect}
         className={`w-[245px] p-3.5 border transition-all duration-150 cursor-pointer shadow-sm relative ${shapeClass} ${
@@ -2333,12 +2363,13 @@ const NodeBox: React.FC<{
       {/* Right-Edge Corner Control: Add box Sideways (same level) */}
       <button
         type="button"
+        data-tour={isFirstNode ? 'flowchart-right-plus' : undefined}
         onClick={(e) => {
           e.stopPropagation();
           onAddSideways();
         }}
         title={`Add box sideways on Level ${node.level}`}
-        className="themed-accent-btn absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#A47C43]/70 hover:bg-[#A47C43] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20 opacity-70 hover:opacity-100"
+        className="themed-accent-btn absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#A47C43]/85 hover:bg-[#A47C43] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20 opacity-85 hover:opacity-100"
         aria-label="Add box sideways"
       >
         <Plus className="w-3 h-3" />
@@ -2347,12 +2378,13 @@ const NodeBox: React.FC<{
       {/* Bottom Corner Control: Add box Below (same level & column) */}
       <button
         type="button"
+        data-tour={isFirstNode ? 'flowchart-bottom-plus' : undefined}
         onClick={(e) => {
           e.stopPropagation();
           onAddBelow();
         }}
         title={`Add box below in same Level ${node.level} (Col ${(node.columnIndex ?? colIdx) + 1})`}
-        className="themed-accent-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[#A47C43]/70 hover:bg-[#A47C43] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20 opacity-70 hover:opacity-100"
+        className="themed-accent-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[#A47C43]/85 hover:bg-[#A47C43] text-white shadow-md flex items-center justify-center cursor-pointer transition-transform hover:scale-110 z-20 opacity-85 hover:opacity-100"
         aria-label="Add box below in same level"
       >
         <Plus className="w-3 h-3" />

@@ -24,6 +24,7 @@ import {
   formatDurationWords,
   GOALS_UPDATED_EVENT,
 } from '../../utils/studyGoalsStore';
+import { useAutoSectionTour, TourTriggerButton } from '../common/ProductTour';
 
 interface GoalsViewProps {
   onBackToHome: () => void;
@@ -53,6 +54,19 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
 
   const todayMcqDone = mcqLogs[todayKey]?.completed ?? 0;
   const todayImageQDone = imageQLogs[todayKey]?.completed ?? 0;
+
+  useAutoSectionTour('goals');
+
+  useEffect(() => {
+    const onTourStep = (e: Event) => {
+      const detail = (e as CustomEvent<{ sectionId: string; stepId: string }>).detail;
+      if (detail?.sectionId === 'goals' && detail?.stepId === 'track-progress') {
+        setShowGraph(true);
+      }
+    };
+    window.addEventListener('achiev_tour_step_change', onTourStep);
+    return () => window.removeEventListener('achiev_tour_step_change', onTourStep);
+  }, []);
 
   useEffect(() => {
     const syncGoals = () => {
@@ -183,20 +197,26 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
           </div>
         </div>
 
-        {/* Toggle Graph Button in Top Right */}
-        <button
-          type="button"
-          onClick={() => setShowGraph((prev) => !prev)}
-          className="themed-accent-btn px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-all"
-        >
-          <BarChart3 className="w-4 h-4" />
-          <span>{showGraph ? 'Hide Focus Graph' : 'Show Focus Graph'}</span>
-        </button>
+        {/* Toggle Graph Button & Tour Trigger in Top Right */}
+        <div className="flex items-center gap-2">
+          <TourTriggerButton sectionId="goals" />
+          <button
+            type="button"
+            onClick={() => setShowGraph((prev) => !prev)}
+            className="themed-accent-btn px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-all"
+          >
+            <BarChart3 className="w-4 h-4" />
+            <span>{showGraph ? 'Hide Focus Graph' : 'Show Focus Graph'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Focus Timer Graph Section (Toggleable) */}
       {showGraph && (
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm animate-in fade-in duration-200">
+        <div
+          data-tour="goals-track-progress"
+          className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm animate-in fade-in duration-200"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -298,7 +318,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
       )}
 
       {/* Grid of Targets & Logs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div data-tour="goals-set-targets" className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Daily Focus Target Configuration */}
         <div className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm">
           <div className="flex items-center gap-2 pb-2 border-b border-stone-200 dark:border-[#2f2015]">
@@ -405,7 +425,10 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
       </div>
 
       {/* Focus Timer Log History List */}
-      <div className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm">
+      <div
+        data-tour="goals-review-adjust"
+        className="p-5 rounded-2xl bg-white dark:bg-[#1a120d] border border-stone-200 dark:border-[#382518] space-y-4 shadow-sm"
+      >
         <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-[#2f2015]">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />

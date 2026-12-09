@@ -49,6 +49,7 @@ import {
   getLocalDateKey,
   GOALS_UPDATED_EVENT,
 } from '../../utils/studyGoalsStore';
+import { useAutoSectionTour, TourTriggerButton } from '../common/ProductTour';
 
 export interface TrackerItem {
   id: string;
@@ -740,6 +741,9 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
     saveTrackers(updated);
   };
 
+  // Auto-trigger Cockpit tour on first visit
+  useAutoSectionTour('cockpit');
+
   // Add / Customize Tracker Modal Dialog
   const [isAddTrackerOpen, setIsAddTrackerOpen] = useState(false);
   const [editingTrackerIndex, setEditingTrackerIndex] = useState<number | null>(null);
@@ -1277,8 +1281,8 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
     >
       <main className="atelier-main">
         {/* Top Search Bar (Eye rest timer & theme mode live in the top utility ribbon) */}
-        <header className="atelier-top">
-          <label className="atelier-search">
+        <header className="atelier-top flex items-center justify-between gap-2">
+          <label className="atelier-search flex-1">
             <Search className="w-3.5 h-3.5" style={{ color: 'var(--at-muted)' }} />
             <input
               placeholder="Search notes, slabs…"
@@ -1286,6 +1290,7 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </label>
+          <TourTriggerButton sectionId="cockpit" />
         </header>
 
         {/* Section: Trackers */}
@@ -1305,7 +1310,7 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
         </div>
 
         {/* Trackers Grid */}
-        <div className="atelier-trackers">
+        <div className="atelier-trackers" data-tour="cockpit-trackers">
           {trackers.map((t, i) => {
             const pct = Math.min(100, (t.v / t.g) * 100);
             const palette = ACCENTS_BY_THEME[activeDesign] || ACCENTS_BY_THEME['1'];
@@ -1526,6 +1531,7 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
           {/* Card 2: 3D Yellow Sticky Note Tasks (Actual Paper Edges) */}
           {!todayPanels.closed.tasks && (
             <section
+              data-tour="cockpit-tasks-reminders"
               className={`atelier-sticky atelier-panel ${todayPanels.minimized.tasks ? 'is-minimized' : ''}`}
               aria-labelledby="task-h"
               style={todayPanels.minimized.tasks ? undefined : { height: `${noteHeight}px`, overflow: 'visible' }}
@@ -2009,7 +2015,7 @@ export const AtelierMySpace: React.FC<AtelierMySpaceProps> = ({
         })()}
 
         {/* Section: Medical News (Collapsible directly below Favourites) */}
-        <section className="atelier-sec" style={{ marginTop: '22px' }}>
+        <section className="atelier-sec" data-tour="cockpit-medical-news" style={{ marginTop: '22px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <div

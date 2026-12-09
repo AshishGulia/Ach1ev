@@ -33,6 +33,7 @@ import {
 } from '../../services/uploadedFilesStore';
 import { SmartDocumentFrame } from '../common/SmartDocumentFrame';
 import { WebViewDocumentModal, WebViewDocPayload } from '../common/WebViewDocumentModal';
+import { useAutoSectionTour, TourTriggerButton } from '../common/ProductTour';
 import {
   INITIAL_FLOWCHART_DOCS,
   MedicalFlowchartDoc,
@@ -134,6 +135,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 }) => {
   const { driveAccount, connectGoogleDrive, disconnectGoogleDrive, getValidDriveAccessToken } = useAuth();
   const [activeTab, setActiveTab] = useState<'books' | 'images' | 'flowcharts'>('books');
+  useAutoSectionTour('shelf', activeTab === 'books');
   const [shelfZoom, setShelfZoom] = useState<number>(() => {
     try {
       const saved = parseInt(
@@ -1206,40 +1208,43 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 </button>
               </div>
 
-              {/* Shelf Zoom In and Out Controls moved up to Top Ribbon */}
-              {activeTab === 'books' && (
-                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-stone-300/70 dark:border-amber-700/40 bg-white/80 dark:bg-black/40 shadow-2xs backdrop-blur-md">
-                  <button
-                    type="button"
-                    onClick={() => setShelfZoom((z) => Math.max(60, z - 10))}
-                    disabled={shelfZoom <= 60}
-                    className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
-                    title="Zoom out Shelf"
-                    aria-label="Zoom out shelf"
-                  >
-                    <ZoomOut className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShelfZoom(100)}
-                    className="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer flex items-center gap-1"
-                    title="Reset Shelf Zoom to 100%"
-                  >
-                    <span>Shelf {shelfZoom}%</span>
-                    {shelfZoom !== 100 && <RotateCcw className="w-2.5 h-2.5 opacity-70" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShelfZoom((z) => Math.min(160, z + 10))}
-                    disabled={shelfZoom >= 160}
-                    className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
-                    title="Zoom in Shelf"
-                    aria-label="Zoom in shelf"
-                  >
-                    <ZoomIn className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
+              {/* Shelf Zoom In and Out Controls + Tour Button in Top Ribbon */}
+              <div className="flex items-center gap-2">
+                {activeTab === 'books' && (
+                  <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-stone-300/70 dark:border-amber-700/40 bg-white/80 dark:bg-black/40 shadow-2xs backdrop-blur-md">
+                    <button
+                      type="button"
+                      onClick={() => setShelfZoom((z) => Math.max(60, z - 10))}
+                      disabled={shelfZoom <= 60}
+                      className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                      title="Zoom out Shelf"
+                      aria-label="Zoom out shelf"
+                    >
+                      <ZoomOut className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShelfZoom(100)}
+                      className="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer flex items-center gap-1"
+                      title="Reset Shelf Zoom to 100%"
+                    >
+                      <span>Shelf {shelfZoom}%</span>
+                      {shelfZoom !== 100 && <RotateCcw className="w-2.5 h-2.5 opacity-70" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShelfZoom((z) => Math.min(160, z + 10))}
+                      disabled={shelfZoom >= 160}
+                      className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                      title="Zoom in Shelf"
+                      aria-label="Zoom in shelf"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+                <TourTriggerButton sectionId="shelf" />
+              </div>
             </header>
           )}
 

@@ -22,6 +22,7 @@ import {
   touchUploadedDocument,
   updateUploadedDocumentFolder,
 } from '../../services/uploadedFilesStore';
+import { useAutoSectionTour, TourTriggerButton } from '../common/ProductTour';
 import {
   Folder,
   FolderPlus,
@@ -114,6 +115,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
 }) => {
   const { driveAccount } = useAuth();
   const [activeTab, setActiveTab] = useState<'notes' | 'files'>('notes');
+  useAutoSectionTour('library');
   const [folders, setFolders] = useState<LibraryFolderItem[]>(() => getLibraryFolders());
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocumentRecord[]>(() =>
     getUploadedDocuments()
@@ -843,7 +845,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   return (
     <div className="themed-workspace-surface flex-1 h-full min-h-0 max-h-full w-full overflow-hidden flex flex-col bg-transparent">
       {/* Top Combined Folder & Quick Actions Sub-Ribbon (no duplicate Library label/icon) */}
-      <header className="themed-glass-bar shrink-0 px-3 sm:px-4 py-1.5 border-b border-stone-200/70 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-2">
+      <header
+        data-tour="library-browse-filter"
+        className="themed-glass-bar shrink-0 px-3 sm:px-4 py-1.5 border-b border-stone-200/70 dark:border-[#382518] bg-white/75 dark:bg-[#160f0a]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-2"
+      >
         {/* Category Switcher + Search + Quick Actions */}
         <div className="flex flex-wrap items-center gap-1.5 w-full justify-between sm:justify-start">
           <div className="flex items-center p-0.5 rounded-lg bg-stone-100 dark:bg-[#231912] border border-stone-200 dark:border-[#3a281b]">
@@ -916,6 +921,9 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
               </button>
             </>
           )}
+          <div className="ml-auto flex items-center">
+            <TourTriggerButton sectionId="library" />
+          </div>
         </div>
       </header>
 
@@ -989,6 +997,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
         {/* Folders Column */}
         <aside
+          data-tour="library-organize-manage"
           className={`shrink-0 max-h-40 md:max-h-none border-b md:border-b-0 md:border-r border-stone-200/80 dark:border-stone-800 bg-white/45 dark:bg-stone-900/65 overflow-y-auto custom-scrollbar transition-all ${
             isRailMinimized ? 'md:w-7 sm:w-8 px-0.5 py-2 flex flex-col justify-between h-full' : 'md:w-36 lg:w-40 p-2 sm:p-3 space-y-1.5'
           }`}
@@ -1097,7 +1106,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
         </aside>
 
         {/* Scrollable Viewport-Fitted Explorer Detail List */}
-        <div className="flex-1 min-w-0 min-h-0 flex flex-col p-3 sm:p-5 overflow-hidden">
+        <div
+          data-tour="library-preview-open"
+          className="flex-1 min-w-0 min-h-0 flex flex-col p-3 sm:p-5 overflow-hidden"
+        >
           {activeTab === 'notes' ? (
             filteredNotebooks.length === 0 ? (
               <div className="themed-glass-card max-w-md mx-auto my-auto p-8 rounded-3xl border border-stone-200 dark:border-[#382518] bg-white/80 dark:bg-[#1a120d]/90 text-center space-y-4 shadow-sm">

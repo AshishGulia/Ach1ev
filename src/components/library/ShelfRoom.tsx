@@ -3867,6 +3867,7 @@ function ShelfRow({
           </span>
 
           <span
+            data-tour={shelfIdx === 0 ? 'shelf-shift-racks' : undefined}
             style={{
               display: 'flex',
               gap: 4,
@@ -3991,6 +3992,7 @@ function ShelfRow({
             return (
               <div
                 key={b.id}
+                data-tour={shelfIdx === 0 && n === 0 ? 'shelf-book-text' : undefined}
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -4001,6 +4003,7 @@ function ShelfRow({
               <div
                 role="button"
                 tabIndex={0}
+                data-tour={shelfIdx === 0 && n === 0 ? 'shelf-pick-book' : undefined}
                 draggable={accessible}
                 onDragStart={(e) => {
                   if (!accessible) return;
@@ -4041,13 +4044,16 @@ function ShelfRow({
                 {accessible && onEditBookThumbnail && (
                   <button
                     type="button"
+                    data-tour={shelfIdx === 0 && n === 0 ? 'shelf-book-color' : undefined}
                     onClick={(e) => {
                       e.stopPropagation();
                       onEditBookThumbnail(shelf.id, b);
                     }}
                     title="Edit Cover Logo, Font, Colors or 100 Icons"
                     style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.85), 0 2px 4px rgba(0,0,0,0.6)' }}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 -left-2 w-6 h-6 rounded-full bg-amber-400 text-stone-950 border-2 border-white flex items-center justify-center z-30 cursor-pointer font-bold scale-110"
+                    className={`${
+                      shelfIdx === 0 && n === 0 ? 'opacity-90 group-hover:opacity-100' : 'opacity-0 group-hover:opacity-100'
+                    } transition-opacity absolute -top-2 -left-2 w-6 h-6 rounded-full bg-amber-400 text-stone-950 border-2 border-white flex items-center justify-center z-30 cursor-pointer font-bold scale-110`}
                   >
                     <Palette className="w-3 h-3 text-stone-950" />
                   </button>
@@ -4169,6 +4175,7 @@ function ShelfRow({
         {/* ALWAYS-VISIBLE Pinned Upload Document Button */}
         <button
           type="button"
+          data-tour={shelfIdx === 0 ? 'shelf-save-book' : undefined}
           onClick={() => onAddBook(shelf.id)}
           aria-label="Upload document to this shelf"
           title="Upload Document (PDF, Word, EPUB, Notes, Drive)"
@@ -5652,6 +5659,21 @@ export default function ShelfRoom({
 
   const idx = Math.max(0, Math.min(at, Math.max(data.length - 1, 0)));
   const current = data[idx] ?? data[0];
+
+  useEffect(() => {
+    const unlockForTour = (e: Event) => {
+      const detail = (e as CustomEvent<{ sectionId?: string }>).detail;
+      if (detail?.sectionId === 'shelf' && current?.id) {
+        setOpenMap((prev) => (prev[`${current.id}:top`] ? prev : { ...prev, [`${current.id}:top`]: true }));
+      }
+    };
+    window.addEventListener('achiev_start_tour', unlockForTour);
+    window.addEventListener('achiev_tour_step_change', unlockForTour);
+    return () => {
+      window.removeEventListener('achiev_start_tour', unlockForTour);
+      window.removeEventListener('achiev_tour_step_change', unlockForTour);
+    };
+  }, [current?.id]);
 
   const [internalShelfZoom, setInternalShelfZoom] = useState<number>(() => {
     try {

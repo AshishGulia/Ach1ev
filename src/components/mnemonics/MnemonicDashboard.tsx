@@ -4,6 +4,7 @@ import { SubjectCourse, SnippetScreenshot } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { getPlanLimits, openSubscriptionUpgradeModal } from '../../utils/subscriptionLimits';
 import { SmartDocumentFrame } from '../common/SmartDocumentFrame';
+import { useAutoSectionTour, TourTriggerButton } from '../common/ProductTour';
 import {
   Search,
   Sparkles,
@@ -624,6 +625,7 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
     return [];
   });
   const [activeFolderId, setActiveFolderId] = useState<string>('all');
+  useAutoSectionTour('mnemonics');
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
@@ -977,7 +979,7 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
         </section>
 
         {/* 2. Search & Action Controls Bar */}
-        <div className="mnemonic-actions">
+        <div className="mnemonic-actions" data-tour="mnemonics-create">
           <div className="mnemonic-search">
             <Search size={17} />
             <input
@@ -1043,6 +1045,8 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
             {canUseGeminiMnemonics ? <Sparkles size={16} /> : <Lock size={15} />}
             Create with Gemini
           </button>
+
+          <TourTriggerButton sectionId="mnemonics" />
         </div>
 
         {/* 3. Feedback Notification Banner */}
@@ -1592,7 +1596,7 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
               </div>
 
               {/* Folder Tabs Bar */}
-              <div className="subject-row">
+              <div className="subject-row" data-tour="mnemonics-subject-tags">
                 <button
                   type="button"
                   className={activeFolderId === 'all' ? 'active' : ''}
@@ -1659,7 +1663,7 @@ export const MnemonicDashboard: React.FC<MnemonicDashboardProps> = ({
                 })}
               </div>
 
-              <div className="mnemonic-list">
+              <div className="mnemonic-list" data-tour="mnemonics-quick-review">
                 {filteredItems.map((item) => {
                   const folderName = folders.find((f) => f.id === item.folderId)?.name;
                   return (

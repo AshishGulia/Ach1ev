@@ -127,6 +127,7 @@ import {
   PdfWorkspaceClipPayload,
   PdfWorkspaceTextPayload,
 } from '../PdfWorkspace';
+import { useAutoSectionTour, TourTriggerButton } from '../common/ProductTour';
 
 export interface AtelierCreateNoteProps {
   notebook?: Notebook;
@@ -5140,6 +5141,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     return padStyle;
   };
 
+  useAutoSectionTour('create_note');
+
   return (
     <div
       className={`atelier-note-root ${maximizedWindowId === 'note' ? 'is-note-fullscreen' : ''}`}
@@ -5147,7 +5150,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     >
       {/* 1. Shell Top Header Bar */}
       <header className="an-top">
-        <div className="an-title-wrap">
+        <div className="an-title-wrap" data-tour="create-note-save-organize">
           <input
             className="an-title-in"
             aria-label="Note title"
@@ -5159,49 +5162,51 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           />
         </div>
 
-        {/* Layout Switcher Segments - Focus & Split */}
-        <div className="an-seg layouts" role="group" aria-label="Workspace layout">
+        <div data-tour="create-note-pdf-workspace" className="inline-flex items-center gap-1.5 flex-wrap">
+          {/* Layout Switcher Segments - Focus & Split */}
+          <div className="an-seg layouts" role="group" aria-label="Workspace layout">
+            <button
+              type="button"
+              className="an-layout-toggle-btn"
+              aria-pressed={layout === 'focus'}
+              onClick={() => {
+                setLayout('focus');
+                setMaximizedWindowId(null);
+              }}
+              title="Focus — note only (Default)"
+            >
+              <Square className="w-3.5 h-3.5" />
+              <span>Focus</span>
+            </button>
+            <button
+              type="button"
+              className="an-layout-toggle-btn"
+              aria-pressed={layout === 'split'}
+              onClick={() => {
+                setLayout('split');
+                setMaximizedWindowId(null);
+              }}
+              title="Split — documents beside note"
+            >
+              <Columns2 className="w-3.5 h-3.5" />
+              <span>Split</span>
+            </button>
+          </div>
+
+          {/* Open Book Button in Header */}
           <button
-            type="button"
-            className="an-layout-toggle-btn"
-            aria-pressed={layout === 'focus'}
+            className="an-btn flex items-center gap-1"
+            style={{ borderColor: 'var(--an-brass)', color: 'var(--an-brass)' }}
             onClick={() => {
-              setLayout('focus');
-              setMaximizedWindowId(null);
+              setBookPickerTab('shelf');
+              setIsBookPickerOpen(true);
             }}
-            title="Focus — note only (Default)"
+            title="Open book in side add-on window beside note"
           >
-            <Square className="w-3.5 h-3.5" />
-            <span>Focus</span>
-          </button>
-          <button
-            type="button"
-            className="an-layout-toggle-btn"
-            aria-pressed={layout === 'split'}
-            onClick={() => {
-              setLayout('split');
-              setMaximizedWindowId(null);
-            }}
-            title="Split — documents beside note"
-          >
-            <Columns2 className="w-3.5 h-3.5" />
-            <span>Split</span>
+            <BookOpen className="w-3.5 h-3.5" />
+            <span className="lbl">Side Book Window</span>
           </button>
         </div>
-
-        {/* Open Book Button in Header */}
-        <button
-          className="an-btn flex items-center gap-1"
-          style={{ borderColor: 'var(--an-brass)', color: 'var(--an-brass)' }}
-          onClick={() => {
-            setBookPickerTab('shelf');
-            setIsBookPickerOpen(true);
-          }}
-          title="Open book in side add-on window beside note"
-        >
-          <BookOpen className="w-3.5 h-3.5" />
-          <span className="lbl">Side Book Window</span>
-        </button>
 
         {/* Attach Button in Header */}
         <button
@@ -5225,6 +5230,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         >
           <Layers className="w-3.5 h-3.5 text-[#A47C43]" />
         </button>
+
+        {/* Interactive Tour Button */}
+        <TourTriggerButton sectionId="create_note" />
       </header>
 
       {/* Subwindow Dock: Appears when any book or note is minimized or closed (hidden in note fullscreen) */}
@@ -5701,6 +5709,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             {/* Single Slideable Basic Ribbon + Add Tools + More (always visible in normal & fullscreen) */}
             <div
               className="an-note-ribbon"
+              data-tour="create-note-editor"
               role="toolbar"
               aria-label="Note formatting and features"
               onMouseDown={(e) => {
@@ -5744,6 +5753,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               </button>
 
               {/* Integrated PenStudio Split Pen Button + Down-Arrow Supplement (Colors, Pen Types & Width) */}
+              <div data-tour="create-note-pen-studio" className="inline-flex items-center gap-1 shrink-0">
               <PenStudioToolbar
                 activeMode={penMode}
                 onSelectMode={(nextMode) => {
@@ -5875,8 +5885,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                   </div>
                 )}
               </div>
-
-
+              </div>
 
               <button
                 type="button"
@@ -5889,20 +5898,32 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               </button>
 
               <div className="an-ribbon-scroll" ref={ribbonScrollRef}>
-                {layout !== 'focus' && visiblePanes.length > 0 && (
-                  <button
-                    type="button"
-                    className="an-ribbon-feat"
-                    title="Take a Vector SVG screenshot of the open side book & copy to paper"
-                    onClick={handleCaptureBookVectorScreenshot}
-                  >
-                    <Camera className="w-4 h-4 text-[#8f5f2c] dark:text-[#c49257]" />
-                    <span>Screenshot</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  data-tour="create-note-pdf-clipping"
+                  className="an-ribbon-feat"
+                  title={
+                    layout !== 'focus' && visiblePanes.length > 0
+                      ? 'Take a Vector SVG screenshot or pen-boundary clip from the open side book into your note'
+                      : 'Open a Side Book PDF to clip diagrams, pen-boundary regions, or extract text into your note'
+                  }
+                  onClick={() => {
+                    if (layout !== 'focus' && visiblePanes.length > 0) {
+                      handleCaptureBookVectorScreenshot();
+                    } else {
+                      setBookPickerTab('shelf');
+                      setIsBookPickerOpen(true);
+                      showToast('Select a textbook PDF to clip diagrams or extract text into your note');
+                    }
+                  }}
+                >
+                  <Camera className="w-4 h-4 text-[#8f5f2c] dark:text-[#c49257]" />
+                  <span>Clip / Screenshot</span>
+                </button>
 
                 <button
                   type="button"
+                  data-tour="create-note-voice-audio"
                   className={`an-icon-btn relative ${isRecordingVoice ? 'text-red-600 dark:text-red-400 font-bold' : ''}`}
                   title={
                     activePlanLimits.canRecordVoiceNotes
@@ -6354,6 +6375,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
               <div className="an-ribbon-pin-right">
                 <button
                   type="button"
+                  data-tour="create-note-callouts"
                   className="an-btn"
                   style={{ padding: '4px 9px', fontSize: 11.5 }}
                   onClick={() => setIsToolsOpen(true)}
@@ -6795,6 +6817,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                   <span className="text-xs font-mono opacity-70">{todayDate}</span>
                                   <button
                                     type="button"
+                                    data-tour="create-note-flashcards-linking"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       openLinkPagesDrawerFor(idx);
@@ -7105,6 +7128,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 {/* Top-Right Paper Quick Tools: Linked Page Badges, Speech to Text & Link Page (protected from pen drawing, matching page color with contrasting text) */}
                 <div
                   className="an-sheet-quick-tools"
+                  data-tour="create-note-flashcards-linking"
                   contentEditable={false}
                   onPointerDown={(e) => e.stopPropagation()}
                   onPointerDownCapture={(e) => e.stopPropagation()}

@@ -33,7 +33,9 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
+  HelpCircle,
 } from 'lucide-react';
+import { triggerSectionTour, type TourSectionId } from './ProductTour';
 import {
   FocusTimerState,
   GOALS_UPDATED_EVENT,
@@ -784,75 +786,34 @@ export const WindowsHeader: React.FC<WindowsHeaderProps> = ({
           </div>
         )}
 
-        {/* Supabase Realtime Sync + Personal Google Drive Status Pill (left of Sounds per user request) */}
+        {/* Interactive Section / Dashboard Tour (? / Guide) Button in Top Ribbon (replaces Google Drive icon button) */}
         <button
           type="button"
           onClick={() => {
-            if (isSignedInAccount) {
-              if (onOpenCloudSettings) onOpenCloudSettings();
-              else onOpenSettings();
-            } else {
-              openAuthModal();
-            }
+            const viewToTourMap: Record<string, TourSectionId> = {
+              home: 'cockpit',
+              notebooks: 'create_note',
+              'make-note': 'create_note',
+              library: 'shelf',
+              'my-library': 'library',
+              mnemonics: 'mnemonics',
+              goals: 'goals',
+            };
+            const targetTour: TourSectionId = viewToTourMap[activeView] || 'cockpit';
+            triggerSectionTour(targetTour);
           }}
           title={
-            user
-              ? `Cloud Account: ${user.email || 'Signed In'}${
-                  lastSyncedAt ? ` · Last synced at ${new Date(lastSyncedAt).toLocaleTimeString()}` : ''
-                }${driveAccount.connected ? ` · Drive: ${driveAccount.email || 'Connected'}` : ' · Click to configure Drive'}`
-              : googleUser
-              ? `Google Account: ${googleUser.email}${
-                  driveAccount.connected ? ` · Drive: ${driveAccount.folderName || 'Connected'}` : ' · Click to manage Cloud & Drive'
-                }`
-              : phoneUser
-              ? `Mobile Account: ${phoneUser.phone} · Verified OTP Session`
-              : 'Currently in Local Mode · Click to Sign In with Google, Phone OTP or Email'
+            activeView === 'home'
+              ? 'Dashboard Tour (Interactive Guide)'
+              : `Replay ${getViewTitle()} Interactive Tour`
           }
-          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border text-[10.5px] sm:text-[11px] font-medium transition-all cursor-pointer ${
-            isSignedInAccount
-              ? user && syncStatus === 'error'
-                ? 'bg-[#7f1d1d]/15 border-[#962d32]/45 text-[#7f1d1d] dark:text-[#d97074]'
-                : 'themed-soft-pill bg-amber-500/10 hover:bg-amber-500/15 border-amber-600/30 text-[#6e4520] dark:text-amber-300'
-              : 'bg-stone-100 hover:bg-stone-200/80 dark:bg-[#211711] dark:hover:bg-[#2b1e15] border-stone-200/80 dark:border-[#382518] text-stone-600 dark:text-[#d8c7b0]'
-          }`}
+          aria-label="Open interactive section tour guide"
+          className="themed-soft-pill flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border bg-[#A47C43]/12 hover:bg-[#A47C43]/22 border-[#A47C43]/40 text-[#6e4520] dark:text-amber-300 text-[10.5px] sm:text-[11px] font-semibold transition-all cursor-pointer active:scale-95 shadow-2xs"
         >
-          {user ? (
-            syncStatus === 'syncing' || syncStatus === 'connecting' ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-500 shrink-0" />
-            ) : syncStatus === 'error' ? (
-              <CloudOff className="w-3.5 h-3.5 shrink-0" />
-            ) : (
-              <Cloud className="w-3.5 h-3.5 text-[#A47C43] dark:text-amber-400 shrink-0" />
-            )
-          ) : googleUser || phoneUser ? (
-            <Cloud className="w-3.5 h-3.5 text-[#A47C43] dark:text-amber-400 shrink-0" />
-          ) : (
-            <CloudOff className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-          )}
+          <HelpCircle className="w-3.5 h-3.5 text-[#A47C43] dark:text-amber-400 shrink-0" />
           <span className="font-mono font-semibold whitespace-nowrap">
-            {user
-              ? syncStatus === 'syncing'
-                ? 'Syncing'
-                : syncStatus === 'connecting'
-                ? 'Connecting'
-                : syncStatus === 'error'
-                ? 'Sync Issue'
-                : 'Live Sync'
-              : googleUser
-              ? googleUser.name?.split(' ')[0] || 'Google'
-              : phoneUser
-              ? phoneUser.phone
-              : 'Sign In'}
+            {activeView === 'home' ? 'Tour' : 'Guide'}
           </span>
-          {driveAccount.connected && (
-            <span
-              className="hidden sm:flex ml-0.5 pl-1.5 border-l border-current/25 items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300"
-              title={`Personal Google Drive Vault Connected (${driveAccount.folderName || 'Achiev Clinical Library'})`}
-            >
-              <HardDrive className="w-3 h-3" />
-              <span className="hidden lg:inline">Drive</span>
-            </span>
-          )}
         </button>
 
         {/* 20 Soothing Sounds Mini Player (Icon only per user instruction: click -> opens list -> choose -> minimizes -> active icon -> click again to stop directly) */}
@@ -1044,6 +1005,7 @@ export const WindowsHeader: React.FC<WindowsHeaderProps> = ({
 
         {/* Prominent Eye Logo Rest Button (Warm Caramel/Amber theme-matched) */}
         <button
+          data-tour="cockpit-timers"
           onClick={onTriggerEyeBreak}
           title={`20-20-20 Ocular Rest Timer (${breakTimerCountdown || 'Rest'} remaining) - Click for Eye Rest Timer & Settings`}
           className="themed-soft-pill flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-[#A47C43]/15 hover:bg-[#A47C43]/25 text-[#6e4520] dark:text-amber-300 border border-[#A47C43]/40 transition-all cursor-pointer hover:scale-105 active:scale-95 shadow-2xs"
