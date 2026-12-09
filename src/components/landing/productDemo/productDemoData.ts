@@ -3,6 +3,7 @@ import {
   BookOpenText,
   CalendarDays,
   Cat,
+  Coffee,
   Layers,
   PenTool,
   Palette,
@@ -33,28 +34,32 @@ export interface DemoScene {
   title: string;
   caption: string;
   hint: string;
+  photoUrl: string;
+  tag: string;
   tablet: { heading: string; subheading: string; cards: [string, string, string]; anchor: DemoAnchor };
   laptop: { heading: string; crumb: string; panels: [DemoPanel, DemoPanel, DemoPanel]; anchor: DemoAnchor };
 }
 
 /* Default Theme 1 Sidebar & Accent Palette (Walnut #18110c + Heritage Brass #A47C43 + Archival Sage #5B6D5B) */
 const cockpit: DemoSection = { key: 'cockpit', label: 'Cockpit', icon: Sparkles, accent: '#A47C43' };
-const read: DemoSection = { key: 'read', label: 'Read', icon: BookOpenText, accent: '#8F5F2C' };
 const notes: DemoSection = { key: 'notes', label: 'Create Note', icon: PenTool, accent: '#7D552A' };
-const calendar: DemoSection = { key: 'calendar', label: 'Calendar', icon: CalendarDays, accent: '#5B6D5B' };
+const read: DemoSection = { key: 'read', label: 'Read', icon: BookOpenText, accent: '#8F5F2C' };
 const shelf: DemoSection = { key: 'shelf', label: 'Shelf', icon: Cat, accent: '#A47C43' };
-const mnemonics: DemoSection = { key: 'mnemonics', label: 'Mnemonics', icon: Layers, accent: '#8F5F2C' };
+const mnemonics: DemoSection = { key: 'mnemonics', label: 'Flowcharts', icon: Layers, accent: '#8F5F2C' };
+const leisure: DemoSection = { key: 'leisure', label: 'Leisure', icon: Coffee, accent: '#A47C43' };
+const calendar: DemoSection = { key: 'calendar', label: 'Calendar', icon: CalendarDays, accent: '#5B6D5B' };
 const hub: DemoSection = { key: 'hub', label: "Achiever's Hub", icon: Users, accent: '#5B6D5B' };
 const themes: DemoSection = { key: 'themes', label: 'Themes', icon: Palette, accent: '#A47C43' };
 const settings: DemoSection = { key: 'settings', label: 'Settings', icon: Settings, accent: '#775734' };
 
 export const DEMO_SECTIONS: DemoSection[] = [
   cockpit,
-  read,
   notes,
-  calendar,
+  read,
   shelf,
   mnemonics,
+  leisure,
+  calendar,
   hub,
   themes,
   settings,
@@ -66,6 +71,8 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Default Theme 1 · Cockpit Dashboard',
     caption: 'Trackers, Academic Calendar, 3D yellow Tasks sticky note, Reminders, and Favourites on Heritage Ivory.',
     hint: 'Click + to log tracker progress',
+    photoUrl: '/assets/aistudio/Screenshot__561__26df074b.png',
+    tag: 'Cockpit Dashboard',
     tablet: {
       heading: 'Cockpit · Today',
       subheading: 'Daily MCQ · Image Qs · 05:00:00',
@@ -99,10 +106,51 @@ export const DEMO_SCENES: DemoScene[] = [
     },
   },
   {
+    section: notes,
+    title: 'Create Note · Pen Studio & Ruled Paper',
+    caption: 'Write on continuous thin-ruled ivory paper with GoodNotes-style stylus drawing, formula tools, and highlighters.',
+    hint: 'Save Note directly to your cloud notebooks',
+    photoUrl: '/assets/aistudio/Screenshot_2026-12-08_204730_61569efe.png',
+    tag: 'Create Note & Pen Studio',
+    tablet: {
+      heading: 'Create Note & Pen Studio',
+      subheading: 'Ruled Thin · GoodNotes Canvas & Stylus',
+      cards: ['Autonomic Drugs Comparison', 'Lines: Full page continuous', 'Save Note to Shelf'],
+      anchor: 2,
+    },
+    laptop: {
+      heading: 'Untitled Clinical Note',
+      crumb: 'Create Note · Ruled Paper',
+      panels: [
+        {
+          title: 'Shelf Book Reference',
+          badge: 'Open beside note',
+          kind: 'split-left',
+          rows: ['KDT Essentials Pharmacology', 'Ch. 8 · Cholinergic Antagonists', 'Snip diagram onto paper'],
+        },
+        {
+          title: 'Ruled Sheet',
+          badge: 'Save Note',
+          kind: 'note-paper',
+          rows: ['Atropine · M1-M5 competitive block', 'Mydriasis, dry mouth, tachycardia', 'Antidote: Physostigmine passes BBB'],
+        },
+        {
+          title: 'Smart Tools',
+          badge: 'Ribbon',
+          kind: 'settings',
+          rows: ['Font & Highlight palette', 'Lines & Red Margin toggle', 'Picture-to-Table extractor'],
+        },
+      ],
+      anchor: 1,
+    },
+  },
+  {
     section: read,
     title: 'Side-by-Side Reading Studio',
     caption: 'Compare your main textbook beside an attached PDF, EPUB, or Drive file with the live resize joystick.',
     hint: 'Snip quote straight into Create Note',
+    photoUrl: '/assets/aistudio/Screenshot_2026-12-09_194048_12e68d59.png',
+    tag: 'Reading Studio & Split PDF',
     tablet: {
       heading: 'Read Studio · Split View',
       subheading: 'Day · Sepia · Night · Ink controls',
@@ -136,84 +184,12 @@ export const DEMO_SCENES: DemoScene[] = [
     },
   },
   {
-    section: notes,
-    title: 'Create Note · Book Beside Ruled Paper',
-    caption: 'Write on continuous full-page thin-ruled ivory paper with shelf reference open beside you and Picture-to-Table.',
-    hint: 'Save Note directly to your cloud notebooks',
-    tablet: {
-      heading: 'Create Note',
-      subheading: 'Ruled Thin · Domine & Caveat Brush',
-      cards: ['Autonomic Drugs Comparison', 'Lines: Full page continuous', 'Save Note to Shelf'],
-      anchor: 2,
-    },
-    laptop: {
-      heading: 'Untitled Clinical Note',
-      crumb: 'Create Note · Ruled Paper',
-      panels: [
-        {
-          title: 'Shelf Book Reference',
-          badge: 'Open beside note',
-          kind: 'split-left',
-          rows: ['KDT Essentials Pharmacology', 'Ch. 8 · Cholinergic Antagonists', 'Snip diagram onto paper'],
-        },
-        {
-          title: 'Ruled Sheet',
-          badge: 'Save Note',
-          kind: 'note-paper',
-          rows: ['Atropine · M1-M5 competitive block', 'Mydriasis, dry mouth, tachycardia', 'Antidote: Physostigmine passes BBB'],
-        },
-        {
-          title: 'Smart Tools',
-          badge: 'Ribbon',
-          kind: 'settings',
-          rows: ['Font & Highlight palette', 'Lines & Red Margin toggle', 'Picture-to-Table extractor'],
-        },
-      ],
-      anchor: 1,
-    },
-  },
-  {
-    section: calendar,
-    title: 'Academic Calendar & Habit Trackers',
-    caption: 'Keep clinical ward postings, subject revision goals, and countdown deadlines unified inside Cockpit.',
-    hint: 'Switch weekly date pills or add new task',
-    tablet: {
-      heading: 'Calendar & Trackers',
-      subheading: 'NEET-PG Countdown · 42 days',
-      cards: ['Mon · Surgery Ward Posting', 'Tue · Pharmacology Revision', '5-day MCQ streak active'],
-      anchor: 0,
-    },
-    laptop: {
-      heading: 'Calendar & Trackers',
-      crumb: 'Roster · Trackers',
-      panels: [
-        {
-          title: 'Daily Trackers',
-          badge: '3 active',
-          kind: 'tracker',
-          rows: ['Daily MCQ: 32 / 40 done (80%)', 'Image Questions: 14 / 20 done', 'Focus Timer: 05:00:00 target'],
-        },
-        {
-          title: 'Clinical Postings',
-          badge: 'This week',
-          kind: 'calendar',
-          rows: ['08:00 AM · General Medicine', '11:30 AM · Case Presentation', '04:00 PM · ECG Interpretation'],
-        },
-        {
-          title: 'Exam Countdown',
-          badge: 'Pinned',
-          kind: 'reminders',
-          rows: ['Final Proff · 42 days left', 'Grand Test 04 · Sunday 9 AM', 'Daily Study Goal · 6.5 hrs'],
-        },
-      ],
-      anchor: 0,
-    },
-  },
-  {
     section: shelf,
     title: '3D Bookshelf · Almirah Bay',
     caption: 'Open Classic Walnut, Creamy Caramel glass doors, Vanilla bi-fold, or the Obsidian vault with your walking study cat.',
     hint: 'Click glass door to unlock and open shelf',
+    photoUrl: '/assets/aistudio/Screenshot__588__29b28799.png',
+    tag: '3D Almirah Shelf',
     tablet: {
       heading: 'Shelf · Classic Walnut',
       subheading: 'Upper 2 sections · Lower cabinet',
@@ -251,6 +227,8 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Mnemonics & Diagnostic Flowcharts',
     caption: 'Organize high-yield recall folders and zoomable clinical algorithm trees with peer-reviewed source links.',
     hint: 'Switch between Tree canvas and Info view',
+    photoUrl: '/assets/aistudio/Screenshot__584__0eafb9e4.png',
+    tag: 'Flowchart Builder',
     tablet: {
       heading: 'Mnemonics & Flowcharts',
       subheading: 'Tree canvas · Pinch-zoomable',
@@ -284,10 +262,90 @@ export const DEMO_SCENES: DemoScene[] = [
     },
   },
   {
+    section: leisure,
+    title: 'Leisure Mode & Decompression Lab',
+    caption: 'Calm sensory deprivation, 20-20-20 ocular rest alerts, ambient soundscapes, and favorite relaxation wings.',
+    hint: 'Toggle soundscapes and relax breaks',
+    photoUrl: '/assets/aistudio/Screenshot_2026-12-09_194212_e572baa6.png',
+    tag: 'Leisure & Eye Rest',
+    tablet: {
+      heading: 'Leisure & Decompression',
+      subheading: 'Soundscapes · Eye rest timer',
+      cards: ['20-20-20 Eye Rest countdown', 'Forest Rain ambient audio', 'Pinned favourite relaxation wings'],
+      anchor: 1,
+    },
+    laptop: {
+      heading: 'Decompression Lab',
+      crumb: 'Leisure · Soundscapes',
+      panels: [
+        {
+          title: 'Ocular Health',
+          badge: 'Active',
+          kind: 'reminders',
+          rows: ['20-20-20 Alert every 20m', 'Micro-nap timer 15m', 'Desk Reset Ritual'],
+        },
+        {
+          title: 'Ambient Audio',
+          badge: '10 Tracks',
+          kind: 'feed',
+          rows: ['Pink & Brown Noise', 'Rain on Library Skylight', 'Mahogany Study Atmosphere'],
+        },
+        {
+          title: 'Cognitive Fun',
+          badge: 'Puzzles',
+          kind: 'sticky',
+          rows: ['Medical Trivia · 5 mod', 'Spatial Memory Matrix', 'Logic Puzzles & Chess'],
+        },
+      ],
+      anchor: 1,
+    },
+  },
+  {
+    section: calendar,
+    title: 'Academic Calendar & Habit Trackers',
+    caption: 'Keep clinical ward postings, subject revision goals, and countdown deadlines unified inside Cockpit.',
+    hint: 'Switch weekly date pills or add new task',
+    photoUrl: '/assets/aistudio/Screenshot__561__26df074b.png',
+    tag: 'Calendar & Trackers',
+    tablet: {
+      heading: 'Calendar & Trackers',
+      subheading: 'NEET-PG Countdown · 42 days',
+      cards: ['Mon · Surgery Ward Posting', 'Tue · Pharmacology Revision', '5-day MCQ streak active'],
+      anchor: 0,
+    },
+    laptop: {
+      heading: 'Calendar & Trackers',
+      crumb: 'Roster · Trackers',
+      panels: [
+        {
+          title: 'Daily Trackers',
+          badge: '3 active',
+          kind: 'tracker',
+          rows: ['Daily MCQ: 32 / 40 done (80%)', 'Image Questions: 14 / 20 done', 'Focus Timer: 05:00:00 target'],
+        },
+        {
+          title: 'Clinical Postings',
+          badge: 'This week',
+          kind: 'calendar',
+          rows: ['08:00 AM · General Medicine', '11:30 AM · Case Presentation', '04:00 PM · ECG Interpretation'],
+        },
+        {
+          title: 'Exam Countdown',
+          badge: 'Pinned',
+          kind: 'reminders',
+          rows: ['Final Proff · 42 days left', 'Grand Test 04 · Sunday 9 AM', 'Daily Study Goal · 6.5 hrs'],
+        },
+      ],
+      anchor: 0,
+    },
+  },
+  {
     section: hub,
     title: "Achiever's Hub · Study Circles",
     caption: 'Collaborate inside subject circles, post high-yield clinical pearls, and save classmates notes straight to yours.',
     hint: 'Save clinical pearl to your notebook',
+    photoUrl: '/assets/aistudio/Screenshot__561__26df074b.png',
+    tag: "Achiever's Hub",
     tablet: {
       heading: "Achiever's Hub",
       subheading: 'Medical study circles',
@@ -325,6 +383,8 @@ export const DEMO_SCENES: DemoScene[] = [
     title: '5 Scenic Themes & 10 Abstract Wallpapers',
     caption: 'Pair Default Theme 1 Walnut & Ivory or 4 curated palettes with 5 Dark and 5 Light abstract wallpapers.',
     hint: 'Preview Day Sun or Night Moon backdrop',
+    photoUrl: '/assets/aistudio/theme_1_dark_6824bab3.webp',
+    tag: 'Themes & Wallpapers',
     tablet: {
       heading: 'Themes & Wallpapers',
       subheading: '5 Dark · 5 Light abstract presets',
@@ -366,6 +426,8 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Settings, Google Drive & Plans',
     caption: 'Customize sidebar order, connect Google Drive for large medical PDFs, and manage Achiev Pro via UPI or Card.',
     hint: 'Manage Profile, Cloud, Sidebar & Plans',
+    photoUrl: '/assets/aistudio/Screenshot__561__26df074b.png',
+    tag: 'Settings & Cloud Vault',
     tablet: {
       heading: 'Settings',
       subheading: 'Profile · Cloud · Sidebar · Goals · Plans',

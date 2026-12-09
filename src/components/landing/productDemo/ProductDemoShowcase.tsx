@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Sparkles,
 } from 'lucide-react';
 import { DEMO_SCENES } from './productDemoData';
 import { LaptopFrame, TabletFrame } from './ProductDemoDevices';
@@ -171,6 +172,8 @@ const prefersReducedMotion = () =>
 
 export const ProductDemoShowcase: React.FC = () => {
   const total = DEMO_SCENES.length;
+  const [laptopIdx, setLaptopIdx] = useState(0);
+  const [userInteractedLaptop, setUserInteractedLaptop] = useState(false);
   const [tabletIdx, setTabletIdx] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
@@ -180,6 +183,7 @@ export const ProductDemoShowcase: React.FC = () => {
   const [showAboutInfo, setShowAboutInfo] = useState(false);
   const bulletsSectionRef = useRef<HTMLDivElement | null>(null);
 
+  const laptopScene = DEMO_SCENES[laptopIdx] || DEMO_SCENES[0]!;
   const tabletScene = DEMO_SCENES[tabletIdx]!;
   const activePhoto = STUDY_GALLERY_PHOTOS[activePhotoIdx] || STUDY_GALLERY_PHOTOS[0]!;
 
@@ -204,12 +208,20 @@ export const ProductDemoShowcase: React.FC = () => {
   }, [bulletsVisible]);
 
   useEffect(() => {
+    if (prefersReducedMotion() || userInteractedLaptop) return;
+    const id = window.setInterval(() => {
+      setLaptopIdx((i) => (i + 1) % 6);
+    }, SCENE_MS + 500);
+    return () => window.clearInterval(id);
+  }, [userInteractedLaptop]);
+
+  useEffect(() => {
     if (prefersReducedMotion()) return;
     const id = window.setInterval(() => {
-      setTabletIdx((i) => (i + 1) % total);
+      setTabletIdx((i) => (i + 1) % 6);
     }, SCENE_MS);
     return () => window.clearInterval(id);
-  }, [total]);
+  }, []);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -219,8 +231,8 @@ export const ProductDemoShowcase: React.FC = () => {
     return () => window.clearTimeout(id);
   }, [activePhotoIdx]);
 
-  const prevTablet = () => setTabletIdx((i) => (i - 1 + total) % total);
-  const nextTablet = () => setTabletIdx((i) => (i + 1) % total);
+  const prevTablet = () => setTabletIdx((i) => (i - 1 + 6) % 6);
+  const nextTablet = () => setTabletIdx((i) => (i + 1) % 6);
 
   return (
     <section
@@ -237,9 +249,9 @@ export const ProductDemoShowcase: React.FC = () => {
       {/* Main Content Container Stretching Smoothly Through the 6× Merge Band */}
       <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-16 sm:pt-24 space-y-16 sm:space-y-24">
 
-      {/* ═══════════════ 1. MACBOOK PRO SHOWCASE (SINGLE CLEAN HEADER + SUBTITLE) ═══════════════ */}
+      {/* ═══════════════ 1. MACBOOK PRO SHOWCASE (INTERACTIVE FEATURE TABS + STATIC SCREENSHOTS) ═══════════════ */}
       <div>
-        <div className="max-w-3xl mx-auto text-center px-3 mb-8 sm:mb-10 space-y-3">
+        <div className="max-w-3xl mx-auto text-center px-3 mb-6 sm:mb-8 space-y-3">
           <h2
             id="product-demo-heading"
             className="text-2xl sm:text-4xl font-bold text-[#fffaf0] leading-tight text-balance drop-shadow-[0_2px_12px_rgba(6,2,0,0.85)]"
@@ -251,8 +263,44 @@ export const ProductDemoShowcase: React.FC = () => {
           </p>
         </div>
 
+        {/* Feature Tabs Bar for Laptop Mockup */}
+        <div className="flex flex-wrap items-center justify-center gap-2 max-w-4xl mx-auto px-2 mb-4">
+          {DEMO_SCENES.slice(0, 6).map((sc, idx) => {
+            const active = idx === laptopIdx;
+            const Icon = sc.section.icon;
+            return (
+              <button
+                key={sc.section.key}
+                type="button"
+                onClick={() => {
+                  setUserInteractedLaptop(true);
+                  setLaptopIdx(idx);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#d4af37]/25 border-[#d4af37] text-[#fff8ea] ring-1 ring-[#d4af37]/50 shadow-md scale-[1.02]'
+                    : 'bg-[#1a0c06]/70 border-[#5a2f15]/50 text-[#e6d0b5] hover:bg-[#2b1409] hover:border-[#8f5223]'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#ffd899]' : 'text-[#a67c52]'}`} />
+                <span>{sc.tag || sc.section.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Feature Headline & Caption */}
+        <div className="text-center max-w-2xl mx-auto px-3 mb-6 space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#f5d093] drop-shadow-[0_1px_4px_rgba(8,2,0,0.8)]">
+            {laptopScene.title}
+          </p>
+          <p className="text-xs sm:text-sm text-[#f5e3c6] leading-relaxed drop-shadow-[0_1px_6px_rgba(8,2,0,0.8)]">
+            {laptopScene.caption}
+          </p>
+        </div>
+
         <div className="min-w-0 py-2">
-          <LaptopFrame />
+          <LaptopFrame scene={laptopScene} />
         </div>
       </div>
 
@@ -349,7 +397,7 @@ export const ProductDemoShowcase: React.FC = () => {
       <div>
         <div
           key={tabletScene.section.key}
-          className="space-y-2 text-center mb-6 sm:mb-8 max-w-2xl mx-auto px-3 animate-[pdsFade_320ms_ease-out] motion-reduce:animate-none"
+          className="space-y-2 text-center mb-4 sm:mb-6 max-w-2xl mx-auto px-3 animate-[pdsFade_320ms_ease-out] motion-reduce:animate-none"
         >
           <h3 className="text-lg sm:text-2xl font-bold text-[#fffaf0] leading-[1.25] text-balance drop-shadow-[0_2px_10px_rgba(10,3,0,0.85)]">
             {tabletScene.title}
@@ -357,6 +405,29 @@ export const ProductDemoShowcase: React.FC = () => {
           <p className="text-sm font-medium text-[#f5e3c6] leading-relaxed max-w-xl mx-auto drop-shadow-[0_1px_8px_rgba(10,3,0,0.8)]">
             {tabletScene.caption}
           </p>
+        </div>
+
+        {/* Feature Tabs Bar for Tablet Mockup */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-3xl mx-auto px-2 mb-6">
+          {DEMO_SCENES.slice(0, 6).map((sc, idx) => {
+            const active = idx === tabletIdx;
+            const Icon = sc.section.icon;
+            return (
+              <button
+                key={sc.section.key}
+                type="button"
+                onClick={() => setTabletIdx(idx)}
+                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#d4af37]/25 border-[#d4af37] text-[#fff8ea] ring-1 ring-[#d4af37]/50 shadow-sm scale-[1.02]'
+                    : 'bg-[#180904]/70 border-[#5a2f15]/45 text-[#dfc3a4] hover:bg-[#2a1106]'
+                }`}
+              >
+                <Icon className={`w-3 h-3 ${active ? 'text-[#ffd899]' : 'text-[#9c7148]'}`} />
+                <span>{sc.tag || sc.section.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] sm:grid-cols-[76px_minmax(0,1fr)_76px] items-stretch">

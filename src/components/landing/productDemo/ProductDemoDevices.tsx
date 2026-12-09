@@ -893,148 +893,125 @@ const TabletAppContent: React.FC<{
   );
 };
 
-/* Latest Apple MacBook Pro Frame matching Default Theme 1 Light Mode */
+/* Latest Apple MacBook Pro Frame with High-Res Static Feature Photo */
 export const LaptopFrame: React.FC<{
   scene?: DemoScene;
+  photoUrl?: string;
+  alt?: string;
   onSelectSection?: (idx: number) => void;
-}> = () => {
+}> = ({ scene, photoUrl, alt }) => {
+  const displayPhoto = photoUrl || scene?.photoUrl || '/assets/aistudio/Screenshot__561__26df074b.png';
+  const displayAlt = alt || scene?.title || 'Achiev workspace showcase on MacBook Pro';
+  const [imgFailed, setImgFailed] = useState(false);
+
   return (
-    <div className="w-full max-w-[760px] mx-auto flex flex-col items-center select-none bg-transparent relative">
-      <img
-        src="/assets/aistudio/achiev_laptop_showcase.webp"
-        alt="Achiev Med Notes workspace showcase on floating MacBook Pro"
-        width={760}
-        height={498}
-        decoding="async"
-        className="w-full h-auto block bg-transparent select-none drop-shadow-[0_26px_48px_rgba(0,0,0,0.68)]"
+    <div className="w-full max-w-[840px] mx-auto select-none flex flex-col items-center">
+      {/* MacBook Pro Display Lid */}
+      <div className="w-full relative rounded-t-[18px] sm:rounded-t-[22px] bg-[#0d0d10] p-[7px] sm:p-[10px] pb-0 shadow-[0_28px_60px_rgba(0,0,0,0.72)] border border-white/10 ring-1 ring-black/90">
+        {/* Top-Bezel FaceTime HD Camera Notch */}
+        <div
+          aria-hidden="true"
+          className="absolute top-[7px] sm:top-[10px] left-1/2 -translate-x-1/2 z-20 h-3 sm:h-3.5 w-20 sm:w-24 rounded-b-md bg-[#0d0d10] flex items-center justify-center gap-1.5 pointer-events-none"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-[#18262e] ring-1 ring-[#081318]" />
+          <span className="h-1 w-1 rounded-full bg-[#055c2f]/70" />
+        </div>
+
+        {/* 16:10 Liquid Retina Screen Bezel */}
+        <div className="relative aspect-[16/10] overflow-hidden rounded-t-[6px] sm:rounded-t-[10px] bg-[#050302]">
+          {!imgFailed ? (
+            <img
+              key={displayPhoto}
+              src={displayPhoto}
+              alt={displayAlt}
+              loading="lazy"
+              decoding="async"
+              onError={() => setImgFailed(true)}
+              className="w-full h-full object-cover object-top block transition-opacity duration-300"
+            />
+          ) : (
+            <img
+              src="/assets/aistudio/achiev_laptop_showcase.webp"
+              alt={displayAlt}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover object-top block"
+            />
+          )}
+
+          {/* Quiet-Luxury Glass Reflection Highlight */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.02] to-white/[0.06]"
+          />
+        </div>
+      </div>
+
+      {/* MacBook Pro Unibody Base / Keyboard Deck & Opening Thumb Notch */}
+      <div className="relative w-full h-[14px] sm:h-[18px] rounded-b-[14px] sm:rounded-b-[18px] bg-gradient-to-b from-[#2a2a2f] via-[#1c1c20] to-[#111114] border-t border-white/15 shadow-[0_20px_45px_rgba(0,0,0,0.75)] flex items-start justify-center">
+        {/* Thumb Opening Notch */}
+        <div
+          aria-hidden="true"
+          className="w-24 sm:w-32 h-[4px] sm:h-[5.5px] rounded-b-md bg-[#09090c] border-x border-b border-white/10"
+        />
+      </div>
+
+      {/* Ambient Countertop Reflection Shadow */}
+      <div
+        aria-hidden="true"
+        className="w-[88%] h-3 mx-auto rounded-full bg-black/60 blur-md pointer-events-none -mt-1"
       />
     </div>
   );
 };
 
-/* Latest Apple iPad Pro Frame matching Default Theme 1 Light Mode */
+/* Latest Apple iPad Pro Frame with High-Res Static Feature Photo */
 export const TabletFrame: React.FC<{
   scene: DemoScene;
+  photoUrl?: string;
   onSelectSection?: (idx: number) => void;
-}> = ({ scene, onSelectSection }) => {
-  const { section, tablet } = scene;
-  const point = anchorPoint('tablet', tablet.anchor, DEMO_SECTIONS.indexOf(section));
-  const isShelfScene = section.key === 'shelf';
-  const [checkedTasks, setCheckedTasks] = useState<Record<number, boolean>>({ 0: true });
-
-  const toggleTask = (idx: number) => {
-    setCheckedTasks((prev) => ({ ...prev, [idx]: !prev[idx] }));
-  };
+}> = ({ scene, photoUrl }) => {
+  const displayPhoto = photoUrl || scene.photoUrl;
+  const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <div className="w-full max-w-[440px] mx-auto select-none">
-      {/* Uniform Thin Matte-Black Aluminum Unibody Frame */}
-      <div className="relative rounded-[1.5rem] bg-[#141416] p-[9px] sm:p-[11px] ring-1 ring-white/15 shadow-[0_24px_50px_rgba(24,14,7,0.28)]">
-        {/* Landscape Top-Bezel Center Stage Camera Dot */}
+    <div className="w-full max-w-[480px] mx-auto select-none">
+      {/* iPad Pro Space Black Aluminum Unibody Frame */}
+      <div className="relative rounded-[1.75rem] bg-[#141416] p-[9px] sm:p-[12px] ring-1 ring-white/15 shadow-[0_24px_50px_rgba(24,14,7,0.32)] border border-white/10">
+        {/* Top-Bezel Landscape TrueDepth Camera Dot */}
         <div
           aria-hidden="true"
-          className="absolute top-[3.5px] sm:top-[4px] left-1/2 -translate-x-1/2 h-1.5 w-1.5 rounded-full bg-[#1a2420] ring-1 ring-[#354840]"
+          className="absolute top-[4px] sm:top-[5px] left-1/2 -translate-x-1/2 h-1.5 w-1.5 rounded-full bg-[#1a2420] ring-1 ring-[#354840] pointer-events-none"
         />
 
-        {/* iPad Screen: Default Theme 1 Light Mode Compact Rail + Highland Stillness Wallpaper */}
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[0.95rem] bg-[#f6f2ea] text-[#1c140e] flex flex-col">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage: `url(${THEME1_THUMB_URL})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center center',
-              opacity: 0.42,
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background: 'linear-gradient(180deg, rgba(246,242,234,0.68) 0%, rgba(246,242,234,0.85) 100%)',
-            }}
-          />
-
-          <div className="relative z-10 flex flex-1 min-h-0">
-            {/* Compact Default Theme 1 Light Parchment Icon Rail */}
-            <aside
-              className="w-[14%] border-r border-[#dcd0bd] flex flex-col items-center gap-1 py-2 shrink-0 backdrop-blur-[6px]"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(250,246,238,0.92) 0%, rgba(232,220,201,0.95) 100%)',
-              }}
-            >
-              <div className="mb-1 flex items-center justify-center">
-                <img
-                  src={ACHIEV_EMBLEM_URL}
-                  alt="ACH1EV"
-                  width={928}
-                  height={324}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-4 w-4 object-contain bg-transparent"
-                />
-              </div>
-              {DEMO_SECTIONS.map((item, sIdx) => {
-                const Icon = item.icon;
-                const active = item === section;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    aria-label={item.label}
-                    onClick={() => onSelectSection?.(sIdx)}
-                    className={`flex h-5 w-5 items-center justify-center rounded-md transition-all duration-200 cursor-pointer ${
-                      active
-                        ? 'text-white shadow-xs border border-[#7f4c2a]'
-                        : 'text-[#6c4830] hover:bg-[#e7dac4]/70'
-                    }`}
-                    style={
-                      active
-                        ? {
-                            background: 'linear-gradient(155deg, #6f4225 0%, #522e18 100%)',
-                          }
-                        : undefined
-                    }
-                  >
-                    <Icon
-                      className="h-2.5 w-2.5"
-                      style={{ color: active ? '#ffd899' : '#6c4830' }}
-                      aria-hidden="true"
-                    />
-                  </button>
-                );
-              })}
-            </aside>
-
-            <div className="flex-1 min-w-0 flex flex-col">
-              <ThemeOneTopBar compact />
-
-              <div
-                key={scene.title}
-                className="flex-1 min-h-0 flex flex-col gap-1.5 p-2.5 animate-[pdsFade_420ms_ease-out] motion-reduce:animate-none"
-              >
-                {!isShelfScene && (
-                  <div className="border-b border-[#d8c8b0]/80 pb-1">
-                    <p className="text-[8.5px] font-medium text-[#8f5f2c]">{tablet.subheading}</p>
-                    <h4 className="font-serif text-xs sm:text-[13px] font-semibold text-[#1c140e] truncate">
-                      {tablet.heading}
-                    </h4>
-                  </div>
-                )}
-
-                <TabletAppContent scene={scene} checkedTasks={checkedTasks} onToggleTask={toggleTask} />
-              </div>
+        {/* 4:3 iPad Pro Liquid Retina Screen with High-Res Static Photo */}
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[1.15rem] bg-[#0d0704] text-[#1c140e] flex flex-col">
+          {!imgFailed && displayPhoto ? (
+            <img
+              key={displayPhoto}
+              src={displayPhoto}
+              alt={scene.title}
+              loading="lazy"
+              decoding="async"
+              onError={() => setImgFailed(true)}
+              className="w-full h-full object-cover object-top block transition-opacity duration-300"
+            />
+          ) : (
+            <div className="w-full h-full bg-[#f6f2ea] flex items-center justify-center p-4 text-center">
+              <span className="font-serif text-sm font-semibold text-[#1c140e]">{scene.title}</span>
             </div>
+          )}
+
+          {/* iPadOS Bottom Home Bar */}
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-20">
+            <span className="block h-[3.5px] w-24 rounded-full bg-white/70 shadow-xs" />
           </div>
 
-          {/* iPadOS Home Bar */}
-          <div aria-hidden="true" className="relative z-10 pb-1.5 pt-0.5 flex justify-center bg-transparent">
-            <span className="h-[3px] w-20 rounded-full bg-[#1c140e]/30" />
-          </div>
-
-          <DemoPointer point={point} accent={section.accent} hint={scene.hint} />
+          {/* Subtle Screen Reflection Glare */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.02] to-white/[0.07]"
+          />
         </div>
       </div>
     </div>
