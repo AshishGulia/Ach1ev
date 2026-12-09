@@ -720,10 +720,17 @@ export const ProductDemoShowcase: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy'))}
+              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'privacy' }))}
               className="hover:underline underline-offset-4 cursor-pointer"
             >
-              Terms of Service
+              Privacy Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }))}
+              className="hover:underline underline-offset-4 cursor-pointer"
+            >
+              Terms &amp; Conditions
             </button>
             <button
               type="button"

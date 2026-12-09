@@ -1244,10 +1244,18 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
             <span className="text-[#d9b88c]/50 text-xs" aria-hidden="true">·</span>
             <button
               type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy'))}
+              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'privacy' }))}
               className="text-xs font-medium text-[#f5dec0] hover:text-white underline underline-offset-4 decoration-[#e2be8f]/60 transition-colors cursor-pointer"
             >
               Privacy Policy
+            </button>
+            <span className="text-[#d9b88c]/50 text-xs" aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }))}
+              className="text-xs font-medium text-[#f5dec0] hover:text-white underline underline-offset-4 decoration-[#e2be8f]/60 transition-colors cursor-pointer"
+            >
+              Terms &amp; Conditions
             </button>
           </div>
         )}

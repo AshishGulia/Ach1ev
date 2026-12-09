@@ -3622,19 +3622,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="p-4 rounded-xl bg-stone-50 dark:bg-[#18110c] border border-stone-200 dark:border-[#382518] flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <h4 className="text-xs font-bold text-stone-800 dark:text-stone-200 mb-0.5">
-                    Privacy Policy
+                    Privacy Policy &amp; Terms and Conditions
                   </h4>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                    View Achiev privacy terms or save as PDF inside the app.
+                    Open the dedicated Ach1ev Privacy Policy &amp; Terms and Conditions page or save as PDF.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy'))}
+                    onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'privacy' }))}
                     className="px-3.5 py-1.5 rounded-xl bg-stone-200 dark:bg-[#251a12] hover:bg-stone-300 dark:hover:bg-[#322318] text-stone-800 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Privacy Policy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }))}
+                    className="px-3.5 py-1.5 rounded-xl bg-stone-200 dark:bg-[#251a12] hover:bg-stone-300 dark:hover:bg-[#322318] text-stone-800 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Terms &amp; Conditions
                   </button>
                 </div>
               </div>

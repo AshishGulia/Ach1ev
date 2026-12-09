@@ -24,13 +24,13 @@ const PdfWorkspace = lazy(() =>
     default: m.PdfWorkspace,
   }))
 );
-const PrivacyPolicyModal = lazy(() =>
+const PrivacyPolicyPage = lazy(() =>
   import('./components/common/PrivacyPolicyModal').then((m) => ({
     default: m.PrivacyPolicyModal,
   }))
 );
 
-type StandaloneToolView = 'pen-studio' | 'pdf-workspace' | null;
+type StandaloneToolView = 'pen-studio' | 'pdf-workspace' | 'privacy-policy' | 'terms-conditions' | null;
 
 const detectStandaloneToolView = (): StandaloneToolView => {
   if (typeof window === 'undefined') return null;
@@ -39,6 +39,8 @@ const detectStandaloneToolView = (): StandaloneToolView => {
     const v = params.get('view') || window.location.hash.replace(/^#\/?/, '');
     if (v === 'pen-studio') return 'pen-studio';
     if (v === 'pdf-workspace') return 'pdf-workspace';
+    if (v === 'privacy' || v === 'privacy-policy') return 'privacy-policy';
+    if (v === 'terms' || v === 'terms-conditions') return 'terms-conditions';
   } catch {}
   return null;
 };
@@ -57,7 +59,6 @@ export default function App() {
     enterGuestMode,
   } = useAuth();
 
-  const [isPrivacyPolicyOpen, setIsPrivacyPolicyOpen] = useState<boolean>(false);
   const [standaloneView, setStandaloneView] = useState<StandaloneToolView>(detectStandaloneToolView);
   const isInsideDashboard = Boolean(user || googleUser || phoneUser || isGuestMode) && !authLoading;
 
@@ -72,7 +73,15 @@ export default function App() {
   }, [isInsideDashboard]);
 
   useEffect(() => {
-    const handleOpenPrivacy = () => setIsPrivacyPolicyOpen(true);
+    const handleOpenPrivacy = (e: Event) => {
+      const customEvent = e as CustomEvent<string | undefined>;
+      if (customEvent?.detail === 'terms') {
+        setStandaloneView('terms-conditions');
+      } else {
+        setStandaloneView('privacy-policy');
+      }
+    };
+    const handleOpenTerms = () => setStandaloneView('terms-conditions');
     const handleSkipOnLogin = () => {
       if (isInsideDashboard) return;
       try {
@@ -88,11 +97,13 @@ export default function App() {
     };
 
     window.addEventListener('achiev_open_privacy_policy', handleOpenPrivacy);
+    window.addEventListener('achiev_open_terms_conditions', handleOpenTerms);
     window.addEventListener('achiev_skip_create_note', handleSkipOnLogin);
     window.addEventListener('achiev_open_pen_studio', handleOpenPenStudio);
     window.addEventListener('achiev_open_pdf_workspace', handleOpenPdfWorkspace);
     return () => {
       window.removeEventListener('achiev_open_privacy_policy', handleOpenPrivacy);
+      window.removeEventListener('achiev_open_terms_conditions', handleOpenTerms);
       window.removeEventListener('achiev_skip_create_note', handleSkipOnLogin);
       window.removeEventListener('achiev_open_pen_studio', handleOpenPenStudio);
       window.removeEventListener('achiev_open_pdf_workspace', handleOpenPdfWorkspace);
@@ -107,7 +118,14 @@ export default function App() {
         url.searchParams.delete('view');
         window.history.replaceState({}, '', url.toString());
       }
-      if (window.location.hash === '#pen-studio' || window.location.hash === '#pdf-workspace') {
+      if (
+        window.location.hash === '#pen-studio' ||
+        window.location.hash === '#pdf-workspace' ||
+        window.location.hash === '#privacy' ||
+        window.location.hash === '#privacy-policy' ||
+        window.location.hash === '#terms' ||
+        window.location.hash === '#terms-conditions'
+      ) {
         window.history.replaceState({}, '', url.pathname + url.search);
       }
     } catch {}
@@ -138,7 +156,21 @@ export default function App() {
 
   return (
     <>
-      {standaloneView === 'pen-studio' ? (
+      {standaloneView === 'privacy-policy' || standaloneView === 'terms-conditions' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-screen w-screen flex items-center justify-center text-xs font-mono opacity-70">
+              Loading Privacy Policy &amp; Terms...
+            </div>
+          }
+        >
+          <PrivacyPolicyPage
+            isOpen={true}
+            initialSection={standaloneView === 'terms-conditions' ? 'terms' : 'privacy'}
+            onClose={clearStandaloneView}
+          />
+        </Suspense>
+      ) : standaloneView === 'pen-studio' ? (
         <Suspense
           fallback={
             <div className="min-h-screen w-screen flex items-center justify-center text-xs font-mono opacity-70">
@@ -173,15 +205,6 @@ export default function App() {
           }
         >
           <AuthenticatedWorkspace />
-        </Suspense>
-      )}
-
-      {isPrivacyPolicyOpen && (
-        <Suspense fallback={null}>
-          <PrivacyPolicyModal
-            isOpen={isPrivacyPolicyOpen}
-            onClose={() => setIsPrivacyPolicyOpen(false)}
-          />
         </Suspense>
       )}
     </>
