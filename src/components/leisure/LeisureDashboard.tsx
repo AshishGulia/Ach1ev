@@ -846,10 +846,10 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
       const saved = localStorage.getItem('medden_leisure_favorite_wings_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, 3);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {}
-    return [];
+    return ['decompression', 'cognitive', 'language'];
   });
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [starredSlabs, setStarredSlabs] = useState<Record<string, boolean>>(() => {
@@ -880,31 +880,27 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
   };
 
   const resolvedFavoriteWingIds =
-    favoriteWingIds.length > 0
-      ? favoriteWingIds.filter((id) => wings.some((w) => w.id === id)).slice(0, 3)
-      : wings.slice(0, 3).map((w) => w.id);
+    favoriteWingIds.filter((id) => wings.some((w) => w.id === id));
 
   const toggleFavoriteWing = (wingId: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
     const base = resolvedFavoriteWingIds;
-    const totalStarredSlabs = Object.values(starredSlabs).filter(Boolean).length;
+    const isAdding = !base.includes(wingId);
     const limits = getPlanLimits();
-    if (!base.includes(wingId) && limits.maxLeisureFavourites !== Infinity && totalStarredSlabs + base.length >= limits.maxLeisureFavourites) {
+
+    if (isAdding && limits.maxLeisureFavourites !== Infinity && base.length >= limits.maxLeisureFavourites) {
       openSubscriptionUpgradeModal({
         title: `Leisure Favourites Limit (${limits.maxLeisureFavourites} Max)`,
-        message: 'You can pin up to 5 favourites in Leisure on your current plan. Upgrade to ₹300/mo Master Ultimate for unlimited Leisure favourites.',
+        message: `You can pin up to ${limits.maxLeisureFavourites} favourite wings in Leisure on your current plan. Upgrade to ₹300/mo Master Ultimate for unlimited Leisure favourites.`,
         requiredPlanId: 'master-ultimate',
       });
       return;
     }
-    let next: string[];
-    if (base.includes(wingId)) {
-      const remaining = base.filter((id) => id !== wingId);
-      const fill = wings.find((w) => !remaining.includes(w.id) && w.id !== wingId)?.id;
-      next = fill && remaining.length < 3 ? [...remaining, fill] : remaining;
-    } else {
-      next = [...base, wingId].slice(-3);
-    }
+
+    const next = isAdding
+      ? [...base, wingId]
+      : base.filter((id) => id !== wingId);
+
     setFavoriteWingIds(next);
     try {
       localStorage.setItem('medden_leisure_favorite_wings_v1', JSON.stringify(next));
@@ -2319,6 +2315,8 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                     const favSlabs = wings.flatMap((w) =>
                       w.slabs.filter((s) => Boolean(starredSlabs[s.id]))
                     );
+                    const otherWings = wings.filter((w) => !resolvedFavoriteWingIds.includes(w.id));
+
                     return (
                       <div className="space-y-1">
                         <div className="px-2 py-0.5 flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
@@ -2369,103 +2367,111 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                         ))}
 
                         {/* Favourite Wings at Top of List */}
-                        {favWings.map((w) => {
-                          const isSelected = activeCategoryFilter === w.id;
-                          return (
-                            <div
-                              key={`fav-wing-${w.id}`}
-                              className={`flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl transition ${
-                                isSelected
-                                  ? 'bg-amber-500/25 text-amber-900 dark:text-amber-200 font-bold'
-                                  : 'bg-amber-500/5 hover:bg-stone-100 dark:hover:bg-[#251a12] text-stone-800 dark:text-stone-200'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setShowFavoritesOnly(false);
-                                  setActiveCategoryFilter(isSelected ? null : w.id);
-                                  setMoreWingsOpen(false);
-                                }}
-                                className="flex items-center gap-1.5 text-left text-[11px] font-mono uppercase flex-1 min-w-0 cursor-pointer"
+                        {favWings.length === 0 && favSlabs.length === 0 ? (
+                          <div className="px-2.5 py-1.5 text-[11px] text-stone-400 text-center italic">
+                            No favourites pinned yet. Click ★ below to add.
+                          </div>
+                        ) : (
+                          favWings.map((w) => {
+                            const isSelected = activeCategoryFilter === w.id;
+                            return (
+                              <div
+                                key={`fav-wing-${w.id}`}
+                                className={`flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl transition ${
+                                  isSelected
+                                    ? 'bg-amber-500/25 text-amber-900 dark:text-amber-200 font-bold'
+                                    : 'bg-amber-500/10 hover:bg-amber-500/20 text-stone-800 dark:text-stone-200'
+                                }`}
                               >
-                                <span>{w.icon}</span>
-                                <span className="truncate font-semibold">{w.badge}</span>
-                                <span className="opacity-60">({w.slabs.length})</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => toggleFavoriteWing(w.id, e)}
-                                className="p-1 rounded-lg hover:bg-amber-500/15 text-amber-500 cursor-pointer"
-                                title="Pinned in Favourites"
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setShowFavoritesOnly(false);
+                                    setActiveCategoryFilter(isSelected ? null : w.id);
+                                    setMoreWingsOpen(false);
+                                  }}
+                                  className="flex items-center gap-1.5 text-left text-[11px] font-mono uppercase flex-1 min-w-0 cursor-pointer"
+                                >
+                                  <span>{w.icon}</span>
+                                  <span className="truncate font-semibold">{w.badge}</span>
+                                  <span className="opacity-60 text-[10px]">({w.slabs.length})</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => toggleFavoriteWing(w.id, e)}
+                                  className="p-1 rounded-lg hover:bg-amber-500/25 text-amber-500 cursor-pointer transition-colors"
+                                  title="Remove from Favourites & main layout"
+                                >
+                                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+
+                        <div className="h-px bg-stone-200/80 dark:bg-[#352317] my-1" />
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowFavoritesOnly(false);
+                            setActiveCategoryFilter('__all__');
+                            setMoreWingsOpen(false);
+                          }}
+                          className={`w-full px-2.5 py-1.5 rounded-xl text-left text-[11px] font-mono font-bold flex items-center justify-between transition cursor-pointer ${
+                            isAllWingsMode
+                              ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                              : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-[#251a12]'
+                          }`}
+                        >
+                          <span>ALL WINGS ({wings.length})</span>
+                          {isAllWingsMode && <Check className="w-3.5 h-3.5" />}
+                        </button>
+
+                        {/* Other Wings Section below Favourites */}
+                        <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 px-2 pt-1">
+                          Other Wings ({otherWings.length})
+                        </div>
+                        <div className="max-h-60 overflow-y-auto space-y-0.5 custom-scrollbar">
+                          {otherWings.map((w) => {
+                            const isSelected = activeCategoryFilter === w.id;
+                            return (
+                              <div
+                                key={w.id}
+                                className={`flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl transition ${
+                                  isSelected
+                                    ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 font-bold'
+                                    : 'hover:bg-stone-100 dark:hover:bg-[#251a12] text-stone-700 dark:text-stone-300'
+                                }`}
                               >
-                                <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                              </button>
-                            </div>
-                          );
-                        })}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setShowFavoritesOnly(false);
+                                    setActiveCategoryFilter(isSelected ? null : w.id);
+                                    setMoreWingsOpen(false);
+                                  }}
+                                  className="flex items-center gap-1.5 text-left text-[11px] font-mono uppercase flex-1 min-w-0 cursor-pointer"
+                                >
+                                  <span>{w.icon}</span>
+                                  <span className="truncate">{w.badge}</span>
+                                  <span className="opacity-60 text-[10px]">({w.slabs.length})</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => toggleFavoriteWing(w.id, e)}
+                                  className="p-1 rounded-lg hover:bg-amber-500/15 text-stone-400 hover:text-amber-500 cursor-pointer transition-colors"
+                                  title="Star to add to Favourites & main layout"
+                                >
+                                  <Star className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     );
                   })()}
-
-                  <div className="h-px bg-stone-200/80 dark:bg-[#352317] my-1" />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowFavoritesOnly(false);
-                      setActiveCategoryFilter('__all__');
-                      setMoreWingsOpen(false);
-                    }}
-                    className={`w-full px-2.5 py-1.5 rounded-xl text-left text-[11px] font-mono font-bold flex items-center justify-between transition cursor-pointer ${
-                      isAllWingsMode
-                        ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
-                        : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-[#251a12]'
-                    }`}
-                  >
-                    <span>ALL WINGS ({wings.length})</span>
-                    {isAllWingsMode && <Check className="w-3.5 h-3.5" />}
-                  </button>
-
-                  <div className="max-h-60 overflow-y-auto space-y-0.5 custom-scrollbar">
-                    {wings
-                      .filter((w) => !resolvedFavoriteWingIds.includes(w.id))
-                      .map((w) => {
-                        const isSelected = activeCategoryFilter === w.id;
-                        return (
-                          <div
-                            key={w.id}
-                            className={`flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl transition ${
-                              isSelected
-                                ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 font-bold'
-                                : 'hover:bg-stone-100 dark:hover:bg-[#251a12] text-stone-700 dark:text-stone-300'
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowFavoritesOnly(false);
-                                setActiveCategoryFilter(isSelected ? null : w.id);
-                                setMoreWingsOpen(false);
-                              }}
-                              className="flex items-center gap-1.5 text-left text-[11px] font-mono uppercase flex-1 min-w-0 cursor-pointer"
-                            >
-                              <span>{w.icon}</span>
-                              <span className="truncate">{w.badge}</span>
-                              <span className="opacity-60">({w.slabs.length})</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => toggleFavoriteWing(w.id, e)}
-                              className="p-1 rounded-lg hover:bg-amber-500/15 text-stone-400 hover:text-amber-500 cursor-pointer"
-                              title="Add to Favourites"
-                            >
-                              <Star className="w-3 h-3" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                  </div>
                 </div>
               )}
             </div>
@@ -2512,6 +2518,32 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                         <ChevronDown className="w-3.5 h-3.5" />
                       </button>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleFavoriteWing(wing.id)}
+                      className={`px-2.5 py-1 rounded-lg border text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 shadow-xs transition-colors cursor-pointer ${
+                        resolvedFavoriteWingIds.includes(wing.id)
+                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25'
+                          : 'bg-stone-100 dark:bg-[#18110c] border-amber-900/20 dark:border-[#382518] text-stone-600 dark:text-stone-400 hover:bg-stone-200'
+                      }`}
+                      title={
+                        resolvedFavoriteWingIds.includes(wing.id)
+                          ? 'Remove wing from Favourites & main layout'
+                          : 'Pin wing to Favourites & main layout'
+                      }
+                    >
+                      <Star
+                        className={`w-3 h-3 ${
+                          resolvedFavoriteWingIds.includes(wing.id)
+                            ? 'fill-amber-500 text-amber-500'
+                            : 'text-stone-400'
+                        }`}
+                      />
+                      <span>
+                        {resolvedFavoriteWingIds.includes(wing.id) ? 'Favourited' : 'Favourite'}
+                      </span>
+                    </button>
 
                     <button
                       type="button"
@@ -2662,18 +2694,24 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
               <p className="font-serif text-base font-semibold text-[#5c351c] dark:text-[#f5eedc]">
                 {showFavoritesOnly
                   ? 'No starred slabs yet. Click the ★ icon on any slab card to pin it here.'
+                  : resolvedFavoriteWingIds.length === 0
+                  ? 'No favourite wings pinned yet. Click "More Wings" above and star any wings to add them to your main dashboard.'
                   : 'No matching slabs found.'}
               </p>
               <button
                 type="button"
                 onClick={() => {
-                  setShowFavoritesOnly(false);
-                  setSearchQuery('');
-                  setActiveCategoryFilter(null);
+                  if (resolvedFavoriteWingIds.length === 0) {
+                    setMoreWingsOpen(true);
+                  } else {
+                    setShowFavoritesOnly(false);
+                    setSearchQuery('');
+                    setActiveCategoryFilter(null);
+                  }
                 }}
                 className="px-4 py-1.5 rounded-full bg-[#A47C43] hover:bg-[#8f6730] text-white text-xs font-semibold cursor-pointer transition-colors"
               >
-                Show Favorite Wings
+                {resolvedFavoriteWingIds.length === 0 ? 'Open More Wings' : 'Show Favorite Wings'}
               </button>
             </div>
           )}

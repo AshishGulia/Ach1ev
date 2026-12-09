@@ -841,7 +841,7 @@ export const PenStudio: React.FC<PenStudioProps> = ({
   onBack,
 }) => {
   const [mode, setMode] = useState<PenModeId>('pen');
-  const [color, setColor] = useState<string>('#1f497d');
+  const [color, setColor] = useState<string>('#2563EB');
   const [strokeWidth, setStrokeWidth] = useState<number>(2.6);
   const [isEraser, setIsEraser] = useState<boolean>(false);
   const [strokes, setStrokes] = useState<PenStudioStroke[]>(initialStrokes);
@@ -890,6 +890,28 @@ export const PenStudio: React.FC<PenStudioProps> = ({
     flash('Canvas cleared');
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && !e.shiftKey && !e.altKey && key === 'z') {
+        e.preventDefault();
+        handleUndo();
+      } else if ((mod && key === 'y') || (mod && e.shiftKey && key === 'z')) {
+        e.preventDefault();
+        handleRedo();
+      } else if (mod && key === 's') {
+        e.preventDefault();
+        onStrokesChange?.(strokes);
+        flash('Pen Studio canvas saved');
+      } else if (e.key === 'Escape') {
+        setIsEraser(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [undoStack, redoStack, strokes, onStrokesChange]);
+
   const toLocalPt = (ev: PointerEvent | React.PointerEvent): [number, number] => {
     const svg = svgRef.current;
     if (!svg) return [0, 0];
@@ -902,6 +924,20 @@ export const PenStudio: React.FC<PenStudioProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     e.preventDefault();
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {}
+    const preventScroll = (ev: Event) => {
+      ev.preventDefault();
+    };
+    window.addEventListener('touchmove', preventScroll, { passive: false });
+    window.addEventListener('wheel', preventScroll, { passive: false });
+    const cleanupScrollLock = () => {
+      window.removeEventListener('touchmove', preventScroll);
+      window.removeEventListener('wheel', preventScroll);
+    };
+
     const pt = toLocalPt(e);
 
     if (isEraser) {
@@ -914,6 +950,7 @@ export const PenStudio: React.FC<PenStudioProps> = ({
         commitStrokes(initialFiltered);
       }
       const onMove = (ev: PointerEvent) => {
+        ev.preventDefault();
         const [mx, my] = toLocalPt(ev);
         setStrokes((cur) => {
           const next = eraseAt(mx, my, cur);
@@ -922,11 +959,14 @@ export const PenStudio: React.FC<PenStudioProps> = ({
         });
       };
       const onUp = () => {
+        cleanupScrollLock();
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
       return;
     }
 
@@ -942,13 +982,16 @@ export const PenStudio: React.FC<PenStudioProps> = ({
     setLiveStroke(current);
 
     const onMove = (ev: PointerEvent) => {
+      ev.preventDefault();
       const mpt = toLocalPt(ev);
       current = { ...current, points: [...current.points, mpt] };
       setLiveStroke(current);
     };
     const onUp = () => {
+      cleanupScrollLock();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       if (current.points.length >= 2) {
         commitStrokes([...strokes, current]);
       }
@@ -956,6 +999,7 @@ export const PenStudio: React.FC<PenStudioProps> = ({
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const handleExportSvg = () => {

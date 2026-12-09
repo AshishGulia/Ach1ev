@@ -101,7 +101,11 @@ import {
 } from 'lucide-react';
 import { Notebook, DesignId, MedicalBook } from '../../types';
 import { AUTO_NOTE_TEMPLATES, AutoNoteTemplate } from '../../data/noteTemplates';
-import { createDefaultSampleNotebook } from '../../data/defaultSampleNote';
+import {
+  createDefaultSampleNotebook,
+  createAllDefaultSampleNotebooks,
+  createSampleNotebookById,
+} from '../../data/defaultSampleNote';
 import { getPlanLimits, openSubscriptionUpgradeModal, type PlanLimits } from '../../utils/subscriptionLimits';
 import { getDrivePreviewUrl } from '../../services/googleDriveService';
 import { SmartDocumentFrame } from '../common/SmartDocumentFrame';
@@ -128,6 +132,10 @@ import {
   PdfWorkspaceTextPayload,
 } from '../PdfWorkspace';
 import { useAutoSectionTour, TourTriggerButton } from '../common/ProductTour';
+import {
+  getUploadedDocuments,
+  UploadedDocumentRecord,
+} from '../../services/uploadedFilesStore';
 
 export interface AtelierCreateNoteProps {
   notebook?: Notebook;
@@ -139,6 +147,12 @@ export interface AtelierCreateNoteProps {
   activeDesign?: DesignId;
 }
 
+interface SideNotePageItem {
+  id: string;
+  title: string;
+  contentHtml: string;
+}
+
 interface DocumentItem {
   id: string;
   type: 'book' | 'web' | 'pdf' | 'image';
@@ -147,6 +161,8 @@ interface DocumentItem {
   tag?: string;
   url?: string;
   pages?: string[];
+  sourceNotebookId?: string;
+  notePagesList?: SideNotePageItem[];
 }
 
 interface AttachedResource {
@@ -733,8 +749,13 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   const [linkUrlInput, setLinkUrlInput] = useState('https://');
   const [linkLabelInput, setLinkLabelInput] = useState('');
   const [editorFontSizePx, setEditorFontSizePx] = useState<number>(15.5);
-  const [underlineMode, setUnderlineMode] = useState<'straight' | 'hand'>('straight');
+  const [underlineMode, setUnderlineMode] = useState<'straight' | 'hand'>('hand');
+  const [underlineThickness, setUnderlineThickness] = useState<number>(2.2);
+  const [isUnderlineEnabled, setIsUnderlineEnabled] = useState<boolean>(false);
   const [openUnderlineMenu, setOpenUnderlineMenu] = useState<{ left: number; top: number } | null>(null);
+  const [libraryPickerSearch, setLibraryPickerSearch] = useState<string>('');
+  const [selectedSidePagesMap, setSelectedSidePagesMap] = useState<Record<string, number[]>>({});
+  const [editedSidePagesMap, setEditedSidePagesMap] = useState<Record<string, Record<number, string>>>({});
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<'pdf' | 'doc'>('pdf');
@@ -1300,6 +1321,51 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   }, []);
 
   const ribbonScrollRef = useRef<HTMLDivElement | null>(null);
+  const [canRibbonScrollLeft, setCanRibbonScrollLeft] = useState<boolean>(false);
+  const [canRibbonScrollRight, setCanRibbonScrollRight] = useState<boolean>(true);
+
+  const updateRibbonScrollState = useCallback(() => {
+    const el = ribbonScrollRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const currentScroll = el.scrollLeft;
+    setCanRibbonScrollLeft(currentScroll > 2);
+    setCanRibbonScrollRight(maxScroll > 2 && currentScroll < maxScroll - 2);
+  }, []);
+
+  const handleScrollRibbon = useCallback((delta: number) => {
+    const el = ribbonScrollRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (maxScroll <= 0) {
+      setCanRibbonScrollLeft(false);
+      setCanRibbonScrollRight(false);
+      return;
+    }
+    const currentScroll = el.scrollLeft;
+    const target = Math.max(0, Math.min(maxScroll, currentScroll + delta));
+    el.scrollTo({ left: target, behavior: 'smooth' });
+    setTimeout(updateRibbonScrollState, 260);
+  }, [updateRibbonScrollState]);
+
+  useEffect(() => {
+    const el = ribbonScrollRef.current;
+    if (!el) return;
+    updateRibbonScrollState();
+    el.addEventListener('scroll', updateRibbonScrollState, { passive: true });
+    let resizeObs: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObs = new ResizeObserver(() => {
+        updateRibbonScrollState();
+      });
+      resizeObs.observe(el);
+    }
+    return () => {
+      el.removeEventListener('scroll', updateRibbonScrollState);
+      resizeObs?.disconnect();
+    };
+  }, [updateRibbonScrollState]);
+
   const [isAddToolsOpen, setIsAddToolsOpen] = useState(false);
   const [pinnedRibbonTools, setPinnedRibbonTools] = useState<string[]>(() => {
     try {
@@ -1406,7 +1472,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         (d) =>
           !books.some((b) => b.id === d.id) &&
           !shelfExtras.some((s) => s.id === d.id) &&
-          (d.id.startsWith('web-') || d.id.startsWith('doc-'))
+          (d.id.startsWith('web-') || d.id.startsWith('doc-') || d.id.startsWith('libnote-'))
       );
       return [...books.map(mapBookToDocItem), ...shelfExtras, ...sessionDocs];
     });
@@ -1456,7 +1522,10 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   const [isNoteClosed, setIsNoteClosed] = useState(false);
   const [maximizedWindowId, setMaximizedWindowId] = useState<string | null>(null);
   const [isBookPickerOpen, setIsBookPickerOpen] = useState(false);
-  const [bookPickerTab, setBookPickerTab] = useState<'shelf' | 'upload'>('shelf');
+  const [bookPickerSubModal, setBookPickerSubModal] = useState<'shelf' | 'library' | null>(null);
+  const [bookPickerSearch, setBookPickerSearch] = useState<string>('');
+  const [bookPickerLibCategory, setBookPickerLibCategory] = useState<'all' | 'docs' | 'notes'>('all');
+  const bookPickerUploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const [syncScroll, setSyncScroll] = useState(false);
 
@@ -1585,7 +1654,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [isEraserMenuOpen]);
-  const [activeInkColor, setActiveInkColor] = useState<string>('#23160C');
+  const [activeInkColor, setActiveInkColor] = useState<string>('#2563EB');
   const inkStorageKey = `achiev_note_ink_v1_${notebook?.id || 'draft'}::${activePageIndex}`;
   const pagesInkStorageKey = `achiev_note_ink_pages_v1_${notebook?.id || 'draft'}`;
   const snapsStorageKey = `achiev_note_snaps_v1_${notebook?.id || 'draft'}::${activePageIndex}`;
@@ -1713,7 +1782,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
   }, [voiceStorageKey, voiceNotes]);
   const [isAttachOpen, setIsAttachOpen] = useState(false);
   const [isAttachmentsDrawerOpen, setIsAttachmentsDrawerOpen] = useState(false);
-  const [attachType, setAttachType] = useState<'youtube' | 'web' | 'pdf' | 'image' | 'audio'>('youtube');
+  const [attachType, setAttachType] = useState<'youtube' | 'web' | 'pdf' | 'image' | 'audio' | 'library-note'>('youtube');
   const [attachUrl, setAttachUrl] = useState('');
   const [attachName, setAttachName] = useState('');
   const [attachOpenRightAway, setAttachOpenRightAway] = useState(true);
@@ -2601,6 +2670,198 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     });
   };
 
+  // Helper: Open any external website link directly in the Side-Window Book View
+  const openUrlInSideBookView = (rawUrl: string, displayTitle?: string) => {
+    let url = (rawUrl || '').trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) {
+      url = 'https://' + url;
+    }
+    let host = 'Website';
+    try {
+      host = new URL(url).hostname.replace(/^www\./, '');
+    } catch {}
+    const cleanTitle = (displayTitle || '').replace(/^🔗\s*/, '').trim() || host;
+    const existingWeb = docsList.find((d) => d.type === 'web' && d.url === url);
+    if (existingWeb) {
+      handleOpenBookWindow(existingWeb.id);
+      return;
+    }
+    const newDoc: DocumentItem = {
+      id: `web-${Date.now()}`,
+      type: 'web',
+      title: cleanTitle,
+      short: cleanTitle.slice(0, 28),
+      tag: host,
+      url,
+    };
+    setDocsList((prev) => [...prev, newDoc]);
+    handleOpenBookWindow(newDoc.id);
+  };
+
+  // Helper: Retrieve all Library notebooks (user-saved notes + 6 clinical Sample Notes)
+  const getAllLibraryNotebooks = useCallback((): Notebook[] => {
+    const sampleNbs = createAllDefaultSampleNotebooks();
+    const map = new Map<string, Notebook>();
+    sampleNbs.forEach((nb) => map.set(nb.id, nb));
+    try {
+      const raw = localStorage.getItem('medden_notebooks');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((nb: any) => {
+            if (nb && typeof nb.id === 'string') {
+              const normalizedPages = Array.isArray(nb.pages) && nb.pages.length > 0
+                ? nb.pages.map((p: any, idx: number) => ({
+                    id: p.id || `${nb.id}-p-${idx + 1}`,
+                    title: p.title || `Page ${idx + 1}`,
+                    contentHtml: p.contentHtml || p.content || '<p><br></p>',
+                    date: p.date || new Date().toISOString().split('T')[0],
+                    updatedAt: p.updatedAt || new Date().toISOString(),
+                  }))
+                : [
+                    {
+                      id: `${nb.id}-p-1`,
+                      title: nb.title || 'Page 1',
+                      contentHtml: nb.content || '<p><br></p>',
+                      date: new Date().toISOString().split('T')[0],
+                      updatedAt: new Date().toISOString(),
+                    },
+                  ];
+              map.set(nb.id, {
+                ...nb,
+                title: nb.title || 'Untitled Note',
+                subject: nb.subject || 'General',
+                pages: normalizedPages,
+              });
+            }
+          });
+        }
+      }
+    } catch {}
+    return Array.from(map.values());
+  }, []);
+
+  // Helper: Open any Library Note or Linked Note Page directly inside the Side-Window Book View
+  const openNoteInSideBookView = (
+    targetNoteId: string,
+    opts?: { initialPageIdx?: number; autoSelectPageIdx?: number }
+  ) => {
+    let targetNb: Notebook | undefined;
+    if (targetNoteId === '__current__' || targetNoteId === (notebook?.id || draftNoteIdRef.current)) {
+      targetNb = {
+        id: notebook?.id || draftNoteIdRef.current,
+        title: noteTitle || 'Current Note',
+        subject: notebook?.subject || 'Anatomy',
+        coverColor: notebook?.coverColor || '#7c3f1d',
+        coverTheme: notebook?.coverTheme || 'anatomy',
+        coverTitle: noteTitle || 'Current Note',
+        coverSubtitle: notebook?.subject || 'Study Notes',
+        paperType: 'ruled-thin',
+        paperColor: 'beige',
+        activePageIndex: 0,
+        createdAt: new Date().toISOString().split('T')[0],
+        updatedAt: new Date().toISOString(),
+        pages: notePages.map((p, idx) => ({
+          id: p.id || `cur-p-${idx}`,
+          title: p.title || `Page ${idx + 1}`,
+          contentHtml:
+            idx === currentActivePageIndex && editorRef.current
+              ? editorRef.current.innerHTML
+              : p.contentHtml,
+          inkStrokes: [],
+          screenshots: [],
+          date: new Date().toISOString().split('T')[0],
+          updatedAt: new Date().toISOString(),
+        })),
+      };
+    } else {
+      const allNbs = getAllLibraryNotebooks();
+      targetNb =
+        allNbs.find((n) => n.id === targetNoteId) ||
+        (targetNoteId.startsWith('sample-nb-') ? createSampleNotebookById(targetNoteId) : undefined);
+    }
+
+    if (!targetNb) {
+      showToast('Linked note not found in Library');
+      return;
+    }
+
+    const docId = `libnote-${targetNb.id}`;
+    const pagesList: SideNotePageItem[] = (targetNb.pages || []).map((p, idx) => ({
+      id: p.id || `${targetNb!.id}-pg-${idx + 1}`,
+      title: p.title || `Page ${idx + 1}`,
+      contentHtml: p.contentHtml || '<p><br></p>',
+    }));
+
+    const newDoc: DocumentItem = {
+      id: docId,
+      type: 'book',
+      title: targetNb.title,
+      short: targetNb.title.slice(0, 28),
+      tag: targetNb.id.startsWith('sample-nb-') ? 'Sample Note' : String(targetNb.subject || 'Library Note'),
+      sourceNotebookId: targetNb.id,
+      notePagesList: pagesList,
+      pages: pagesList.map(
+        (p, idx) =>
+          `<div class="run"><span>${targetNb!.title}</span><span>Page ${idx + 1}</span></div><h2>${p.title}</h2>${p.contentHtml}`
+      ),
+    };
+
+    setDocsList((prev) => {
+      const filtered = prev.filter((d) => d.id !== docId);
+      return [...filtered, newDoc];
+    });
+
+    if (typeof opts?.autoSelectPageIdx === 'number') {
+      setSelectedSidePagesMap((prev) => ({
+        ...prev,
+        [docId]: [opts.autoSelectPageIdx!],
+      }));
+    }
+
+    // Open in Side-Window Book View
+    const existingPane = docPanes.find((p) => p.docId === docId);
+    if (existingPane) {
+      setDocPanes((prev) =>
+        prev.map((p) =>
+          p.id === existingPane.id ? { ...p, isClosed: false, isMinimized: false } : p
+        )
+      );
+      setLayout((cur) => (cur === 'focus' ? 'split' : cur));
+    } else {
+      const count = docPanes.length + 1;
+      const tagColor = count % 3 === 1 ? '' : count % 3 === 2 ? 'brass' : 'blue';
+      const newPane: OpenDocPane = {
+        id: `pane-${Date.now()}`,
+        docId,
+        tag: `Note ${count}`,
+        tagColorClass: tagColor,
+        zoom: 1,
+        searchOpen: false,
+        searchQuery: '',
+        searchHits: '',
+        isMinimized: false,
+        isClosed: false,
+        pageIndex: opts?.initialPageIdx || 0,
+      };
+      setDocPanes((prev) => [...prev, newPane]);
+      setLayout((cur) => (cur === 'focus' ? 'split' : cur));
+    }
+
+    setIsAttachOpen(false);
+    setIsBookPickerOpen(false);
+
+    if (typeof opts?.initialPageIdx === 'number') {
+      setTimeout(() => {
+        const el = document.querySelector(`[data-side-note-doc="${docId}"][data-side-page="${opts.initialPageIdx}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 90);
+    }
+
+    showToast(`Opened "${targetNb.title}" in Side View — click any page to select & edit`);
+  };
+
   const handleOpenResource = (r: AttachedResource) => {
     if (r.type === 'youtube') {
       openVideoWindow(r);
@@ -2609,15 +2870,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     } else if (r.docId) {
       handleOpenBookWindow(r.docId);
     } else if (r.url) {
-      const newDoc: DocumentItem = {
-        id: `web-${Date.now()}`,
-        type: 'web',
-        title: r.title,
-        short: r.title,
-        url: r.url,
-      };
-      setDocsList((prev) => [...prev, newDoc]);
-      handleOpenBookWindow(newDoc.id);
+      openUrlInSideBookView(r.url, r.title);
     }
   };
 
@@ -2805,7 +3058,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       },
     ]);
     handleOpenBookWindow(newDoc.id);
-    setBookPickerTab('shelf');
+    setIsBookPickerOpen(false);
+    setBookPickerSubModal(null);
   };
 
   // Attach Dialog Submission
@@ -3123,7 +3377,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     }, 20);
   };
 
-  // Standard Mac (Cmd) & Windows (Ctrl) Rich-Text Keyboard Shortcuts
+  // Standard Mac (Cmd) & Windows (Ctrl) Rich-Text & Pen Studio Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -3134,14 +3388,15 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           editorRef.current.contains(document.activeElement));
 
       if (mod && !e.shiftKey && !e.altKey && key === 'k') {
-        e.preventDefault();
-        setIsToolsOpen((prev) => !prev);
-      } else if (mod && e.shiftKey && key === 'k' && inEditor) {
+        // Ctrl+K / Cmd+K -> Insert / Edit Link
         e.preventDefault();
         saveRange();
         setLinkLabelInput(window.getSelection()?.toString().trim() || '');
         setLinkUrlInput('https://');
         setIsLinkModalOpen(true);
+      } else if (mod && e.shiftKey && key === 'k') {
+        e.preventDefault();
+        setIsToolsOpen((prev) => !prev);
       } else if (mod && !e.shiftKey && !e.altKey && key === 'l' && inEditor) {
         e.preventDefault();
         saveRange();
@@ -3149,18 +3404,35 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         setLinkUrlInput('https://');
         setIsLinkModalOpen(true);
       } else if (mod && key === 's') {
+        // Ctrl+S / Cmd+S -> Save Note
         e.preventDefault();
         triggerSave();
         showToast('Note saved');
       } else if (mod && !e.shiftKey && !e.altKey && key === 'b' && inEditor) {
+        // Ctrl+B / Cmd+B -> Bold
         e.preventDefault();
         executeCommand('bold');
       } else if (mod && !e.shiftKey && !e.altKey && key === 'i' && inEditor) {
+        // Ctrl+I / Cmd+I -> Italic
         e.preventDefault();
         executeCommand('italic');
       } else if (mod && !e.shiftKey && !e.altKey && key === 'u' && inEditor) {
+        // Ctrl+U / Cmd+U -> Toggle Single Active Underline Style
         e.preventDefault();
-        executeCommand('underline');
+        toggleUnderlineOnOff();
+      } else if (mod && !e.shiftKey && !e.altKey && key === 'a' && inEditor && editorRef.current) {
+        // Ctrl+A / Cmd+A -> Select all inside active note page editor
+        e.preventDefault();
+        const range = document.createRange();
+        range.selectNodeContents(editorRef.current);
+        const sel = window.getSelection();
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      } else if (mod && !e.shiftKey && !e.altKey && (key === 'v' || key === 'x') && inEditor) {
+        // Ctrl+V / Cmd+V or Ctrl+X / Cmd+X -> allow native clipboard & schedule save
+        setTimeout(() => triggerSave(), 30);
       } else if (mod && e.shiftKey && key === 'x' && inEditor) {
         e.preventDefault();
         executeCommand('strikeThrough');
@@ -3203,20 +3475,38 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       } else if (mod && key === '\\' && inEditor) {
         e.preventDefault();
         executeCommand('removeFormat');
-      } else if (mod && key === 'z' && inEditor) {
-        e.preventDefault();
-        performHistoryStep(e.shiftKey ? 1 : -1);
-      } else if (mod && key === 'y' && inEditor) {
-        e.preventDefault();
-        performHistoryStep(1);
+      } else if (mod && !e.altKey && key === 'z') {
+        // Ctrl+Z / Cmd+Z (Undo) & Ctrl+Shift+Z / Cmd+Shift+Z (Redo) across Editor & Pen Studio
+        if (!isPencilDisabled && isPencilManualDraw) {
+          e.preventDefault();
+          if (e.shiftKey) {
+            handleInkRedo();
+          } else {
+            handleInkUndo();
+          }
+        } else if (inEditor) {
+          e.preventDefault();
+          performHistoryStep(e.shiftKey ? 1 : -1);
+        }
+      } else if (mod && !e.altKey && key === 'y') {
+        // Ctrl+Y / Cmd+Y (Redo) across Editor & Pen Studio
+        if (!isPencilDisabled && isPencilManualDraw) {
+          e.preventDefault();
+          handleInkRedo();
+        } else if (inEditor) {
+          e.preventDefault();
+          performHistoryStep(1);
+        }
       } else if (e.key === 'Escape') {
         setIsToolsOpen(false);
         setIsAttachOpen(false);
         setIsBookPickerOpen(false);
+        setIsLinkModalOpen(false);
         setOpenColorMenu(null);
         setOpenUnderlineMenu(null);
         setIsPaperMenuOpen(false);
         setIsRulerMenuOpen(false);
+        setActiveLinkedPreviewModal(null);
         setActiveTextBoxId(null);
         setBoxColorPickerTarget(null);
         setSelectionPill((p) => ({ ...p, visible: false }));
@@ -3246,7 +3536,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('pointerdown', handleOutsideColorClick);
     };
-  }, []);
+  });
 
   // Click on interactive note elements (checkboxes, cloze, timestamps, pearl deletion, table focus)
   const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -3314,21 +3604,51 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       return;
     }
 
-    // Internal Page Link pill click inside note body
+    // Internal Page Link pill click inside note body -> Open linked page in Side-Window Book View
     const pageLinkEl = target.closest('[data-page-link]') as HTMLElement | null;
     if (pageLinkEl) {
       e.preventDefault();
+      e.stopPropagation();
       const targetIdx = parseInt(pageLinkEl.getAttribute('data-page-link') || '0', 10);
       if (!isNaN(targetIdx) && targetIdx >= 0 && targetIdx < notePages.length) {
-        setCurrentActivePageIndex(targetIdx);
-        const targetPage = notePages[targetIdx];
-        const sheetNode = targetPage ? pageSheetRefs.current[targetPage.id] : null;
-        if (sheetNode) {
-          sheetNode.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-        showToast(`Jumped to Linked Page ${targetIdx + 1}`);
+        openNoteInSideBookView('__current__', {
+          initialPageIdx: targetIdx,
+          autoSelectPageIdx: targetIdx,
+        });
       }
       return;
+    }
+
+    // Cross-Linked Note click inside note body -> Open linked note in Side-Window Book View
+    const noteLinkEl = target.closest('[data-note-link]') as HTMLElement | null;
+    if (noteLinkEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      const targetNoteId = noteLinkEl.getAttribute('data-note-link') || '';
+      if (targetNoteId) {
+        openNoteInSideBookView(targetNoteId);
+      }
+      return;
+    }
+
+    // Any Attached External Website Link or Hyperlink click inside note body -> Open in Side-Window Book View
+    const anchorEl = target.closest('a[href]') as HTMLAnchorElement | null;
+    if (anchorEl) {
+      const rawHref = anchorEl.getAttribute('href') || '';
+      if (rawHref) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (rawHref.startsWith('#sample-nb-') || rawHref.startsWith('#nb-')) {
+          openNoteInSideBookView(rawHref.slice(1));
+        } else if (rawHref.startsWith('#page-')) {
+          const pNum = parseInt(rawHref.replace('#page-', ''), 10);
+          const pIdx = !isNaN(pNum) && pNum >= 1 ? pNum - 1 : 0;
+          openNoteInSideBookView('__current__', { initialPageIdx: pIdx, autoSelectPageIdx: pIdx });
+        } else {
+          openUrlInSideBookView(rawHref, anchorEl.textContent?.trim() || undefined);
+        }
+        return;
+      }
     }
 
     // If currently relocating a timestamp, relocate it to the clicked position
@@ -4339,6 +4659,20 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     if (isEraserActive) {
       e.preventDefault();
       e.stopPropagation();
+      try {
+        window.getSelection()?.removeAllRanges();
+        (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      } catch {}
+      const preventScroll = (ev: Event) => {
+        ev.preventDefault();
+      };
+      window.addEventListener('touchmove', preventScroll, { passive: false });
+      window.addEventListener('wheel', preventScroll, { passive: false });
+      const cleanupScrollLock = () => {
+        window.removeEventListener('touchmove', preventScroll);
+        window.removeEventListener('wheel', preventScroll);
+      };
+
       const beforeErase = pageInkStrokesRef.current[pid] || [];
       setInkUndoMap((prev) => ({
         ...prev,
@@ -4349,6 +4683,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       const baseRadius = eraserSizeRef.current || 18;
       const radius = eraserModeRef.current === 'object' ? Math.max(baseRadius, 24) : baseRadius;
       const eraseAt = (ev: PointerEvent) => {
+        ev.preventDefault();
         const ex = ev.clientX - rect.left;
         const ey = ev.clientY - rect.top;
         setPageInkStrokes((prev) => ({
@@ -4359,11 +4694,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       eraseAt(e.nativeEvent);
       const onMove = (ev: PointerEvent) => eraseAt(ev);
       const onUp = () => {
+        cleanupScrollLock();
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
       return;
     }
 
@@ -4372,6 +4710,20 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     if (!isStylus && !isPencilManualDraw) return;
     e.preventDefault();
     e.stopPropagation();
+    try {
+      window.getSelection()?.removeAllRanges();
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    } catch {}
+    const preventScroll = (ev: Event) => {
+      ev.preventDefault();
+    };
+    window.addEventListener('touchmove', preventScroll, { passive: false });
+    window.addEventListener('wheel', preventScroll, { passive: false });
+    const cleanupScrollLock = () => {
+      window.removeEventListener('touchmove', preventScroll);
+      window.removeEventListener('wheel', preventScroll);
+    };
+
     const rect = sheetEl.getBoundingClientRect();
     const toPoint = (ev: PointerEvent): [number, number] => [
       Math.max(0, Math.round((ev.clientX - rect.left) * 10) / 10),
@@ -4390,13 +4742,16 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     setLiveSheetStroke({ pageId: pid, stroke: currentStroke });
 
     const onMove = (ev: PointerEvent) => {
+      ev.preventDefault();
       const pt = toPoint(ev);
       currentStroke = { ...currentStroke, points: [...currentStroke.points, pt] };
       setLiveSheetStroke({ pageId: pid, stroke: currentStroke });
     };
     const onUp = () => {
+      cleanupScrollLock();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       if (currentStroke.points.length >= 2) {
         const before = pageInkStrokesRef.current[pid] || [];
         setInkUndoMap((prev) => ({
@@ -4413,6 +4768,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const startSnapInkDraw = (snap: VectorScreenshotCard, e: React.PointerEvent<SVGSVGElement>) => {
@@ -4432,9 +4788,24 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     if (isEraserActive) {
       e.preventDefault();
       e.stopPropagation();
+      try {
+        window.getSelection()?.removeAllRanges();
+        (e.currentTarget as unknown as Element).setPointerCapture?.(e.pointerId);
+      } catch {}
+      const preventScroll = (ev: Event) => {
+        ev.preventDefault();
+      };
+      window.addEventListener('touchmove', preventScroll, { passive: false });
+      window.addEventListener('wheel', preventScroll, { passive: false });
+      const cleanupScrollLock = () => {
+        window.removeEventListener('touchmove', preventScroll);
+        window.removeEventListener('wheel', preventScroll);
+      };
+
       const baseRadius = eraserSizeRef.current || 18;
       const radius = (eraserModeRef.current === 'object' ? Math.max(baseRadius, 24) : baseRadius) * Math.max(scaleX, scaleY);
       const eraseAt = (ev: PointerEvent) => {
+        ev.preventDefault();
         const [ex, ey] = toPt(ev);
         setPaperVectorSnaps((prev) =>
           prev.map((s) =>
@@ -4447,11 +4818,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       eraseAt(e.nativeEvent);
       const onMove = (ev: PointerEvent) => eraseAt(ev);
       const onUp = () => {
+        cleanupScrollLock();
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
       return;
     }
 
@@ -4460,6 +4834,20 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     if (!isStylus && !isPencilManualDraw) return;
     e.preventDefault();
     e.stopPropagation();
+    try {
+      window.getSelection()?.removeAllRanges();
+      (e.currentTarget as unknown as Element).setPointerCapture?.(e.pointerId);
+    } catch {}
+    const preventScroll = (ev: Event) => {
+      ev.preventDefault();
+    };
+    window.addEventListener('touchmove', preventScroll, { passive: false });
+    window.addEventListener('wheel', preventScroll, { passive: false });
+    const cleanupScrollLock = () => {
+      window.removeEventListener('touchmove', preventScroll);
+      window.removeEventListener('wheel', preventScroll);
+    };
+
     const modeDef = PEN_MODES.find((m) => m.id === penMode);
     const resolvedInkColor = penMode === 'pencil' ? PENCIL_FIXED_COLOR : activeInkColor;
     let stroke: InkStrokeItem = {
@@ -4472,12 +4860,15 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     };
     setLiveSnapStroke({ snapId: snap.id, stroke });
     const onMove = (ev: PointerEvent) => {
+      ev.preventDefault();
       stroke = { ...stroke, points: [...stroke.points, toPt(ev)] };
       setLiveSnapStroke({ snapId: snap.id, stroke });
     };
     const onUp = () => {
+      cleanupScrollLock();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       if (stroke.points.length >= 2) {
         setPaperVectorSnaps((prev) =>
           prev.map((s) => (s.id === snap.id ? { ...s, strokes: [...s.strokes, stroke] } : s))
@@ -4487,6 +4878,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const startSnapMoveDrag = (snap: VectorScreenshotCard, e: React.PointerEvent<HTMLElement>) => {
@@ -4595,49 +4987,139 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     };
   }, []);
 
-  // Toggle Straight vs Hand-Made Natural Underline wave
-  const applyHandMadeUnderline = () => {
-    setUnderlineMode('hand');
-    setOpenUnderlineMenu(null);
+  // Build Hand-Made Natural Underline SVG Data URL for given stroke thickness
+  const buildHandUnderlineBgImage = (thickness: number) => {
+    const isDark = document.documentElement.classList.contains('dark');
+    const strokeCol = isDark ? '%23e0b068' : '%238f5f2c';
+    const sw = Math.max(1, Math.min(6, thickness)).toFixed(1);
+    return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='10' viewBox='0 0 72 10'%3E%3Cpath d='M0 5.4 Q7 2.0 14 5.6 T28 4.0 Q36 7.0 44 3.2 T59 5.8 Q66 3.2 72 5.4' fill='none' stroke='${strokeCol}' stroke-width='${sw}' stroke-linecap='round'/%3E%3C/svg%3E")`;
+  };
+
+  // Unwrap an underline element cleanly while preserving inner contents
+  const unwrapUnderlineNode = (el: HTMLElement): Range | null => {
+    const parent = el.parentNode;
+    if (!parent) return null;
+    const frag = document.createDocumentFragment();
+    let firstNode: ChildNode | null = null;
+    let lastNode: ChildNode | null = null;
+    while (el.firstChild) {
+      const child = el.firstChild;
+      if (!firstNode) firstNode = child;
+      lastNode = child;
+      frag.appendChild(child);
+    }
+    parent.replaceChild(frag, el);
+    if (firstNode && lastNode) {
+      const r = document.createRange();
+      r.setStartBefore(firstNode);
+      r.setEndAfter(lastNode);
+      return r;
+    }
+    return null;
+  };
+
+  // Unified Single-Type Underline Applicator (Replaces any previous underline style so only ONE style is active at a time)
+  const applyUnderlineByMode = (
+    mode: 'straight' | 'hand' = underlineMode,
+    options?: { forceToggleOff?: boolean; customThickness?: number; keepMenuOpen?: boolean }
+  ) => {
+    const thickness = options?.customThickness ?? underlineThickness;
+    setUnderlineMode(mode);
+    if (!options?.keepMenuOpen) {
+      setOpenUnderlineMenu(null);
+    }
     restoreRange();
     const ed = editorRef.current;
     const sel = window.getSelection();
     if (!ed || !sel || sel.rangeCount === 0) return;
 
-    const range = sel.getRangeAt(0);
+    let range = sel.getRangeAt(0);
     const commonEl =
       range.commonAncestorContainer.nodeType === 1
         ? (range.commonAncestorContainer as HTMLElement)
         : range.commonAncestorContainer.parentElement;
-    const existingWave = commonEl?.closest('.an-hand-underline') as HTMLElement | null;
 
-    if (existingWave && ed.contains(existingWave)) {
-      const parent = existingWave.parentNode;
-      if (parent) {
-        const frag = document.createDocumentFragment();
-        let lastChild: ChildNode | null = null;
-        while (existingWave.firstChild) {
-          lastChild = existingWave.firstChild;
-          frag.appendChild(lastChild);
-        }
-        parent.replaceChild(frag, existingWave);
-        if (lastChild) {
-          const r = document.createRange();
-          r.setStartAfter(lastChild);
-          r.collapse(true);
+    const existingHand = commonEl?.closest('.an-hand-underline') as HTMLElement | null;
+    const existingStraight = commonEl?.closest('.an-straight-underline, u') as HTMLElement | null;
+
+    // If user clicked the main toggle button while this exact underline style is already active, turn it OFF
+    if (
+      options?.forceToggleOff ||
+      (mode === 'hand' && existingHand && ed.contains(existingHand) && !options?.customThickness) ||
+      (mode === 'straight' && existingStraight && ed.contains(existingStraight) && !options?.customThickness)
+    ) {
+      if (existingHand && ed.contains(existingHand)) {
+        const nextR = unwrapUnderlineNode(existingHand);
+        if (nextR) {
           sel.removeAllRanges();
-          sel.addRange(r);
+          sel.addRange(nextR);
         }
       }
+      if (existingStraight && ed.contains(existingStraight)) {
+        const nextR = unwrapUnderlineNode(existingStraight);
+        if (nextR) {
+          sel.removeAllRanges();
+          sel.addRange(nextR);
+        }
+      }
+      try {
+        if (document.queryCommandState('underline')) {
+          document.execCommand('underline', false);
+        }
+      } catch {}
+      setIsUnderlineEnabled(false);
       saveRange();
       triggerSave();
+      showToast('Underline Off');
       return;
     }
 
-    if (range.collapsed) {
-      const span = document.createElement('span');
+    // 1. Strip ANY previous underline style first so only ONE underline style is ever active at a time
+    if (existingHand && ed.contains(existingHand)) {
+      const nextR = unwrapUnderlineNode(existingHand);
+      if (nextR) {
+        sel.removeAllRanges();
+        sel.addRange(nextR);
+        range = nextR;
+      }
+    }
+    if (existingStraight && ed.contains(existingStraight)) {
+      const nextR = unwrapUnderlineNode(existingStraight);
+      if (nextR) {
+        sel.removeAllRanges();
+        sel.addRange(nextR);
+        range = nextR;
+      }
+    }
+    // Also unwrap any inner underline elements inside a non-collapsed range selection
+    if (!range.collapsed) {
+      try {
+        if (document.queryCommandState('underline')) {
+          document.execCommand('underline', false);
+        }
+      } catch {}
+    }
+
+    // 2. Apply the newly selected single underline style with current thickness
+    const span = document.createElement('span');
+    if (mode === 'hand') {
       span.className = 'an-hand-underline';
-      const zwsp = document.createTextNode('​');
+      span.setAttribute('data-ul-type', 'hand');
+      span.setAttribute('data-ul-thickness', String(thickness));
+      span.style.backgroundImage = buildHandUnderlineBgImage(thickness);
+      span.style.paddingBottom = `${Math.max(4, Math.round(thickness * 2.2))}px`;
+      span.style.textDecoration = 'none';
+    } else {
+      span.className = 'an-straight-underline';
+      span.setAttribute('data-ul-type', 'straight');
+      span.setAttribute('data-ul-thickness', String(thickness));
+      span.style.textDecoration = 'underline';
+      span.style.textDecorationThickness = `${thickness}px`;
+      span.style.textUnderlineOffset = '3px';
+    }
+
+    if (range.collapsed) {
+      const zwsp = document.createTextNode('\u200B');
       span.appendChild(zwsp);
       range.insertNode(span);
       const nextRange = document.createRange();
@@ -4646,9 +5128,15 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       sel.removeAllRanges();
       sel.addRange(nextRange);
     } else {
-      const span = document.createElement('span');
-      span.className = 'an-hand-underline';
       const extracted = range.extractContents();
+      // Remove any nested old underline wrappers inside extracted fragment
+      extracted.querySelectorAll?.('.an-hand-underline, .an-straight-underline, u').forEach((nested) => {
+        const p = nested.parentNode;
+        if (p) {
+          while (nested.firstChild) p.insertBefore(nested.firstChild, nested);
+          p.removeChild(nested);
+        }
+      });
       span.appendChild(extracted);
       range.insertNode(span);
       const nextRange = document.createRange();
@@ -4656,18 +5144,81 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       sel.removeAllRanges();
       sel.addRange(nextRange);
     }
+
+    setIsUnderlineEnabled(true);
     saveRange();
     triggerSave();
+    showToast(
+      mode === 'hand'
+        ? `Hand-Made Underline active (${thickness.toFixed(1)}px)`
+        : `Straight Underline active (${thickness.toFixed(1)}px)`
+    );
   };
 
-  const applyUnderlineByMode = (mode: 'straight' | 'hand' = underlineMode) => {
-    setUnderlineMode(mode);
-    setOpenUnderlineMenu(null);
-    if (mode === 'hand') {
-      applyHandMadeUnderline();
-    } else {
-      executeCommand('underline');
+  // Integrated On/Off Toggle inside the main Underline button
+  const toggleUnderlineOnOff = () => {
+    restoreRange();
+    const ed = editorRef.current;
+    const sel = window.getSelection();
+    if (ed && sel && sel.rangeCount > 0) {
+      const r = sel.getRangeAt(0);
+      const commonEl =
+        r.commonAncestorContainer.nodeType === 1
+          ? (r.commonAncestorContainer as HTMLElement)
+          : r.commonAncestorContainer.parentElement;
+      const hasExisting =
+        commonEl?.closest('.an-hand-underline, .an-straight-underline, u') ||
+        document.queryCommandState?.('underline');
+      if (hasExisting) {
+        applyUnderlineByMode(underlineMode, { forceToggleOff: true });
+        return;
+      }
     }
+    applyUnderlineByMode(underlineMode);
+  };
+
+  // Live Underline Thickness Slider Handler
+  const handleChangeUnderlineThickness = (nextThickness: number) => {
+    setUnderlineThickness(nextThickness);
+    const ed = editorRef.current;
+    if (!ed) return;
+    ed.style.setProperty('--an-ul-thickness', `${nextThickness}px`);
+    restoreRange();
+    const sel = window.getSelection();
+    let updatedAny = false;
+    if (sel && sel.rangeCount > 0) {
+      const r = sel.getRangeAt(0);
+      const commonEl =
+        r.commonAncestorContainer.nodeType === 1
+          ? (r.commonAncestorContainer as HTMLElement)
+          : r.commonAncestorContainer.parentElement;
+      const activeHand = commonEl?.closest('.an-hand-underline') as HTMLElement | null;
+      const activeStraight = commonEl?.closest('.an-straight-underline, u') as HTMLElement | null;
+      if (activeHand && ed.contains(activeHand)) {
+        activeHand.setAttribute('data-ul-thickness', String(nextThickness));
+        activeHand.style.backgroundImage = buildHandUnderlineBgImage(nextThickness);
+        activeHand.style.paddingBottom = `${Math.max(4, Math.round(nextThickness * 2.2))}px`;
+        updatedAny = true;
+      } else if (activeStraight && ed.contains(activeStraight)) {
+        activeStraight.setAttribute('data-ul-thickness', String(nextThickness));
+        activeStraight.style.textDecorationThickness = `${nextThickness}px`;
+        updatedAny = true;
+      }
+    }
+    if (!updatedAny) {
+      // Also update existing underlines in the active sheet so the slider feedback is immediate
+      ed.querySelectorAll<HTMLElement>('.an-hand-underline').forEach((el) => {
+        el.setAttribute('data-ul-thickness', String(nextThickness));
+        el.style.backgroundImage = buildHandUnderlineBgImage(nextThickness);
+        el.style.paddingBottom = `${Math.max(4, Math.round(nextThickness * 2.2))}px`;
+      });
+      ed.querySelectorAll<HTMLElement>('.an-straight-underline, u').forEach((el) => {
+        el.setAttribute('data-ul-thickness', String(nextThickness));
+        el.style.textDecorationThickness = `${nextThickness}px`;
+      });
+    }
+    saveRange();
+    triggerSave();
   };
 
   const openUnderlineDropdown = (ev: React.MouseEvent<HTMLButtonElement>) => {
@@ -4677,8 +5228,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       return;
     }
     const rect = ev.currentTarget.getBoundingClientRect();
-    const clampedLeft = Math.max(12, Math.min(window.innerWidth - 220, rect.left - 32));
-    const clampedTop = Math.min(window.innerHeight - 170, rect.bottom + 6);
+    const clampedLeft = Math.max(12, Math.min(window.innerWidth - 260, rect.left - 32));
+    const clampedTop = Math.min(window.innerHeight - 250, rect.bottom + 6);
     setOpenUnderlineMenu({ left: clampedLeft, top: clampedTop });
   };
 
@@ -4946,9 +5497,221 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     }
   };
 
+  // Toggle page selection inside Side-Window Book View for Library Notes
+  const toggleSidePageSelection = (docId: string, pageIdx: number) => {
+    setSelectedSidePagesMap((prev) => {
+      const cur = prev[docId] || [];
+      const exists = cur.includes(pageIdx);
+      const next = exists ? cur.filter((i) => i !== pageIdx) : [...cur, pageIdx].sort((a, b) => a - b);
+      return { ...prev, [docId]: next };
+    });
+  };
+
+  const handleInsertSelectedSidePagesIntoCurrentNote = (
+    doc: DocumentItem,
+    mode: 'inline' | 'new-pages'
+  ) => {
+    const pagesList = doc.notePagesList || [];
+    const selectedIndices = selectedSidePagesMap[doc.id] || [];
+    if (selectedIndices.length === 0) {
+      showToast('Click on one or more pages in the Side View window to select them first');
+      return;
+    }
+    const editedForDoc = editedSidePagesMap[doc.id] || {};
+    const selectedPayloads = selectedIndices
+      .map((idx) => {
+        const pg = pagesList[idx];
+        if (!pg) return null;
+        return {
+          idx,
+          title: pg.title || `${doc.title} · Page ${idx + 1}`,
+          html: editedForDoc[idx] !== undefined ? editedForDoc[idx] : pg.contentHtml,
+        };
+      })
+      .filter(Boolean) as Array<{ idx: number; title: string; html: string }>;
+
+    if (selectedPayloads.length === 0) return;
+
+    if (mode === 'inline') {
+      const combinedHtml = selectedPayloads
+        .map(
+          (p) =>
+            `<div style="margin:14px 0;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(164,124,67,0.45);background:rgba(164,124,67,0.06);"><div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#8a5a24;margin-bottom:6px;">📄 Imported &amp; Editable Page from ${doc.title} (Page ${p.idx + 1}: ${p.title})</div>${p.html}</div><p><br></p>`
+        )
+        .join('');
+      if (editorRef.current) {
+        editorRef.current.innerHTML = (editorRef.current.innerHTML || '') + combinedHtml;
+      }
+      setNotePages((prev) =>
+        prev.map((pg, i) =>
+          i === currentActivePageIndex
+            ? {
+                ...pg,
+                contentHtml: editorRef.current ? editorRef.current.innerHTML : pg.contentHtml + combinedHtml,
+              }
+            : pg
+        )
+      );
+      triggerSave();
+      showToast(`Inserted ${selectedPayloads.length} selected page(s) into current page — freely editable!`);
+    } else {
+      const createdPages = selectedPayloads.map((p, i) => ({
+        id: `pg-imp-${Date.now()}-${i}`,
+        title: `${p.title} (from ${doc.short || doc.title})`,
+        contentHtml: p.html,
+      }));
+      const targetNewIdx = notePages.length;
+      setNotePages((prev) => [...prev, ...createdPages]);
+      setCurrentActivePageIndex(targetNewIdx);
+      setTimeout(() => {
+        triggerSave();
+        const el = document.getElementById(`an-page-sheet-${targetNewIdx}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+      showToast(`Added ${createdPages.length} selected page(s) as new editable note page(s)!`);
+    }
+  };
+
   // Helper to render Document Body
   const renderDocContent = (doc: DocumentItem | undefined, zoom: number, searchQuery: string) => {
     if (!doc) return <div className="p-8 text-center text-stone-400">Document not found</div>;
+
+    // Interactive Library Note / Linked Note View with Click-to-Select Pages & Direct Live Editing
+    if (doc.type === 'book' && doc.notePagesList && doc.notePagesList.length > 0) {
+      const selectedIndices = selectedSidePagesMap[doc.id] || [];
+      const editedForDoc = editedSidePagesMap[doc.id] || {};
+
+      return (
+        <div className="space-y-3">
+          {/* Sticky Page Selection & Editable Import Toolbar */}
+          <div className="sticky top-0 z-20 mx-2 mt-2 p-2.5 rounded-xl border border-[#A47C43]/50 bg-[#fdf8ee]/95 dark:bg-[#1a110b]/95 backdrop-blur-md shadow-md flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded-md bg-[#A47C43] text-white font-mono text-[11px] font-bold">
+                {selectedIndices.length} / {doc.notePagesList.length} Selected
+              </span>
+              <span className="text-[11px] font-medium text-stone-700 dark:text-[#efe4d4]">
+                Click any page to select &amp; edit its content directly
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  const allIdx = doc.notePagesList!.map((_, i) => i);
+                  setSelectedSidePagesMap((prev) => ({
+                    ...prev,
+                    [doc.id]: selectedIndices.length === allIdx.length ? [] : allIdx,
+                  }));
+                }}
+                className="px-2 py-1 rounded-lg border border-stone-300 dark:border-[#3d291c] hover:border-[#A47C43] text-[11px] font-semibold cursor-pointer"
+              >
+                {selectedIndices.length === doc.notePagesList.length ? 'Clear Selection' : 'Select All'}
+              </button>
+
+              <button
+                type="button"
+                disabled={selectedIndices.length === 0}
+                onClick={() => handleInsertSelectedSidePagesIntoCurrentNote(doc, 'inline')}
+                className="px-2.5 py-1 rounded-lg bg-[#A47C43] hover:bg-[#8d6834] disabled:opacity-40 text-white text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed transition-colors"
+                title="Insert selected page(s) into your active note page so you can edit them"
+              >
+                + Insert into Current Page
+              </button>
+
+              <button
+                type="button"
+                disabled={selectedIndices.length === 0}
+                onClick={() => handleInsertSelectedSidePagesIntoCurrentNote(doc, 'new-pages')}
+                className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed transition-colors"
+                title="Append selected page(s) as new editable page(s) in your current note"
+              >
+                + Add as New Note Page(s)
+              </button>
+            </div>
+          </div>
+
+          {doc.notePagesList.map((pg, idx) => {
+            const isSelected = selectedIndices.includes(idx);
+            const currentHtml = editedForDoc[idx] !== undefined ? editedForDoc[idx] : pg.contentHtml;
+            return (
+              <section
+                key={pg.id || idx}
+                data-side-note-doc={doc.id}
+                data-side-page={idx}
+                onClick={() => {
+                  if (!isSelected) {
+                    toggleSidePageSelection(doc.id, idx);
+                  }
+                }}
+                className={`an-page transition-all ${
+                  isSelected
+                    ? 'ring-2 ring-[#A47C43] border-[#A47C43] shadow-lg'
+                    : 'hover:border-[#A47C43]/60 cursor-pointer'
+                }`}
+                style={{ '--z': zoom } as React.CSSProperties}
+              >
+                {/* Page Selection Header Bar */}
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleSidePageSelection(doc.id, idx);
+                  }}
+                  className={`mb-3 px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 cursor-pointer select-none ${
+                    isSelected
+                      ? 'bg-[#A47C43]/15 border-[#A47C43] text-[#5c351c] dark:text-amber-200'
+                      : 'bg-stone-100/80 dark:bg-[#1f140d] border-stone-300 dark:border-[#382518] text-stone-700 dark:text-stone-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-mono text-xs font-bold">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => {}}
+                      className="accent-[#A47C43] w-3.5 h-3.5 cursor-pointer"
+                    />
+                    <span>
+                      Page {idx + 1}: {pg.title || `Page ${idx + 1}`}
+                    </span>
+                  </div>
+                  <span className="text-[10.5px] font-mono font-semibold">
+                    {isSelected ? '✓ Selected · Click text below to edit directly' : 'Click to select page'}
+                  </span>
+                </div>
+
+                {/* Page Content (Directly Editable when Selected!) */}
+                <div
+                  contentEditable={isSelected}
+                  suppressContentEditableWarning
+                  onClick={(e) => {
+                    if (isSelected) {
+                      e.stopPropagation();
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const updatedHtml = e.currentTarget.innerHTML;
+                    setEditedSidePagesMap((prev) => ({
+                      ...prev,
+                      [doc.id]: {
+                        ...(prev[doc.id] || {}),
+                        [idx]: updatedHtml,
+                      },
+                    }));
+                  }}
+                  className={
+                    isSelected
+                      ? 'outline-none rounded-lg p-2 ring-1 ring-amber-500/40 bg-amber-500/[0.03]'
+                      : ''
+                  }
+                  dangerouslySetInnerHTML={{ __html: currentHtml }}
+                />
+                <div className="an-page-pno">— Page {idx + 1} —</div>
+              </section>
+            );
+          })}
+        </div>
+      );
+    }
 
     if (doc.type === 'book' && doc.pages) {
       return (
@@ -5229,7 +5992,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             className="an-btn flex items-center gap-1"
             style={{ borderColor: 'var(--an-brass)', color: 'var(--an-brass)' }}
             onClick={() => {
-              setBookPickerTab('shelf');
+              setBookPickerSubModal(null);
               setIsBookPickerOpen(true);
             }}
             title="Open book in side add-on window beside note"
@@ -5333,7 +6096,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
           <button
             className="an-dock-add-btn"
             onClick={() => {
-              setBookPickerTab('shelf');
+              setBookPickerSubModal(null);
               setIsBookPickerOpen(true);
             }}
             title="Open another book or upload document"
@@ -5920,10 +6683,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
               <button
                 type="button"
-                className="an-ribbon-slide-btn"
-                title="Scroll ribbon left"
+                disabled={!canRibbonScrollLeft}
+                className={`an-ribbon-slide-btn ${!canRibbonScrollLeft ? 'opacity-25 cursor-not-allowed pointer-events-none' : ''}`}
+                title={canRibbonScrollLeft ? 'Scroll ribbon left' : 'Ribbon start reached'}
                 aria-label="Scroll ribbon left"
-                onClick={() => ribbonScrollRef.current?.scrollBy({ left: -180, behavior: 'smooth' })}
+                onClick={() => handleScrollRibbon(-180)}
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -5942,7 +6706,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     if (layout !== 'focus' && visiblePanes.length > 0) {
                       handleCaptureBookVectorScreenshot();
                     } else {
-                      setBookPickerTab('shelf');
+                      setBookPickerSubModal(null);
                       setIsBookPickerOpen(true);
                       showToast('Select a textbook PDF to clip diagrams or extract text into your note');
                     }
@@ -6090,30 +6854,20 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 </div>
 
                 <span className="an-vsep" />
-                <button
-                  type="button"
-                  className="an-icon-btn"
-                  title="Bold (Ctrl B)"
-                  onClick={() => executeCommand('bold')}
-                >
-                  <Bold className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  className="an-icon-btn"
-                  title="Italic (Ctrl I)"
-                  onClick={() => executeCommand('italic')}
-                >
-                  <Italic className="w-4 h-4" />
-                </button>
-
-                {/* 2-Option Underline Split */}
-                <div className="an-color-split" title="Underline style">
+                {/* Unified Single-Type Underline Control with Integrated On/Off Toggle (Moved higher up before Bold/Italic, Default: Hand-Made) */}
+                <div className="an-color-split" title="Underline On/Off & Style (Ctrl+U / Cmd+U)">
                   <button
                     type="button"
-                    className="an-color-main"
-                    onClick={() => applyUnderlineByMode(underlineMode)}
-                    title={underlineMode === 'hand' ? 'Apply Hand-Made natural underline' : 'Apply Straight underline'}
+                    aria-pressed={isUnderlineEnabled}
+                    className={`an-color-main ${
+                      isUnderlineEnabled ? 'bg-amber-500/20 text-[#A47C43] ring-1 ring-[#A47C43]/50 rounded-l-lg' : ''
+                    }`}
+                    onClick={toggleUnderlineOnOff}
+                    title={
+                      underlineMode === 'hand'
+                        ? `Toggle Hand-Made Underline On/Off (${underlineThickness.toFixed(1)}px) · Ctrl+U`
+                        : `Toggle Straight Underline On/Off (${underlineThickness.toFixed(1)}px) · Ctrl+U`
+                    }
                   >
                     <span className="text-[13px] font-serif font-bold leading-none">U</span>
                     {underlineMode === 'hand' ? (
@@ -6122,24 +6876,44 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                           d="M1 3.6 Q4.5 1.2 8 3.8 T15 3.1 Q19 5.0 23 2.5"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="1.9"
+                          strokeWidth={Math.max(1.4, Math.min(3.4, underlineThickness))}
                           strokeLinecap="round"
                         />
                       </svg>
                     ) : (
-                      <span className="block w-3.5 h-[2px] bg-current rounded-full mt-0.5" />
+                      <span
+                        className="block w-3.5 bg-current rounded-full mt-0.5"
+                        style={{ height: `${Math.max(1.5, Math.min(4, underlineThickness))}px` }}
+                      />
                     )}
                   </button>
                   <button
                     type="button"
                     className="an-color-arrow"
                     onClick={openUnderlineDropdown}
-                    aria-label="Choose underline style"
-                    title="Choose Straight Line or Hand-Made Line"
+                    aria-label="Choose underline style & thickness"
+                    title="Choose Hand-Made or Straight Underline & adjust thickness"
                   >
                     <ChevronDown className="w-3 h-3" />
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  className="an-icon-btn"
+                  title="Bold (Ctrl+B / Cmd+B)"
+                  onClick={() => executeCommand('bold')}
+                >
+                  <Bold className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  className="an-icon-btn"
+                  title="Italic (Ctrl+I / Cmd+I)"
+                  onClick={() => executeCommand('italic')}
+                >
+                  <Italic className="w-4 h-4" />
+                </button>
 
                 <button
                   type="button"
@@ -6395,10 +7169,11 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
 
               <button
                 type="button"
-                className="an-ribbon-slide-btn"
-                title="Scroll ribbon right"
+                disabled={!canRibbonScrollRight}
+                className={`an-ribbon-slide-btn ${!canRibbonScrollRight ? 'opacity-25 cursor-not-allowed pointer-events-none' : ''}`}
+                title={canRibbonScrollRight ? 'Scroll ribbon right' : 'Ribbon end reached'}
                 aria-label="Scroll ribbon right"
-                onClick={() => ribbonScrollRef.current?.scrollBy({ left: 180, behavior: 'smooth' })}
+                onClick={() => handleScrollRibbon(180)}
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -8890,6 +9665,70 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
             </div>
           </div>
 
+          {/* Unified Underline Control & Thickness Slider positioned near the top of More Menu */}
+          <div className="an-grp !p-2.5 !mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="eyebrow text-[10.5px] uppercase font-mono font-bold tracking-wider" style={{ marginBottom: 0 }}>
+                Underline Style &amp; Thickness
+              </span>
+              <button
+                type="button"
+                onClick={toggleUnderlineOnOff}
+                className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-bold border cursor-pointer transition-all ${
+                  isUnderlineEnabled
+                    ? 'bg-[#A47C43] text-white border-[#A47C43]'
+                    : 'border-[var(--an-line)] text-[var(--an-ink)] hover:border-[#A47C43]'
+                }`}
+              >
+                {isUnderlineEnabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 mb-2">
+              <button
+                type="button"
+                onClick={() => applyUnderlineByMode('hand')}
+                className={`px-2.5 py-1.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between cursor-pointer ${
+                  underlineMode === 'hand'
+                    ? 'border-[#A47C43] bg-[#A47C43]/15 text-[#A47C43]'
+                    : 'border-[var(--an-line)] hover:border-[#A47C43]/60'
+                }`}
+              >
+                <span className="flex items-center gap-1">
+                  <PenTool className="w-3 h-3" />
+                  <span>Hand-Made</span>
+                </span>
+                {underlineMode === 'hand' && <Check className="w-3 h-3" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => applyUnderlineByMode('straight')}
+                className={`px-2.5 py-1.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between cursor-pointer ${
+                  underlineMode === 'straight'
+                    ? 'border-[#A47C43] bg-[#A47C43]/15 text-[#A47C43]'
+                    : 'border-[var(--an-line)] hover:border-[#A47C43]/60'
+                }`}
+              >
+                <span>Straight Line</span>
+                {underlineMode === 'straight' && <Check className="w-3 h-3" />}
+              </button>
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[10.5px] font-mono text-[var(--an-muted)]">
+                <span>Underline Thickness</span>
+                <span className="font-bold text-[#A47C43]">{underlineThickness.toFixed(1)}px</span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={6}
+                step={0.2}
+                value={underlineThickness}
+                onChange={(e) => handleChangeUnderlineThickness(parseFloat(e.target.value))}
+                className="w-full accent-[#A47C43] cursor-pointer"
+              />
+            </div>
+          </div>
+
           {/* Link Page inside More Drawer: 1 number in front of Link Page, opens compact 3-number vertical window */}
           <div id="an-more-link-pages-section" className="an-grp !p-2 !mb-2">
             <div className="flex items-center justify-between gap-1.5 mb-1.5">
@@ -9119,18 +9958,47 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         </div>
       </aside>
 
-      {/* 7. Attach Resource Dialog Modal */}
+      {/* 7. Attach Resource Dialog Modal (Including Pick Document / Note Pages from Library) */}
       {isAttachOpen && (
         <div className="an-dialog-overlay" onClick={() => setIsAttachOpen(false)}>
-          <div className="an-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="an-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
             <form onSubmit={handleAttachSubmit}>
               <h3>Attach a resource</h3>
               <p className="sub">
-                Linked resources open beside your note — videos dock cleanly at the bottom.
+                Linked resources &amp; Library notes open in the Side-Window Book View — select any page to edit or insert.
               </p>
+
+              {/* Prominent Pick Document from Library Button */}
+              <div className="mb-3">
+                <button
+                  type="button"
+                  onClick={() => setAttachType('library-note')}
+                  className={`w-full py-2.5 px-3.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    attachType === 'library-note'
+                      ? 'bg-[#A47C43] text-white border-[#A47C43] shadow-md'
+                      : 'bg-amber-500/10 hover:bg-amber-500/20 border-[#A47C43]/50 text-[#5c351c] dark:text-amber-200'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 shrink-0" />
+                    <span>Pick Document / Note Pages from Library</span>
+                  </span>
+                  <span className="text-[10.5px] font-mono opacity-85">
+                    Open in Side View &rarr; Select &amp; Edit Pages
+                  </span>
+                </button>
+              </div>
 
               {/* Resource Type Tabs */}
               <div className="an-atabs">
+                <button
+                  type="button"
+                  aria-pressed={attachType === 'library-note'}
+                  onClick={() => setAttachType('library-note')}
+                >
+                  <BookOpen className="w-4 h-4" />
+                  Library Notes
+                </button>
                 <button
                   type="button"
                   aria-pressed={attachType === 'youtube'}
@@ -9173,226 +10041,722 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 </button>
               </div>
 
-              {/* URL or File Input */}
-              {attachType === 'youtube' || attachType === 'web' ? (
-                <div className="an-field">
-                  <label htmlFor="attachUrlInput">
-                    {attachType === 'youtube' ? 'Video link' : 'Website address'}
-                  </label>
-                  <input
-                    id="attachUrlInput"
-                    type="url"
-                    placeholder={
-                      attachType === 'youtube'
-                        ? 'https://youtube.com/watch?v=…'
-                        : 'https://…'
-                    }
-                    value={attachUrl}
-                    onChange={(e) => setAttachUrl(e.target.value)}
-                    required
-                  />
+              {attachType === 'library-note' ? (
+                <div className="space-y-2.5 my-3">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Search notes in Library (e.g. Anatomy, Pharmacology, Surgery)…"
+                      value={libraryPickerSearch}
+                      onChange={(e) => setLibraryPickerSearch(e.target.value)}
+                      className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-stone-300 dark:border-[#382518] bg-white/80 dark:bg-[#140d09] text-xs"
+                    />
+                  </div>
+
+                  <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
+                    {getAllLibraryNotebooks()
+                      .filter((nb) => {
+                        if (!libraryPickerSearch.trim()) return true;
+                        const q = libraryPickerSearch.toLowerCase();
+                        return (
+                          nb.title.toLowerCase().includes(q) ||
+                          String(nb.subject || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((nb) => {
+                        const isSample = nb.id.startsWith('sample-nb-');
+                        const pageCount = nb.pages?.length || 1;
+                        return (
+                          <button
+                            key={nb.id}
+                            type="button"
+                            onClick={() => openNoteInSideBookView(nb.id, { autoSelectPageIdx: 0 })}
+                            className="w-full p-2.5 rounded-xl border border-stone-200 dark:border-[#352317] hover:border-[#A47C43] bg-white/70 dark:bg-[#1a110b] hover:bg-amber-500/10 text-left flex items-center justify-between gap-3 transition-all cursor-pointer group"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 mb-0.5">
+                                <span
+                                  className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: nb.coverColor || '#A47C43' }}
+                                />
+                                <span className="text-xs font-bold truncate text-stone-900 dark:text-[#efe4d4]">
+                                  {nb.title}
+                                </span>
+                              </div>
+                              <div className="text-[10.5px] font-mono text-stone-500 dark:text-[#a69079] flex items-center gap-2">
+                                <span>{isSample ? 'Sample Notes Folder' : nb.subject || 'Library Note'}</span>
+                                <span>·</span>
+                                <span>{pageCount} {pageCount === 1 ? 'page' : 'pages'}</span>
+                              </div>
+                            </div>
+                            <span className="px-2.5 py-1 rounded-lg bg-[#A47C43]/15 group-hover:bg-[#A47C43] text-[#8a5a24] dark:text-amber-300 group-hover:text-white text-[11px] font-mono font-bold shrink-0 transition-colors">
+                              Open in Side View &rarr;
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+
+                  <div className="an-d-actions pt-2">
+                    <button type="button" className="an-btn" onClick={() => setIsAttachOpen(false)}>
+                      Close
+                    </button>
+                  </div>
                 </div>
               ) : (
-                <div className="an-field">
-                  <label className="an-drop" htmlFor="attachFileInput">
-                    <span>{uploadedFileName || 'Choose a file or drop it here'}</span>
-                    <input
-                      id="attachFileInput"
-                      type="file"
-                      accept={
-                        attachType === 'pdf'
-                          ? '.pdf,application/pdf'
-                          : attachType === 'image'
-                          ? 'image/*'
-                          : 'audio/*'
-                      }
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          setUploadedFileName(file.name);
-                          if (attachType === 'image') {
-                            const reader = new FileReader();
-                            reader.onload = () => {
-                              if (typeof reader.result === 'string') {
-                                setUploadedFileUrl(reader.result);
-                              }
-                            };
-                            reader.readAsDataURL(file);
-                          } else {
-                            setUploadedFileUrl(URL.createObjectURL(file));
-                          }
+                <>
+                  {/* URL or File Input */}
+                  {attachType === 'youtube' || attachType === 'web' ? (
+                    <div className="an-field">
+                      <label htmlFor="attachUrlInput">
+                        {attachType === 'youtube' ? 'Video link' : 'Website address'}
+                      </label>
+                      <input
+                        id="attachUrlInput"
+                        type="url"
+                        placeholder={
+                          attachType === 'youtube'
+                            ? 'https://youtube.com/watch?v=…'
+                            : 'https://…'
                         }
-                      }}
-                    />
-                  </label>
-                  {attachType === 'audio' && !activePlanLimits.canRecordVoiceNotes && (
-                    <div className="mt-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-medium text-stone-800 dark:text-stone-200">
-                        Want live mic voice-note recording inside notes? Upgrade to <strong>Chief Fellow Master</strong>.
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsAttachOpen(false);
-                          openChiefFellowVoiceUpgrade();
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-[#6b3810] hover:bg-[#52290a] text-white font-bold shrink-0 cursor-pointer"
-                      >
-                        Upgrade
-                      </button>
+                        value={attachUrl}
+                        onChange={(e) => setAttachUrl(e.target.value)}
+                        required
+                      />
+                    </div>
+                  ) : (
+                    <div className="an-field">
+                      <label className="an-drop" htmlFor="attachFileInput">
+                        <span>{uploadedFileName || 'Choose a file or drop it here'}</span>
+                        <input
+                          id="attachFileInput"
+                          type="file"
+                          accept={
+                            attachType === 'pdf'
+                              ? '.pdf,application/pdf'
+                              : attachType === 'image'
+                              ? 'image/*'
+                              : 'audio/*'
+                          }
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              setUploadedFileName(file.name);
+                              if (attachType === 'image') {
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  if (typeof reader.result === 'string') {
+                                    setUploadedFileUrl(reader.result);
+                                  }
+                                };
+                                reader.readAsDataURL(file);
+                              } else {
+                                setUploadedFileUrl(URL.createObjectURL(file));
+                              }
+                            }
+                          }}
+                        />
+                      </label>
+                      {attachType === 'audio' && !activePlanLimits.canRecordVoiceNotes && (
+                        <div className="mt-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-medium text-stone-800 dark:text-stone-200">
+                            Want live mic voice-note recording inside notes? Upgrade to <strong>Chief Fellow Master</strong>.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsAttachOpen(false);
+                              openChiefFellowVoiceUpgrade();
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#6b3810] hover:bg-[#52290a] text-white font-bold shrink-0 cursor-pointer"
+                          >
+                            Upgrade
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
-                </div>
+
+                  {/* Display Name */}
+                  <div className="an-field">
+                    <label htmlFor="attachNameInput">Display name (optional)</label>
+                    <input
+                      id="attachNameInput"
+                      type="text"
+                      placeholder="e.g. Autonomic pharmacology lecture"
+                      value={attachName}
+                      onChange={(e) => setAttachName(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Open Right Away */}
+                  <label className="an-check-row">
+                    <input
+                      type="checkbox"
+                      checked={attachOpenRightAway}
+                      onChange={(e) => setAttachOpenRightAway(e.target.checked)}
+                    />
+                    Open right away in Side-Window Book View
+                  </label>
+
+                  {/* Dialog Actions */}
+                  <div className="an-d-actions">
+                    <button type="button" className="an-btn" onClick={() => setIsAttachOpen(false)}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="an-btn primary">
+                      <Paperclip className="w-4 h-4" />
+                      Attach
+                    </button>
+                  </div>
+                </>
               )}
-
-              {/* Display Name */}
-              <div className="an-field">
-                <label htmlFor="attachNameInput">Display name (optional)</label>
-                <input
-                  id="attachNameInput"
-                  type="text"
-                  placeholder="e.g. Autonomic pharmacology lecture"
-                  value={attachName}
-                  onChange={(e) => setAttachName(e.target.value)}
-                />
-              </div>
-
-              {/* Open Right Away */}
-              <label className="an-check-row">
-                <input
-                  type="checkbox"
-                  checked={attachOpenRightAway}
-                  onChange={(e) => setAttachOpenRightAway(e.target.checked)}
-                />
-                Open right away
-              </label>
-
-              {/* Dialog Actions */}
-              <div className="an-d-actions">
-                <button type="button" className="an-btn" onClick={() => setIsAttachOpen(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="an-btn primary">
-                  <Paperclip className="w-4 h-4" />
-                  Attach
-                </button>
-              </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* 8. Open Book / Subwindow Picker Modal (Pickup Book from Shelf + Upload) */}
+      {/* 8. Open Book / Subwindow Picker Modal (3 Buttons: Shelf, Library, Upload) */}
       {isBookPickerOpen && (
-        <div className="an-dialog-overlay" onClick={() => setIsBookPickerOpen(false)}>
-          <div className="an-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
-            <h3>Open a Book or Document</h3>
-            <p className="sub">
-              Pick up a volume from your Shelf or upload a document to open alongside your note.
-            </p>
+        <div
+          className="an-dialog-overlay"
+          onClick={() => {
+            setIsBookPickerOpen(false);
+            setBookPickerSubModal(null);
+          }}
+        >
+          {/* Main 3-button Attachment Popup */}
+          {bookPickerSubModal === null && (
+            <div
+              className="an-dialog"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: 480 }}
+            >
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--an-line)]">
+                <div>
+                  <h3 className="text-base font-semibold text-[var(--an-ink)]">Attach to Side View</h3>
+                  <p className="text-xs text-[var(--an-muted)] mt-0.5">
+                    Open a book, PDF, or study document in the side-window alongside your note.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="p-1 rounded-md text-[var(--an-muted)] hover:text-[var(--an-ink)] hover:bg-[var(--an-hover)] transition-colors"
+                  onClick={() => setIsBookPickerOpen(false)}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-            {/* Two Primary Options: Pickup Book from Shelf & Upload */}
-            <div className="an-atabs mb-3" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-pressed={bookPickerTab === 'shelf'}
-                onClick={() => setBookPickerTab('shelf')}
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Pickup Book from Shelf</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-pressed={bookPickerTab === 'upload'}
-                onClick={() => setBookPickerTab('upload')}
-              >
-                <UploadCloud className="w-4 h-4" />
-                <span>Upload</span>
-              </button>
-            </div>
-
-            {bookPickerTab === 'shelf' ? (
-              <div className="an-book-grid">
-                {docsList.length === 0 ? (
-                  <div className="col-span-full py-8 px-4 text-center border border-dashed border-stone-300 dark:border-[#382518] rounded-xl space-y-2.5">
-                    <p className="text-sm font-semibold text-stone-700 dark:text-[#efe4d4]">
-                      No books in Shelf yet
-                    </p>
-                    <p className="text-xs text-stone-500 dark:text-[#a69079]">
-                      Add volumes to any Almirah in your Shelf, or upload a document right here.
-                    </p>
-                    <button
-                      type="button"
-                      className="an-btn primary mx-auto mt-2"
-                      onClick={() => setBookPickerTab('upload')}
-                    >
-                      <UploadCloud className="w-3.5 h-3.5" />
-                      <span>Upload Document</span>
-                    </button>
+              {/* Exactly 3 Primary Buttons */}
+              <div className="grid grid-cols-1 gap-2.5 pt-3 pb-1">
+                {/* 1. Pick from Shelf */}
+                <button
+                  type="button"
+                  className="flex items-center gap-3.5 p-3.5 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] hover:bg-[var(--an-hover)] hover:border-[#A47C43]/50 text-left transition-all group shadow-xs cursor-pointer"
+                  onClick={() => {
+                    setBookPickerSubModal('shelf');
+                    setBookPickerSearch('');
+                  }}
+                >
+                  <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <BookOpen className="w-5 h-5" />
                   </div>
-                ) : (
-                  docsList.map((doc) => {
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-[var(--an-ink)]">Pick from Shelf</span>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 font-medium">
+                        {docsList.length} volumes
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--an-muted)] truncate mt-0.5">
+                      Choose from textbooks & volumes on your Shelf racks
+                    </p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[var(--an-muted)] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+
+                {/* 2. Pick from Library */}
+                <button
+                  type="button"
+                  className="flex items-center gap-3.5 p-3.5 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] hover:bg-[var(--an-hover)] hover:border-blue-500/50 text-left transition-all group shadow-xs cursor-pointer"
+                  onClick={() => {
+                    setBookPickerSubModal('library');
+                    setBookPickerSearch('');
+                    setBookPickerLibCategory('all');
+                  }}
+                >
+                  <div className="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <Folders className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-[var(--an-ink)]">Pick from Library</span>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 font-medium">
+                        Saved files & notes
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--an-muted)] truncate mt-0.5">
+                      Select saved PDFs, clinical sample notes & documents
+                    </p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[var(--an-muted)] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+
+                {/* 3. Upload */}
+                <button
+                  type="button"
+                  className="flex items-center gap-3.5 p-3.5 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] hover:bg-[var(--an-hover)] hover:border-emerald-500/50 text-left transition-all group shadow-xs cursor-pointer"
+                  onClick={() => bookPickerUploadInputRef.current?.click()}
+                >
+                  <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <UploadCloud className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-[var(--an-ink)]">Upload</span>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium">
+                        Direct file
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--an-muted)] truncate mt-0.5">
+                      Upload PDF, Word (.docx), EPUB, or image directly
+                    </p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[var(--an-muted)] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+              </div>
+
+              <div className="an-d-actions mt-3 pt-2 border-t border-[var(--an-line)]">
+                <button
+                  type="button"
+                  className="an-btn"
+                  onClick={() => setIsBookPickerOpen(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Sub-Modal: Pick from Shelf */}
+          {bookPickerSubModal === 'shelf' && (
+            <div
+              className="an-dialog"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: 580 }}
+            >
+              <div className="flex items-center justify-between pb-2.5 border-b border-[var(--an-line)]">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="p-1 -ml-1 rounded-md text-[var(--an-muted)] hover:text-[var(--an-ink)] hover:bg-[var(--an-hover)] transition-colors flex items-center gap-1 text-xs font-medium cursor-pointer"
+                    onClick={() => setBookPickerSubModal(null)}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Back</span>
+                  </button>
+                  <span className="text-xs text-[var(--an-muted)]">/</span>
+                  <h3 className="text-base font-semibold text-[var(--an-ink)]">Pick from Shelf</h3>
+                </div>
+                <button
+                  type="button"
+                  className="p-1 rounded-md text-[var(--an-muted)] hover:text-[var(--an-ink)] hover:bg-[var(--an-hover)] transition-colors"
+                  onClick={() => {
+                    setIsBookPickerOpen(false);
+                    setBookPickerSubModal(null);
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Search bar */}
+              <div className="relative my-3">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--an-muted)]" />
+                <input
+                  type="text"
+                  placeholder="Search books by title, subject or tag..."
+                  value={bookPickerSearch}
+                  onChange={(e) => setBookPickerSearch(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[var(--an-line)] bg-[var(--an-input-bg)] text-[var(--an-ink)] focus:outline-hidden focus:border-[#A47C43]"
+                  autoFocus
+                />
+              </div>
+
+              {/* Books Grid */}
+              <div className="an-book-grid max-h-[380px] overflow-y-auto pr-1">
+                {(() => {
+                  const filtered = docsList.filter((doc) => {
+                    if (!bookPickerSearch.trim()) return true;
+                    const q = bookPickerSearch.toLowerCase();
+                    return (
+                      doc.title.toLowerCase().includes(q) ||
+                      (doc.tag && doc.tag.toLowerCase().includes(q)) ||
+                      (doc.short && doc.short.toLowerCase().includes(q))
+                    );
+                  });
+
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="col-span-full py-8 px-4 text-center border border-dashed border-stone-300 dark:border-[#382518] rounded-xl space-y-2.5">
+                        <p className="text-sm font-semibold text-stone-700 dark:text-[#efe4d4]">
+                          {bookPickerSearch ? 'No matching books found' : 'No books in Shelf yet'}
+                        </p>
+                        <p className="text-xs text-stone-500 dark:text-[#a69079]">
+                          {bookPickerSearch
+                            ? 'Try another search term or upload a new document.'
+                            : 'Add volumes to any Almirah in your Shelf, or upload a document right here.'}
+                        </p>
+                        <button
+                          type="button"
+                          className="an-btn primary mx-auto mt-2"
+                          onClick={() => bookPickerUploadInputRef.current?.click()}
+                        >
+                          <UploadCloud className="w-3.5 h-3.5" />
+                          <span>Upload Document</span>
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  return filtered.map((doc) => {
                     const isCurrentlyOpen = visiblePanes.some((p) => p.docId === doc.id);
                     return (
                       <button
                         key={doc.id}
                         type="button"
-                        className="an-book-card"
-                        onClick={() => handleOpenBookWindow(doc.id)}
+                        className="an-book-card text-left"
+                        onClick={() => {
+                          handleOpenBookWindow(doc.id);
+                          setIsBookPickerOpen(false);
+                          setBookPickerSubModal(null);
+                        }}
                       >
                         <div className="b-icon">
                           <BookOpen className="w-4 h-4" />
                         </div>
-                        <div className="b-info">
-                          <b>{doc.title}</b>
-                          <small>
-                            {doc.tag || 'Shelf'} · {doc.pages?.length || 1} pages
-                            {isCurrentlyOpen && ' (Already open)'}
-                          </small>
+                        <div className="b-info min-w-0 flex items-center">
+                          <b className="truncate block" title={doc.title}>{doc.title}</b>
                         </div>
                       </button>
                     );
-                  })
-                )}
+                  });
+                })()}
               </div>
-            ) : (
-              <div className="py-2 space-y-3">
-                <label className="an-drop cursor-pointer block" htmlFor="bookPickerUploadInput">
-                  <div className="flex flex-col items-center gap-2 py-4">
-                    <UploadCloud className="w-7 h-7 text-[#A47C43]" />
-                    <span className="text-sm font-semibold">Upload PDF, Word (.doc/.docx), EPUB, or Image</span>
-                    <span className="text-xs opacity-70">Opens immediately beside your note</span>
-                  </div>
-                  <input
-                    id="bookPickerUploadInput"
-                    type="file"
-                    accept=".pdf,.doc,.docx,.epub,.txt,.rtf,.odt,image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        void handleBookPickerFileUpload(file);
-                      }
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
-              </div>
-            )}
 
-            <div className="an-d-actions">
-              <button
-                type="button"
-                className="an-btn"
-                onClick={() => setIsBookPickerOpen(false)}
-              >
-                Close
-              </button>
+              <div className="an-d-actions mt-3 pt-2 border-t border-[var(--an-line)]">
+                <button
+                  type="button"
+                  className="an-btn"
+                  onClick={() => setBookPickerSubModal(null)}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className="an-btn primary"
+                  onClick={() => bookPickerUploadInputRef.current?.click()}
+                >
+                  <UploadCloud className="w-3.5 h-3.5" />
+                  <span>Upload New Book</span>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Sub-Modal: Pick from Library */}
+          {bookPickerSubModal === 'library' && (
+            <div
+              className="an-dialog"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: 620 }}
+            >
+              <div className="flex items-center justify-between pb-2.5 border-b border-[var(--an-line)]">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="p-1 -ml-1 rounded-md text-[var(--an-muted)] hover:text-[var(--an-ink)] hover:bg-[var(--an-hover)] transition-colors flex items-center gap-1 text-xs font-medium cursor-pointer"
+                    onClick={() => setBookPickerSubModal(null)}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Back</span>
+                  </button>
+                  <span className="text-xs text-[var(--an-muted)]">/</span>
+                  <h3 className="text-base font-semibold text-[var(--an-ink)]">Pick from Library</h3>
+                </div>
+                <button
+                  type="button"
+                  className="p-1 rounded-md text-[var(--an-muted)] hover:text-[var(--an-ink)] hover:bg-[var(--an-hover)] transition-colors"
+                  onClick={() => {
+                    setIsBookPickerOpen(false);
+                    setBookPickerSubModal(null);
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Filter Tabs & Search */}
+              <div className="flex flex-col gap-2.5 my-3">
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--an-muted)]" />
+                    <input
+                      type="text"
+                      placeholder="Search PDFs, uploaded files, or notes..."
+                      value={bookPickerSearch}
+                      onChange={(e) => setBookPickerSearch(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[var(--an-line)] bg-[var(--an-input-bg)] text-[var(--an-ink)] focus:outline-hidden focus:border-[#A47C43]"
+                      autoFocus
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 bg-[var(--an-hover)] p-0.5 rounded-lg border border-[var(--an-line)] text-xs">
+                    <button
+                      type="button"
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${bookPickerLibCategory === 'all' ? 'bg-[var(--an-card)] shadow-xs font-medium text-[var(--an-ink)]' : 'text-[var(--an-muted)]'}`}
+                      onClick={() => setBookPickerLibCategory('all')}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${bookPickerLibCategory === 'docs' ? 'bg-[var(--an-card)] shadow-xs font-medium text-[var(--an-ink)]' : 'text-[var(--an-muted)]'}`}
+                      onClick={() => setBookPickerLibCategory('docs')}
+                    >
+                      PDFs & Files
+                    </button>
+                    <button
+                      type="button"
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${bookPickerLibCategory === 'notes' ? 'bg-[var(--an-card)] shadow-xs font-medium text-[var(--an-ink)]' : 'text-[var(--an-muted)]'}`}
+                      onClick={() => setBookPickerLibCategory('notes')}
+                    >
+                      Notes
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* List of Library Items */}
+              <div className="max-h-[380px] overflow-y-auto space-y-2 pr-1">
+                {(() => {
+                  const uploadedDocs = getUploadedDocuments();
+                  const allNotes = getAllLibraryNotebooks();
+                  const q = bookPickerSearch.trim().toLowerCase();
+
+                  const filteredDocs = (bookPickerLibCategory === 'notes' ? [] : uploadedDocs).filter(
+                    (d) =>
+                      !q ||
+                      (d.fileName && d.fileName.toLowerCase().includes(q)) ||
+                      (d.title && d.title.toLowerCase().includes(q)) ||
+                      (d.subject && d.subject.toLowerCase().includes(q))
+                  );
+
+                  const filteredNotes = (bookPickerLibCategory === 'docs' ? [] : allNotes).filter(
+                    (n) =>
+                      !q ||
+                      (n.title && n.title.toLowerCase().includes(q)) ||
+                      (n.subject && n.subject.toLowerCase().includes(q))
+                  );
+
+                  const totalCount = filteredDocs.length + filteredNotes.length;
+
+                  if (totalCount === 0) {
+                    return (
+                      <div className="py-8 px-4 text-center border border-dashed border-stone-300 dark:border-[#382518] rounded-xl space-y-2.5">
+                        <p className="text-sm font-semibold text-stone-700 dark:text-[#efe4d4]">
+                          {bookPickerSearch ? 'No matching items in Library' : 'No library files or notes found'}
+                        </p>
+                        <p className="text-xs text-stone-500 dark:text-[#a69079]">
+                          Upload a PDF or document directly to open it beside your note.
+                        </p>
+                        <button
+                          type="button"
+                          className="an-btn primary mx-auto mt-2"
+                          onClick={() => bookPickerUploadInputRef.current?.click()}
+                        >
+                          <UploadCloud className="w-3.5 h-3.5" />
+                          <span>Upload File</span>
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <>
+                      {/* Documents section */}
+                      {filteredDocs.length > 0 && (
+                        <div>
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--an-muted)] mb-1.5 px-1">
+                            PDFs & Documents ({filteredDocs.length})
+                          </div>
+                          <div className="space-y-1.5">
+                            {filteredDocs.map((docRec) => {
+                              const isPdf = docRec.ext === 'pdf' || docRec.mimeType === 'application/pdf';
+                              return (
+                                <button
+                                  key={docRec.id}
+                                  type="button"
+                                  className="w-full flex items-center justify-between p-2.5 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] hover:bg-[var(--an-hover)] hover:border-[#A47C43]/50 text-left transition-all group cursor-pointer"
+                                  onClick={() => {
+                                    const cleanTitle = docRec.title || docRec.fileName;
+                                    const docId = `lib-doc-${docRec.id}`;
+                                    const fileUrl = docRec.dataUrl || docRec.pdfFileUrl || '';
+                                    const isImg =
+                                      docRec.mimeType?.startsWith('image/') ||
+                                      ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(docRec.ext || '');
+
+                                    let newDoc: DocumentItem;
+                                    if (isPdf) {
+                                      newDoc = {
+                                        id: docId,
+                                        type: 'pdf',
+                                        title: cleanTitle,
+                                        short: cleanTitle.slice(0, 26),
+                                        tag: docRec.subject || 'Library PDF',
+                                        url: fileUrl,
+                                      };
+                                    } else if (isImg) {
+                                      newDoc = {
+                                        id: docId,
+                                        type: 'image',
+                                        title: cleanTitle,
+                                        short: cleanTitle.slice(0, 26),
+                                        tag: docRec.subject || 'Library Image',
+                                        url: fileUrl,
+                                      };
+                                    } else {
+                                      newDoc = {
+                                        id: docId,
+                                        type: 'book',
+                                        title: cleanTitle,
+                                        short: cleanTitle.slice(0, 26),
+                                        tag: docRec.subject || `Library ${(docRec.ext || 'doc').toUpperCase()}`,
+                                        pages: [
+                                          `<div class="run"><span>${cleanTitle}</span><span>Library Document</span></div><h2>${cleanTitle}</h2><p>${docRec.extractedText ? docRec.extractedText.slice(0, 2000).replace(/\n/g, '<br/>') : 'Reference document from Library.'}</p>`,
+                                        ],
+                                      };
+                                    }
+
+                                    setDocsList((prev) => {
+                                      const filtered = prev.filter((d) => d.id !== docId);
+                                      return [...filtered, newDoc];
+                                    });
+                                    handleOpenBookWindow(docId);
+                                    setIsBookPickerOpen(false);
+                                    setBookPickerSubModal(null);
+                                  }}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-lg bg-stone-500/10 text-stone-700 dark:text-stone-300 flex items-center justify-center shrink-0">
+                                      {isPdf ? (
+                                        <FileText className="w-4 h-4 text-red-500" />
+                                      ) : (
+                                        <FileText className="w-4 h-4" />
+                                      )}
+                                    </div>
+                                    <div className="min-w-0 flex items-center">
+                                      <p className="text-xs font-semibold text-[var(--an-ink)] truncate" title={docRec.title || docRec.fileName}>
+                                        {docRec.title || docRec.fileName}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <span className="text-[11px] font-medium text-[#A47C43] group-hover:underline shrink-0 ml-2">
+                                    Open Side View →
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Notes section */}
+                      {filteredNotes.length > 0 && (
+                        <div className={filteredDocs.length > 0 ? 'mt-3.5' : ''}>
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--an-muted)] mb-1.5 px-1">
+                            Notes & Notebooks ({filteredNotes.length})
+                          </div>
+                          <div className="space-y-1.5">
+                            {filteredNotes.map((nb) => {
+                              const isSample = nb.id.startsWith('sample-nb-');
+                              return (
+                                <button
+                                  key={nb.id}
+                                  type="button"
+                                  className="w-full flex items-center justify-between p-2.5 rounded-xl border border-[var(--an-line)] bg-[var(--an-card)] hover:bg-[var(--an-hover)] hover:border-[#A47C43]/50 text-left transition-all group cursor-pointer"
+                                  onClick={() => {
+                                    openNoteInSideBookView(nb.id, { autoSelectPageIdx: 0 });
+                                    setIsBookPickerOpen(false);
+                                    setBookPickerSubModal(null);
+                                  }}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div
+                                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-xs"
+                                      style={{ backgroundColor: nb.coverColor || '#7c3f1d' }}
+                                    >
+                                      <SquarePen className="w-4 h-4" />
+                                    </div>
+                                    <div className="min-w-0 flex items-center">
+                                      <p className="text-xs font-semibold text-[var(--an-ink)] truncate" title={nb.title}>
+                                        {nb.title}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <span className="text-[11px] font-medium text-[#A47C43] group-hover:underline shrink-0 ml-2">
+                                    Open Side View →
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+
+              <div className="an-d-actions mt-3 pt-2 border-t border-[var(--an-line)]">
+                <button
+                  type="button"
+                  className="an-btn"
+                  onClick={() => setBookPickerSubModal(null)}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className="an-btn primary"
+                  onClick={() => bookPickerUploadInputRef.current?.click()}
+                >
+                  <UploadCloud className="w-3.5 h-3.5" />
+                  <span>Upload Document</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Hidden Direct File Upload Input */}
+          <input
+            ref={bookPickerUploadInputRef}
+            type="file"
+            className="hidden"
+            style={{ display: 'none' }}
+            accept=".pdf,.doc,.docx,.epub,.txt,.rtf,.odt,image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                void handleBookPickerFileUpload(file);
+              }
+              e.target.value = '';
+            }}
+          />
         </div>
       )}
+
 
       {/* LINKED PAGE MINI PREVIEW POPUP WINDOW */}
       {activeLinkedPreviewModal && (() => {
@@ -9454,7 +10818,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 </div>
                 <div
                   onClick={() => {
-                    jumpToLinkedPage(targetPageIdx);
+                    openNoteInSideBookView('__current__', { initialPageIdx: targetPageIdx, autoSelectPageIdx: targetPageIdx });
                     setActiveLinkedPreviewModal(null);
                   }}
                   className="group relative cursor-pointer p-3.5 rounded-xl border border-[var(--an-line)] bg-amber-500/5 hover:border-[#A47C43] hover:shadow-md transition-all select-none overflow-hidden"
@@ -9465,14 +10829,14 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                       : undefined,
                     backgroundSize: paperStyle === 'ruled' ? '100% 22px' : undefined,
                   }}
-                  title={`Click to jump to Page ${targetPageIdx + 1}`}
+                  title={`Click to open Page ${targetPageIdx + 1} in Side-Window Book View`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="px-2 py-0.5 rounded-md bg-[#A47C43] text-white text-[10px] font-mono font-bold shadow-2xs">
                       Page {targetPageIdx + 1}
                     </span>
                     <span className="text-[10px] font-mono text-[#A47C43] group-hover:underline flex items-center gap-1 font-bold">
-                      Open Page <ExternalLink className="w-2.5 h-2.5" />
+                      Open in Side Book View <Columns2 className="w-2.5 h-2.5" />
                     </span>
                   </div>
                   <h5 className="font-bold text-xs line-clamp-1 mb-1 text-[var(--an-ink)]">
@@ -9482,6 +10846,16 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                     {snippet || 'Empty page body'}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    jumpToLinkedPage(targetPageIdx);
+                    setActiveLinkedPreviewModal(null);
+                  }}
+                  className="text-[10.5px] font-mono text-[#A47C43] hover:underline self-end cursor-pointer"
+                >
+                  Or scroll directly to Page {targetPageIdx + 1} &rarr;
+                </button>
               </div>
 
               {/* Actions: Position Lock & Delete Link */}
@@ -9614,22 +10988,69 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         </div>
       )}
 
-      {/* 2-Option Underline Selector Popover (Straight Line vs Hand-Made Natural Line) */}
+      {/* Unified Single-Type Underline Selector Popover (Hand-Made Default First + Integrated On/Off Toggle + Thickness Slider) */}
       {openUnderlineMenu && (
         <div
           className="an-color-popover an-underline-popover animate-in fade-in zoom-in-95 duration-100"
-          style={{ left: openUnderlineMenu.left, top: openUnderlineMenu.top, width: 224 }}
-          onMouseDown={(e) => e.preventDefault()}
+          style={{ left: openUnderlineMenu.left, top: openUnderlineMenu.top, width: 248 }}
+          onMouseDown={(e) => {
+            const target = e.target as HTMLElement;
+            if (!target.closest('input')) {
+              e.preventDefault();
+            }
+          }}
         >
           <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-stone-200 dark:border-[#382518]">
             <span className="text-[11px] font-bold tracking-wide text-stone-700 dark:text-[#efe4d4]">
-              Underline Style
+              Underline (Single Style)
             </span>
-          </div>
-          <div className="flex flex-col gap-1.5">
             <button
               type="button"
-              onClick={() => applyUnderlineByMode('straight')}
+              onClick={toggleUnderlineOnOff}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border cursor-pointer transition-colors ${
+                isUnderlineEnabled
+                  ? 'bg-[#A47C43] text-white border-[#A47C43]'
+                  : 'border-stone-300 dark:border-[#382518] text-stone-600 dark:text-stone-300 hover:border-[#A47C43]'
+              }`}
+              title="Toggle underline On or Off (Ctrl+U / Cmd+U)"
+            >
+              {isUnderlineEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            {/* 1. Hand-Made Line (Default & Positioned First) */}
+            <button
+              type="button"
+              onClick={() => applyUnderlineByMode('hand', { keepMenuOpen: true })}
+              className={`w-full flex flex-col items-start gap-1 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                underlineMode === 'hand'
+                  ? 'border-[#A47C43] bg-[#A47C43]/15'
+                  : 'border-stone-200 dark:border-[#382518] hover:border-[#A47C43]/60'
+              }`}
+            >
+              <div className="flex items-center justify-between w-full text-xs font-semibold">
+                <span className="flex items-center gap-1.5">
+                  <PenTool className="w-3 h-3 text-[#A47C43]" />
+                  <span>Hand-Made Line (Default)</span>
+                </span>
+                {underlineMode === 'hand' && <Check className="w-3.5 h-3.5 text-[#A47C43]" />}
+              </div>
+              <svg width="100%" height="10" viewBox="0 0 180 10" preserveAspectRatio="none" className="text-[#8f5f2c] dark:text-[#e0b068]">
+                <path
+                  d="M2 5.4 Q14 2.1 26 5.6 T52 4.1 Q66 7.0 80 3.2 T108 5.7 Q122 2.4 138 5.2 T178 4.0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={underlineThickness}
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+
+            {/* 2. Straight Line */}
+            <button
+              type="button"
+              onClick={() => applyUnderlineByMode('straight', { keepMenuOpen: true })}
               className={`w-full flex flex-col items-start gap-1 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
                 underlineMode === 'straight'
                   ? 'border-[#A47C43] bg-[#A47C43]/15'
@@ -9640,35 +11061,28 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 <span>Straight Line</span>
                 {underlineMode === 'straight' && <Check className="w-3.5 h-3.5 text-[#A47C43]" />}
               </div>
-              <div className="w-full h-[2px] bg-stone-700 dark:bg-stone-200 rounded-full" />
+              <div
+                className="w-full bg-stone-700 dark:bg-stone-200 rounded-full"
+                style={{ height: `${underlineThickness}px` }}
+              />
             </button>
 
-            <button
-              type="button"
-              onClick={() => applyUnderlineByMode('hand')}
-              className={`w-full flex flex-col items-start gap-1 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
-                underlineMode === 'hand'
-                  ? 'border-[#A47C43] bg-[#A47C43]/15'
-                  : 'border-stone-200 dark:border-[#382518] hover:border-[#A47C43]/60'
-              }`}
-            >
-              <div className="flex items-center justify-between w-full text-xs font-semibold">
-                <span className="flex items-center gap-1.5">
-                  <PenTool className="w-3 h-3 text-[#A47C43]" />
-                  <span>Hand-Made Line</span>
-                </span>
-                {underlineMode === 'hand' && <Check className="w-3.5 h-3.5 text-[#A47C43]" />}
+            {/* 3. Underline Thickness Slider */}
+            <div className="mt-1 pt-2 border-t border-stone-200 dark:border-[#382518] space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-medium text-stone-600 dark:text-[#cab69e]">
+                <span>Line Thickness</span>
+                <span className="font-mono font-bold text-[#A47C43]">{underlineThickness.toFixed(1)}px</span>
               </div>
-              <svg width="100%" height="9" viewBox="0 0 180 9" preserveAspectRatio="none" className="text-[#8f5f2c] dark:text-[#e0b068]">
-                <path
-                  d="M2 5.2 Q14 2.1 26 5.4 T52 4.1 Q66 6.8 80 3.2 T108 5.5 Q122 2.4 138 5.1 T178 3.9"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
+              <input
+                type="range"
+                min={1}
+                max={6}
+                step={0.2}
+                value={underlineThickness}
+                onChange={(e) => handleChangeUnderlineThickness(parseFloat(e.target.value))}
+                className="w-full accent-[#A47C43] cursor-pointer"
+              />
+            </div>
           </div>
         </div>
       )}

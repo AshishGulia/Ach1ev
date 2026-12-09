@@ -1442,19 +1442,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                             <div className="w-9 h-9 rounded-xl bg-amber-500/12 border border-amber-500/25 flex items-center justify-center shrink-0 mt-0.5">
                               {renderFileIcon(doc.ext)}
                             </div>
-                            <div className="min-w-0 space-y-0.5">
-                              <h3 className="font-serif font-bold text-sm text-stone-900 dark:text-[#f2e6d5] truncate">
+                            <div className="min-w-0 flex items-center">
+                              <h3 className="font-serif font-bold text-sm text-stone-900 dark:text-[#f2e6d5] truncate" title={doc.title || doc.fileName}>
                                 {doc.title || doc.fileName}
                               </h3>
-                              <p className="text-[11px] font-mono text-stone-500 dark:text-[#a69079] truncate">
-                                {doc.fileName} · {doc.subject} · {formatExplorerDate(doc.lastOpenedAt || doc.uploadedAt)}
-                              </p>
-                              {(doc.extractedTables?.length || 0) > 0 && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 px-1.5 py-0.5 rounded">
-                                  <Table2 className="w-3 h-3" />
-                                  {doc.extractedTables!.length} Table(s)
-                                </span>
-                              )}
                             </div>
                           </div>
 
@@ -1706,12 +1697,9 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                                 <div className="flex items-center justify-center">
                                   <BookOpen className="w-4 h-4 text-[#A47C43]" />
                                 </div>
-                                <div className="min-w-0">
-                                  <div className="font-serif text-sm font-bold text-stone-900 dark:text-stone-100 truncate">
+                                <div className="min-w-0 flex items-center">
+                                  <div className="font-serif text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={rec.title}>
                                     {rec.title}
-                                  </div>
-                                  <div className="text-[11px] font-mono text-stone-500 truncate">
-                                    {rec.subtitle || 'Shelf Book'} · {formatExplorerDate(rec.openedAt)}
                                   </div>
                                 </div>
                                 <div className="hidden md:block text-xs font-mono text-stone-600 dark:text-[#cbb9a3]">
@@ -1814,12 +1802,9 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                                 <div className="flex items-center justify-center">
                                   <BookOpen className="w-4 h-4 text-[#A47C43]" />
                                 </div>
-                                <div className="min-w-0">
-                                  <div className="font-serif text-sm font-bold text-stone-900 dark:text-stone-100 truncate">
+                                <div className="min-w-0 flex items-center">
+                                  <div className="font-serif text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={bk.title}>
                                     {bk.title}
-                                  </div>
-                                  <div className="text-[11px] font-mono text-stone-500 truncate">
-                                    {bk.subject} · Attached Textbook · {formatExplorerDate(effectiveDateIso)}
                                   </div>
                                 </div>
                                 <div className="hidden md:block text-xs font-mono text-stone-600 dark:text-[#cbb9a3]">
@@ -2173,13 +2158,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                         <div className="w-9 h-11 rounded-lg shrink-0 flex items-center justify-center bg-stone-100 dark:bg-[#251a14] border border-stone-200 dark:border-[#3d291c] text-[#8f5f2c] dark:text-amber-300">
                           {item.kind === 'note' ? <StickyNote className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
                         </div>
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate group-hover:text-[#8f5f2c] dark:group-hover:text-amber-300">
+                        <div className="min-w-0 flex items-center">
+                          <h4 className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate group-hover:text-[#8f5f2c] dark:group-hover:text-amber-300" title={item.title}>
                             {item.title}
                           </h4>
-                          <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
-                            {item.subtitle || ''}
-                          </p>
                         </div>
                       </div>
                       <button

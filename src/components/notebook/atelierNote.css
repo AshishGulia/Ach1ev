@@ -1260,6 +1260,7 @@ mark.hit {
   overflow-x: auto;
   overflow-y: hidden;
   scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
   padding-bottom: 2px;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--an-brass) 42%, transparent) transparent;
@@ -1305,9 +1306,17 @@ mark.hit {
   transition: all 0.14s ease;
 }
 
-.an-ribbon-slide-btn:hover {
+.an-ribbon-slide-btn:hover:not(:disabled) {
   color: var(--an-ink);
   border-color: var(--an-brass);
+}
+
+.an-ribbon-slide-btn:disabled {
+  opacity: 0.22;
+  cursor: not-allowed;
+  pointer-events: none;
+  border-color: var(--an-line);
+  color: var(--an-muted);
 }
 
 .an-note-ribbon .an-icon-btn {
@@ -2060,19 +2069,26 @@ html.dark .an-spell-btn:hover {
   --an-nf: 'JetBrains Mono', var(--an-mono);
 }
 
-/* Hand-Made Natural Up-and-Down Pen Underline */
+/* Hand-Made Natural Up-and-Down Pen Underline & Straight Underline (Single Active Style + Variable Thickness) */
 .an-ed .an-hand-underline {
-  text-decoration: none;
-  padding-bottom: 5px;
+  text-decoration: none !important;
+  padding-bottom: var(--an-ul-pad, 5px);
   background-repeat: repeat-x;
   background-position: 0 calc(100% - 1px);
-  background-size: 72px 8px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='8' viewBox='0 0 72 8'%3E%3Cpath d='M0 4.6 Q7 1.8 14 4.8 T28 3.6 Q36 6.2 44 3.0 T59 5.2 Q66 2.9 72 4.6' fill='none' stroke='%238f5f2c' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 72px 9px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='9' viewBox='0 0 72 9'%3E%3Cpath d='M0 5.0 Q7 1.8 14 5.2 T28 3.8 Q36 6.6 44 3.1 T59 5.5 Q66 3.0 72 5.0' fill='none' stroke='%238f5f2c' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
 .dark .an-ed .an-hand-underline,
 html.dark .an-ed .an-hand-underline {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='8' viewBox='0 0 72 8'%3E%3Cpath d='M0 4.6 Q7 1.8 14 4.8 T28 3.6 Q36 6.2 44 3.0 T59 5.2 Q66 2.9 72 4.6' fill='none' stroke='%23e0b068' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='9' viewBox='0 0 72 9'%3E%3Cpath d='M0 5.0 Q7 1.8 14 5.2 T28 3.8 Q36 6.6 44 3.1 T59 5.5 Q66 3.0 72 5.0' fill='none' stroke='%23e0b068' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.an-ed .an-straight-underline,
+.an-ed u {
+  text-decoration: underline;
+  text-decoration-thickness: var(--an-ul-thickness, 2.2px);
+  text-underline-offset: 3px;
 }
 
 .an-meta-row {
@@ -3649,6 +3665,24 @@ html[data-design] .atelier-note-root .an-card {
 [data-book-page].pencil-draw-armed .an-sheet-ink-svg {
   pointer-events: auto;
   cursor: crosshair;
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  z-index: 35 !important;
+}
+
+.an-sheet.pencil-draw-armed,
+[data-book-page].pencil-draw-armed {
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+.an-sheet.pencil-draw-armed .an-ed,
+[data-book-page].pencil-draw-armed .an-ed {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  caret-color: transparent !important;
 }
 
 /* Vector Screenshot Cards pasted onto paper sheet with SVG stylus annotation layer */

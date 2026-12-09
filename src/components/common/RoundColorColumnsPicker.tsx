@@ -32,7 +32,7 @@ export const UNIFIED_COLOR_COLUMNS: SwatchColor[][] = [
     { color: '#494429', label: 'Deep Umber' },
   ],
   [
-    { color: '#1f497d', label: 'Clinical Navy' },
+    { color: '#2563EB', label: 'Royal Pen Blue' },
     { color: '#c6d9f0', label: 'Ice Blue' },
     { color: '#8db3e2', label: 'Sky Blue' },
     { color: '#548dd4', label: 'Cerulean' },

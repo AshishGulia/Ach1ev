@@ -1550,23 +1550,8 @@ export const RosterCalendarModal: React.FC<RosterCalendarModalProps> = ({
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-[#8f5f2c] dark:group-hover:text-amber-300">
+                          <div className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-[#8f5f2c] dark:group-hover:text-amber-300" title={doc.fileName}>
                             {doc.fileName}
-                          </div>
-                          <div className="text-[10.5px] font-mono text-stone-500 truncate mt-0.5">
-                            {doc.ext.toUpperCase()} · {doc.sizeLabel}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                            {(doc.extractedTables?.length || 0) > 0 && (
-                              <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
-                                {doc.extractedTables!.length} Table(s)
-                              </span>
-                            )}
-                            {(doc.parsedEventsCount || 0) > 0 && (
-                              <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300">
-                                {doc.parsedEventsCount} Session(s)
-                              </span>
-                            )}
                           </div>
                           <div
                             className="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-stone-200/60 dark:border-[#322116]"

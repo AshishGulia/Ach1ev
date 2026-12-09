@@ -255,11 +255,14 @@ const PdfScrollPage: React.FC<PdfScrollPageProps> = ({
     <div
       ref={stageRef}
       data-pdf-page={pageNumber}
-      onMouseUp={onMouseUpSelection}
-      className="relative shadow-2xl rounded-lg overflow-hidden bg-white select-text shrink-0"
+      onMouseUp={isPenClipMode ? undefined : onMouseUpSelection}
+      className={`relative shadow-2xl rounded-lg overflow-hidden bg-white shrink-0 ${
+        isPenClipMode ? 'select-none touch-none' : 'select-text'
+      }`}
       style={{
         width: `${Math.max(240, dims.w)}px`,
         height: `${Math.max(320, dims.h)}px`,
+        touchAction: isPenClipMode ? 'none' : undefined,
       }}
     >
       <canvas ref={canvasRef} className="block" />
@@ -320,8 +323,8 @@ const PdfScrollPage: React.FC<PdfScrollPageProps> = ({
                 d={`${penBoundaryPts
                   .map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`)
                   .join(' ')}${isDrawingBoundary ? '' : ' Z'}`}
-                fill="rgba(164, 124, 67, 0.12)"
-                stroke="#A47C43"
+                fill="rgba(37, 99, 235, 0.12)"
+                stroke="#2563EB"
                 strokeWidth={2.4}
                 strokeDasharray="6 4"
                 strokeLinecap="round"
@@ -826,6 +829,20 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     if (!isPenClipMode) return;
     e.preventDefault();
     e.stopPropagation();
+    try {
+      window.getSelection()?.removeAllRanges();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {}
+    const preventScroll = (ev: Event) => {
+      ev.preventDefault();
+    };
+    window.addEventListener('touchmove', preventScroll, { passive: false });
+    window.addEventListener('wheel', preventScroll, { passive: false });
+    const cleanupScrollLock = () => {
+      window.removeEventListener('touchmove', preventScroll);
+      window.removeEventListener('wheel', preventScroll);
+    };
+
     const svgEl = e.currentTarget;
     const toPt = (ev: PointerEvent | React.PointerEvent): [number, number] => {
       const rect = svgEl.getBoundingClientRect();
@@ -845,6 +862,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
     setIsDrawingBoundary(true);
 
     const onMove = (ev: PointerEvent) => {
+      ev.preventDefault();
       const pt = toPt(ev);
       const last = collected[collected.length - 1];
       if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 3) {
@@ -853,13 +871,16 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
       }
     };
     const onUp = () => {
+      cleanupScrollLock();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       setIsDrawingBoundary(false);
       finalizePenBoundaryClip(targetPage, canvas, textBoxes, dims, collected);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const handleSendPendingClip = (includeText = false) => {
