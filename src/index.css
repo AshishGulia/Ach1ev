@@ -417,9 +417,6 @@ html[data-design="5"].dark {
     overflow: hidden !important;
     overscroll-behavior: none !important;
   }
-  * {
-    overscroll-behavior: contain;
-  }
   html, body, button, button *, input, select, textarea, div, span, p, h1, h2, h3, h4, h5, h6, a, label, b, i, small {
     font-family: var(--app-font-family, 'Libre Baskerville', Baskerville, Georgia, serif);
   }
@@ -2196,37 +2193,34 @@ html.dark .app-contrast-notification button {
 }
 
 /* =========================================================================
-   SMART OVERFLOW & CONTENT-ONLY SCROLL LOCK
-   - Backbone containers stay locked in place (no outer rubber-band bounce).
-   - Scroll/swipe is enabled ONLY when content overflows (scrollHeight > clientHeight
-     or scrollWidth > clientWidth). When content fits, overflow is hidden.
+   BACKBONE FRAME LOCK & SMOOTH CONTENT-ONLY SCROLLING
+   - Outer backbone frames (html, body, #root, workspace shells, fixed headers,
+     and outer sidebar frames) stay locked in place and never shift.
+   - Inner scroll regions (landing page, dashboard content, note canvas,
+     library, shelf, mnemonics, goals, and sidebar segment list) scroll smoothly
+     from top to bottom with contained overscroll.
    ========================================================================= */
 .atelier-root,
 .atelier-note-root,
 .shelfwise-root,
 .shelfwise-app,
+.shelfwise-main,
 aside[aria-label="Sidebar"],
 aside.shelfwise-aside {
   overscroll-behavior: none !important;
 }
 
-[data-overflow-y="fit"] {
-  overflow-y: hidden !important;
-  overscroll-behavior-y: none !important;
-}
-
-[data-overflow-y="scroll"] {
+.auth-portal-scroll,
+.atelier-main,
+.an-canvas,
+.mnemonic-page,
+.custom-scrollbar,
+.shelfwise-sec-list,
+.sh-scroll,
+[data-smart-scroll="y"],
+[data-smart-scroll="both"] {
+  overflow-y: auto !important;
   overscroll-behavior-y: contain !important;
-  -webkit-overflow-scrolling: touch;
-}
-
-[data-overflow-x="fit"] {
-  overflow-x: hidden !important;
-  overscroll-behavior-x: none !important;
-}
-
-[data-overflow-x="scroll"] {
-  overscroll-behavior-x: contain !important;
   -webkit-overflow-scrolling: touch;
 }
 

@@ -433,7 +433,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
       className={`auth-portal-root auth-portal-scroll ${
         isModal
           ? 'fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain'
-          : 'h-[100dvh] max-h-[100dvh] w-full relative overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col'
+          : 'fixed inset-0 h-[100dvh] w-full overflow-y-auto overflow-x-hidden overscroll-y-contain block'
       } transition-colors duration-300 text-[#fff8ee]`}
       style={{
         fontFamily: "'Libre Baskerville', Baskerville, Georgia, serif",
@@ -568,7 +568,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
         className={
           isModal
             ? 'relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center'
-            : 'relative w-full min-h-[94dvh] flex items-center justify-center px-4 sm:px-8 pt-6 pb-20 sm:pt-12 sm:pb-28 overflow-hidden shrink-0'
+            : 'relative w-full min-h-[94dvh] flex items-center justify-center px-4 sm:px-8 pt-6 pb-20 sm:pt-12 sm:pb-28 overflow-x-clip'
         }
         style={
           isModal
@@ -1271,7 +1271,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
         <section
           ref={showcaseMountRef}
           aria-label="Achiev Medical Study Guide & Tour"
-          className="w-full relative z-10 overflow-x-hidden shrink-0"
+          className="w-full relative z-10 overflow-x-clip"
           style={{ backgroundColor: '#0b0402' }}
         >
           <div className="relative z-10">
