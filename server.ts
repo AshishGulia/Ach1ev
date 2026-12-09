@@ -27,6 +27,21 @@ app.use((_req, res, next) => {
 
 attachApiRoutes(app);
 
+// Serve static raw HTML for /privacy-policy and /terms-and-conditions so search engines
+// and Google Cloud Console OAuth verification crawlers receive the full policy without JS hydration.
+app.get(['/privacy-policy', '/privacy-policy/', '/privacy-policy.html', '/terms-and-conditions'], (_req, res) => {
+  const distFile = path.resolve(__dirname, 'dist', 'privacy-policy.html');
+  const publicFile = path.resolve(__dirname, 'public', 'privacy-policy.html');
+  const targetFile = fs.existsSync(distFile) ? distFile : publicFile;
+  if (fs.existsSync(targetFile)) {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.sendFile(targetFile);
+    return;
+  }
+  res.status(404).send('Privacy Policy not found');
+});
+
 // Setup Vite middleware in dev, or serve static dist in prod
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';

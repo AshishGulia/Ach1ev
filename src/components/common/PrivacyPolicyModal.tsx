@@ -148,10 +148,10 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
             <section className="space-y-2">
               <h3 className="font-bold text-base flex items-center gap-2 text-[#3a1c0a] dark:text-[#f5e7d4]">
                 <Lock className="w-4 h-4 text-[#8c5220] dark:text-amber-400 shrink-0" />
-                <span>1. Information We Collect</span>
+                <span>1. Information We Collect &amp; Google OAuth 2.0 Data (Limited Use Compliance)</span>
               </h3>
               <p className="opacity-90">
-                When you register or sign in to Ach1ev (`ach1ev.com`), we collect only the minimum account identifiers necessary to operate your study workspace: your email address, Google/OAuth profile identifier, optional phone number or display name, and the study materials you explicitly create or upload (including clinical notes, pen canvas annotations, flowcharts, flashcards, mnemonics, shelf books, daily study trackers, and goals).
+                When you register or sign in to Ach1ev (`ach1ev.com`) via Email/Password, Phone OTP, or Google OAuth 2.0, we collect your basic account identifier (email address, display name, profile avatar, and unique user ID) along with the study materials you explicitly create or upload. If you connect Google Drive via OAuth 2.0, Ach1ev accesses only the specific textbook files or folder you select or create. Ach1ev’s use and transfer of information received from Google APIs adheres strictly to the Google API Services User Data Policy, including Limited Use requirements (no selling of user data, no advertising profiles, and no AI model training on private user files).
               </p>
             </section>
 
@@ -191,7 +191,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
                 <span>5. Data Export, Retention &amp; Account Deletion Rights</span>
               </h3>
               <p className="opacity-90">
-                You retain full ownership of all notes and files you create on Ach1ev. You can export a complete archive of your workspace anytime from <span className="font-semibold">Settings &rarr; Export Notes Archive</span>, clear local browser storage, or request permanent deletion of your cloud account and associated records via <span className="font-semibold">Settings &rarr; Support / Talk to Developer</span> or by emailing <span className="font-mono underline">privacy@ach1ev.com</span>.
+                You retain full ownership of all notes and files you create on Ach1ev. You can export a complete archive of your workspace anytime from <span className="font-semibold">Settings &rarr; Export Notes Archive</span>, clear local browser storage, or request permanent deletion of your cloud account and associated Supabase records via <span className="font-semibold">Settings &rarr; Support / Talk to Developer</span> or by emailing <a href="mailto:achievtechnologies@gmail.com" className="font-mono underline">achievtechnologies@gmail.com</a>.
               </p>
             </section>
           </div>
@@ -253,7 +253,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
                 <span>4. Subscriptions, Billing &amp; Plan Tiers</span>
               </h3>
               <p className="opacity-90">
-                Ach1ev offers a Free tier alongside optional paid upgrades (Clinical Scholar Pro and Chief Fellow Master). Feature limits—such as voice note recording inside Create Note, cloud storage allowances, and advanced synthesis tools—depend on your active plan tier. Subscription payments processed via Razorpay unlock premium features immediately upon cryptographic verification. For billing support or duplicate charge resolution, contact our support team within 7 days of transaction.
+                Ach1ev offers a Free tier alongside optional paid upgrades (Clinical Scholar Pro and Chief Fellow Master). Feature limits—such as voice note recording inside Create Note, cloud storage allowances, and advanced synthesis tools—depend on your active plan tier. Subscription payments processed via Razorpay unlock premium features immediately upon cryptographic verification. For billing support or duplicate charge resolution, contact <a href="mailto:achievtechnologies@gmail.com" className="font-mono underline">achievtechnologies@gmail.com</a> within 7 days of transaction.
               </p>
             </section>
 
@@ -273,7 +273,9 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
         <footer className="pt-4 pb-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#d9c1a0] dark:border-[#352216] text-xs opacity-80">
           <div>
             <p className="font-semibold">Ach1ev — Settle Ideas (ach1ev.com)</p>
-            <p className="text-[11px] opacity-75">Questions regarding Privacy or Terms? Reach out via Settings &rarr; Talk to Developer or support@ach1ev.com</p>
+            <p className="text-[11px] opacity-75">
+              Questions regarding Privacy or Terms? Email <a href="mailto:achievtechnologies@gmail.com" className="underline">achievtechnologies@gmail.com</a> or view static document at <a href="/privacy-policy.html" className="underline">/privacy-policy</a>
+            </p>
           </div>
           <button
             type="button"

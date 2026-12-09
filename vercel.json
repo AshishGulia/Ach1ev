@@ -46,7 +46,19 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!api/|assets/|manifest\\.webmanifest|sw\\.js|favicon\\.ico).*)",
+      "source": "/privacy-policy",
+      "destination": "/privacy-policy.html"
+    },
+    {
+      "source": "/privacy-policy/",
+      "destination": "/privacy-policy.html"
+    },
+    {
+      "source": "/terms-and-conditions",
+      "destination": "/privacy-policy.html"
+    },
+    {
+      "source": "/((?!api/|assets/|privacy-policy\\.html|googled19baf2e0b7209d7\\.html|manifest\\.webmanifest|sw\\.js|favicon\\.ico).*)",
       "destination": "/index.html"
     }
   ]

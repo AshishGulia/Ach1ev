@@ -718,20 +718,26 @@ export const ProductDemoShowcase: React.FC = () => {
             >
               Sign In
             </button>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'privacy' }))}
+            <a
+              href="/privacy-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'privacy' }));
+              }}
               className="hover:underline underline-offset-4 cursor-pointer"
             >
               Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }))}
+            </a>
+            <a
+              href="/privacy-policy#terms-and-conditions"
+              onClick={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }));
+              }}
               className="hover:underline underline-offset-4 cursor-pointer"
             >
               Terms &amp; Conditions
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => setShowContactEmail((prev) => !prev)}

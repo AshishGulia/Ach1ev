@@ -35,6 +35,9 @@ type StandaloneToolView = 'pen-studio' | 'pdf-workspace' | 'privacy-policy' | 't
 const detectStandaloneToolView = (): StandaloneToolView => {
   if (typeof window === 'undefined') return null;
   try {
+    const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    if (pathname === '/privacy-policy' || pathname === '/privacy') return 'privacy-policy';
+    if (pathname === '/terms-and-conditions' || pathname === '/terms') return 'terms-conditions';
     const params = new URLSearchParams(window.location.search);
     const v = params.get('view') || window.location.hash.replace(/^#\/?/, '');
     if (v === 'pen-studio') return 'pen-studio';

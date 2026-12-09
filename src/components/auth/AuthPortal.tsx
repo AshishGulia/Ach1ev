@@ -1242,21 +1242,27 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <span className="text-[#d9b88c]/50 text-xs" aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'privacy' }))}
+            <a
+              href="/privacy-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'privacy' }));
+              }}
               className="text-xs font-medium text-[#f5dec0] hover:text-white underline underline-offset-4 decoration-[#e2be8f]/60 transition-colors cursor-pointer"
             >
               Privacy Policy
-            </button>
+            </a>
             <span className="text-[#d9b88c]/50 text-xs" aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }))}
+            <a
+              href="/privacy-policy#terms-and-conditions"
+              onClick={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }));
+              }}
               className="text-xs font-medium text-[#f5dec0] hover:text-white underline underline-offset-4 decoration-[#e2be8f]/60 transition-colors cursor-pointer"
             >
               Terms &amp; Conditions
-            </button>
+            </a>
           </div>
         )}
         </div>
