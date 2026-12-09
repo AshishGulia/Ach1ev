@@ -59,9 +59,20 @@ const LS_RECENT_OPENED = 'achiev_recent_opened_files_v1';
 const LS_LIBRARY_FOLDERS = 'achiev_library_folders_v1';
 const LS_NOTEBOOK_FOLDER_MAP = 'achiev_notebook_folder_map_v1';
 const LS_SEEDED_V2 = 'achiev_files_seeded_v2';
+const LS_SAMPLE_FOLDER_SEEDED_V1 = 'achiev_sample_notes_folder_seeded_v1';
 
 export const DEFAULT_FILES_FOLDER_ID = 'folder-pdfs-files';
 export const DEFAULT_NOTES_FOLDER_ID = 'folder-general-notes';
+export const SAMPLE_NOTES_FOLDER_ID = 'folder-sample-notes';
+
+const DEFAULT_SAMPLE_NOTE_IDS = [
+  'sample-nb-anatomy',
+  'sample-nb-pharmacology',
+  'sample-nb-dermatology',
+  'sample-nb-radiology',
+  'sample-nb-surgery',
+  'sample-nb-gynaecology',
+] as const;
 
 const sessionObjectUrls = new Map<string, string>();
 
@@ -390,6 +401,13 @@ export function getLibraryFolders(): LibraryFolderItem[] {
       createdAt: new Date(0).toISOString(),
     },
     {
+      id: SAMPLE_NOTES_FOLDER_ID,
+      name: 'Sample Notes',
+      color: '#8f5f2c',
+      kind: 'notes',
+      createdAt: new Date(0).toISOString(),
+    },
+    {
       id: DEFAULT_FILES_FOLDER_ID,
       name: 'Recent Files',
       color: '#7c4521',
@@ -403,14 +421,19 @@ export function getLibraryFolders(): LibraryFolderItem[] {
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as LibraryFolderItem[];
     if (!Array.isArray(parsed)) return defaults;
-    const byId = new Map(
-      parsed.map((f) => [
-        f.id,
-        f.id === DEFAULT_FILES_FOLDER_ID ? { ...f, name: 'Recent Files' } : f,
-      ])
-    );
-    defaults.forEach((d) => {
-      if (!byId.has(d.id)) byId.set(d.id, d);
+    const byId = new Map<string, LibraryFolderItem>();
+    defaults.forEach((d) => byId.set(d.id, d));
+    parsed.forEach((f) => {
+      if (f && f.id) {
+        byId.set(
+          f.id,
+          f.id === DEFAULT_FILES_FOLDER_ID
+            ? { ...f, name: 'Recent Files' }
+            : f.id === SAMPLE_NOTES_FOLDER_ID
+            ? { ...f, name: 'Sample Notes', kind: 'notes' }
+            : f
+        );
+      }
     });
     return Array.from(byId.values());
   } catch {
@@ -430,9 +453,33 @@ export function getNotebookFolderMap(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   try {
     const raw = localStorage.getItem(LS_NOTEBOOK_FOLDER_MAP);
-    return raw ? JSON.parse(raw) : {};
+    const map: Record<string, string> = raw ? JSON.parse(raw) : {};
+    let changed = false;
+    if (localStorage.getItem(LS_SAMPLE_FOLDER_SEEDED_V1) !== '1') {
+      for (const sampleId of DEFAULT_SAMPLE_NOTE_IDS) {
+        if (!map[sampleId]) {
+          map[sampleId] = SAMPLE_NOTES_FOLDER_ID;
+          changed = true;
+        }
+      }
+      localStorage.setItem(LS_SAMPLE_FOLDER_SEEDED_V1, '1');
+      if (changed) {
+        localStorage.setItem(LS_NOTEBOOK_FOLDER_MAP, JSON.stringify(map));
+      }
+    } else {
+      for (const sampleId of DEFAULT_SAMPLE_NOTE_IDS) {
+        if (!(sampleId in map)) {
+          map[sampleId] = SAMPLE_NOTES_FOLDER_ID;
+        }
+      }
+    }
+    return map;
   } catch {
-    return {};
+    const fallback: Record<string, string> = {};
+    for (const sampleId of DEFAULT_SAMPLE_NOTE_IDS) {
+      fallback[sampleId] = SAMPLE_NOTES_FOLDER_ID;
+    }
+    return fallback;
   }
 }
 
@@ -440,7 +487,11 @@ export function setNotebookFolder(notebookId: string, folderId: string): void {
   if (typeof window === 'undefined') return;
   const map = getNotebookFolderMap();
   if (!folderId || folderId === DEFAULT_NOTES_FOLDER_ID) {
-    delete map[notebookId];
+    if (notebookId.startsWith('sample-nb-')) {
+      map[notebookId] = DEFAULT_NOTES_FOLDER_ID;
+    } else {
+      delete map[notebookId];
+    }
   } else {
     map[notebookId] = folderId;
   }

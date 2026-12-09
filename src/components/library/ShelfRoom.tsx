@@ -373,7 +373,113 @@ export const mk = (
   folders: folders ?? [],
 });
 
+const DEFAULT_SAMPLE_NOTE_SHELF_BOOKS: Book[] = [
+  {
+    id: 'sample-nb-anatomy',
+    title: 'Anatomy',
+    cover: 'Ochre',
+    author: 'Sample Notes · Clinical Anatomy',
+    edition: 'Handwritten Sample Note',
+    pagesCount: 2,
+    thumbnail: {
+      displayMode: 'concise',
+      kind: 'icon',
+      letter: 'AN',
+      iconName: 'Brain',
+      bgColor: '#7c3f1d',
+      fgColor: '#fff5e4',
+      conciseTitle: 'Anatomy',
+    },
+  },
+  {
+    id: 'sample-nb-pharmacology',
+    title: 'Pharmacology',
+    cover: 'Navy',
+    author: 'Sample Notes · Clinical Pharmacology',
+    edition: 'Handwritten Sample Note',
+    pagesCount: 2,
+    thumbnail: {
+      displayMode: 'concise',
+      kind: 'icon',
+      letter: 'PH',
+      iconName: 'Pill',
+      bgColor: '#1e3a8a',
+      fgColor: '#e0f2fe',
+      conciseTitle: 'Pharmacology',
+    },
+  },
+  {
+    id: 'sample-nb-dermatology',
+    title: 'Dermatology',
+    cover: 'Maroon',
+    author: 'Sample Notes · Clinical Dermatology',
+    edition: 'Handwritten Sample Note',
+    pagesCount: 2,
+    thumbnail: {
+      displayMode: 'concise',
+      kind: 'icon',
+      letter: 'DM',
+      iconName: 'Sparkles',
+      bgColor: '#881337',
+      fgColor: '#ffe4e6',
+      conciseTitle: 'Dermatology',
+    },
+  },
+  {
+    id: 'sample-nb-radiology',
+    title: 'Radiology',
+    cover: 'Slate',
+    author: 'Sample Notes · Diagnostic Radiology',
+    edition: 'Handwritten Sample Note',
+    pagesCount: 2,
+    thumbnail: {
+      displayMode: 'concise',
+      kind: 'icon',
+      letter: 'RD',
+      iconName: 'Microscope',
+      bgColor: '#334155',
+      fgColor: '#f1f5f9',
+      conciseTitle: 'Radiology',
+    },
+  },
+  {
+    id: 'sample-nb-surgery',
+    title: 'Surgery',
+    cover: 'Forest',
+    author: 'Sample Notes · General Surgery',
+    edition: 'Handwritten Sample Note',
+    pagesCount: 2,
+    thumbnail: {
+      displayMode: 'concise',
+      kind: 'icon',
+      letter: 'SR',
+      iconName: 'Syringe',
+      bgColor: '#064e3b',
+      fgColor: '#d1fae5',
+      conciseTitle: 'Surgery',
+    },
+  },
+  {
+    id: 'sample-nb-gynaecology',
+    title: 'Gynaecology',
+    cover: 'Crimson',
+    author: 'Sample Notes · Obs & Gynaecology',
+    edition: 'Handwritten Sample Note',
+    pagesCount: 2,
+    thumbnail: {
+      displayMode: 'concise',
+      kind: 'icon',
+      letter: 'GY',
+      iconName: 'HeartPulse',
+      bgColor: '#991b1b',
+      fgColor: '#fef2f2',
+      conciseTitle: 'Gynaecology',
+    },
+  },
+];
+
 const DEFAULT_ACHIEV_SHELF_BOOKS: Book[] = [
+  ...DEFAULT_SAMPLE_NOTE_SHELF_BOOKS,
   {
     id: 'achiev-features-guide-pdf',
     title: 'Achiev Features & Subscription Guide',
@@ -525,7 +631,11 @@ export function useStored(): [AlmirahT[], (next: AlmirahT[]) => void] {
             migrated = migrated.slice(0, 5);
           }
 
-          if (localStorage.getItem('achiev_shelf_v2_seeded') !== '1' && migrated.length > 0) {
+          if (
+            (localStorage.getItem('achiev_shelf_v2_seeded') !== '1' ||
+              localStorage.getItem('achiev_shelf_six_samples_v1') !== '1') &&
+            migrated.length > 0
+          ) {
             const firstAlmirah = migrated[0]!;
             const firstShelf = firstAlmirah.shelves[0];
             if (firstShelf) {
@@ -542,6 +652,7 @@ export function useStored(): [AlmirahT[], (next: AlmirahT[]) => void] {
               }
             }
             localStorage.setItem('achiev_shelf_v2_seeded', '1');
+            localStorage.setItem('achiev_shelf_six_samples_v1', '1');
           }
           setValue(migrated);
           localStorage.setItem(KEY, JSON.stringify(migrated));
@@ -549,6 +660,7 @@ export function useStored(): [AlmirahT[], (next: AlmirahT[]) => void] {
       } else {
         localStorage.setItem('achiev_five_almirahs_v2', '1');
         localStorage.setItem('achiev_shelf_v2_seeded', '1');
+        localStorage.setItem('achiev_shelf_six_samples_v1', '1');
       }
     } catch {
       /* keep seed */

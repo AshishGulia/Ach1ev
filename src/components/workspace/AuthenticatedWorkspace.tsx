@@ -19,8 +19,10 @@ import {
   DEFAULT_ROSTER_EVENTS,
 } from '../../data/mockData';
 import {
+  createAllDefaultSampleNotebooks,
   createDefaultSampleNotebook,
   DEFAULT_SAMPLE_NOTEBOOK_ID,
+  SIX_SAMPLE_NOTEBOOK_IDS,
 } from '../../data/defaultSampleNote';
 import { Sidebar } from '../common/Sidebar';
 import { WindowsHeader } from '../common/WindowsHeader';
@@ -387,7 +389,18 @@ export const AuthenticatedWorkspace: React.FC = () => {
     } catch {}
   };
 
-  const DEFAULT_SAMPLE_SEEDED_KEY = 'achiev_default_sample_seeded_v1';
+  const DEFAULT_SAMPLE_SEEDED_KEY = 'achiev_six_sample_notes_seeded_v1';
+
+  const seedSamplePageLinksOnce = () => {
+    try {
+      for (const sampleId of SIX_SAMPLE_NOTEBOOK_IDS) {
+        const linksKey = `achiev_note_page_links_v1_${sampleId}`;
+        if (!localStorage.getItem(linksKey)) {
+          localStorage.setItem(linksKey, JSON.stringify({ 0: [1], 1: [0] }));
+        }
+      }
+    } catch {}
+  };
 
   const [notebooks, setNotebooks] = useState<Notebook[]>(() => {
     try {
@@ -444,28 +457,25 @@ export const AuthenticatedWorkspace: React.FC = () => {
       }
 
       const alreadySeeded = localStorage.getItem(DEFAULT_SAMPLE_SEEDED_KEY) === '1';
-      const hasSampleAlready = cleaned.some(
-        (nb) =>
-          nb.id === DEFAULT_SAMPLE_NOTEBOOK_ID ||
-          nb.id.startsWith('sample-nb-') ||
-          nb.title?.includes('Antimicrobial Stewardship')
-      );
-      const isSampleDeleted =
-        purgedIds.has(DEFAULT_SAMPLE_NOTEBOOK_ID) || trashedOrigIds.has(DEFAULT_SAMPLE_NOTEBOOK_ID);
-
-      if (!alreadySeeded && !hasSampleAlready && !isSampleDeleted) {
-        cleaned = [createDefaultSampleNotebook(), ...cleaned];
-        shouldWrite = true;
-      }
       if (!alreadySeeded) {
+        const sixSamples = createAllDefaultSampleNotebooks().filter(
+          (s) => !purgedIds.has(s.id) && !trashedOrigIds.has(s.id)
+        );
+        const sixSampleMap = new Map(sixSamples.map((s) => [s.id, s]));
+        // Replace any outdated v0 sample note with upgraded handwritten sample note, and prepend any missing ones
+        const nonSampleCleaned = cleaned.filter((nb) => !sixSampleMap.has(nb.id));
+        cleaned = [...sixSamples, ...nonSampleCleaned];
+        shouldWrite = true;
         localStorage.setItem(DEFAULT_SAMPLE_SEEDED_KEY, '1');
       }
+      seedSamplePageLinksOnce();
       if (shouldWrite) {
         localStorage.setItem('medden_notebooks', JSON.stringify(cleaned));
       }
       return cleaned;
     } catch {}
-    return [createDefaultSampleNotebook()];
+    seedSamplePageLinksOnce();
+    return createAllDefaultSampleNotebooks();
   });
   const [activeNotebookId, setActiveNotebookId] = useState<string>(notebooks[0]?.id || '');
   const notebooksRef = useRef<Notebook[]>(notebooks);
@@ -1500,7 +1510,8 @@ export const AuthenticatedWorkspace: React.FC = () => {
 
   const handleCreateBlankNote = () => {
     const limits = getPlanLimits();
-    if (notebooks.length >= limits.maxNotes) {
+    const userCreatedNotesCount = notebooks.filter((n) => !n.id.startsWith('sample-nb-')).length;
+    if (userCreatedNotesCount >= limits.maxNotes) {
       openSubscriptionUpgradeModal({
         title: `Basic Plan Limit Reached (${limits.maxNotes} Notes)`,
         message: 'You have created 10 notes on the Basic plan. Upgrade to ₹100/mo Pro for unlimited notebooks.',

@@ -15,6 +15,7 @@ import {
   ACHIEV_GUIDE_DOC_ID,
   buildAchievGuideDataUrl,
 } from '../../data/achievSampleDocs';
+import { createSampleNotebookById } from '../../data/defaultSampleNote';
 import { getPlanLimits, openSubscriptionUpgradeModal } from '../../utils/subscriptionLimits';
 import {
   DRIVE_APP_FOLDER_NAME,
@@ -879,11 +880,25 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   const handleSelectShelfBook = (shelfBook: ShelfBook) => {
     recordRecentOpenedFile({
       refId: shelfBook.id,
-      kind: 'book',
+      kind: shelfBook.id.startsWith('sample-nb-') ? 'note' : 'book',
       title: shelfBook.title,
-      subtitle: 'Shelf Book',
+      subtitle: shelfBook.id.startsWith('sample-nb-') ? 'Sample Note · Handwritten' : 'Shelf Book',
       source: 'shelf',
     });
+
+    // If the clicked shelf item is one of the 6 clinical sample notes or a user notebook on the shelf, open it in Create Note
+    const matchingNb =
+      notebooks.find(
+        (n) =>
+          n.id === shelfBook.id ||
+          n.title.toLowerCase() === shelfBook.title.toLowerCase()
+      ) ||
+      (shelfBook.id.startsWith('sample-nb-') ? createSampleNotebookById(shelfBook.id) : null);
+
+    if (matchingNb && onOpenNotebook) {
+      onOpenNotebook(matchingNb.id);
+      return;
+    }
 
     const lowerTitle = shelfBook.title.toLowerCase();
     const isWordFile = lowerTitle.endsWith('.docx') || lowerTitle.endsWith('.doc') || shelfBook.mimeType?.includes('word');
@@ -902,7 +917,25 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
     let bookObj: MedicalBook;
 
-    if (
+    if (matchingNb) {
+      bookObj = {
+        id: matchingNb.id,
+        title: matchingNb.title,
+        subject: matchingNb.subject,
+        author: 'Sample Notes · Handwritten Clinical Atlas',
+        edition: `${matchingNb.pages.length} Linked Pages`,
+        coverColor: shelfBook.thumbnail?.bgColor || matchingNb.coverColor || '#7c4521',
+        thumbnail: shelfBook.thumbnail,
+        bookmarks: [1],
+        pages: matchingNb.pages.map((p, idx) => ({
+          pageNumber: idx + 1,
+          title: p.title || `Page ${idx + 1}`,
+          keyTopic: `${matchingNb.subject} · Handwritten Sample Note`,
+          summaryPearl: 'Full Create Note feature showcase in handwriting font.',
+          contentHtml: p.contentHtml,
+        })),
+      };
+    } else if (
       shelfBook.id === 'achiev-features-guide-pdf' ||
       shelfBook.id === 'achiev-guide-custom-cover' ||
       shelfBook.id === ACHIEV_GUIDE_DOC_ID ||

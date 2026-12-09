@@ -486,10 +486,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Expanded View */}
         {isOpen ? (
-          <div className="relative z-10 flex flex-col justify-between h-full w-full animate-in fade-in duration-150 overflow-hidden">
-            {/* Top Scrollable Section */}
-            <div className="p-1.5 space-y-1.5 w-full overflow-y-auto flex-1 custom-scrollbar">
-              {/* Section 1: Brand + Minimize Arrow */}
+          <div className="relative z-10 flex flex-col justify-between h-full w-full animate-in fade-in duration-150 overflow-hidden overscroll-none">
+            {/* Section 1 (Locked Header): Brand + Minimize Arrow */}
+            <div className="p-1.5 pb-1 shrink-0 w-full">
               <div className="px-0.5 pt-1 pb-1 space-y-1.5">
                 <div className="overflow-visible">
                   <AchievBrand variant="compact" isDarkMode={isNightMode} />
@@ -547,8 +546,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   />
                 </button>
               </div>
+            </div>
 
-              {/* Section 2: Vertical Column Navigation Links */}
+            {/* Section 2 (Scrollable Inner Segment Headings List ONLY): Vertical Column Navigation Links */}
+            <div
+              data-smart-scroll="y"
+              className="px-1.5 py-0.5 space-y-1.5 w-full overflow-y-auto overscroll-contain flex-1 min-h-0 custom-scrollbar"
+            >
               <div
                 className="rounded-xl p-1 space-y-0.5"
                 style={{
@@ -702,8 +706,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </div>
 
-            {/* Section 3: Daily Thought of the Day */}
-            <div className="px-2.5 py-2 mx-0.5 mb-1 mt-auto select-none group">
+            {/* Section 3 (Locked): Daily Thought of the Day */}
+            <div className="px-2.5 py-2 mx-0.5 mb-1 shrink-0 select-none group">
               {(() => {
                 const now = new Date();
                 const dayOfYear = Math.floor(
@@ -745,9 +749,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               })()}
             </div>
 
-            {/* Section 4: Bottom Settings & Trash Footer */}
+            {/* Section 4 (Locked): Bottom Settings & Trash Footer */}
             <div
-              className="p-1.5 mx-1 mb-1 rounded-xl space-y-0.5"
+              className="p-1.5 mx-1 mb-1 rounded-xl space-y-0.5 shrink-0"
               style={{
                 background: sb.footerSectionBg,
                 border: `1px solid ${sb.sectionBorder}`,
@@ -808,8 +812,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           /* Persistent Minimized Thin Slab on Left Border */
-          <div className="relative z-10 flex flex-col items-center justify-between h-full py-2.5 px-0.5 w-full animate-in fade-in duration-150">
-            <div className="flex flex-col items-center space-y-2.5 w-full">
+          <div className="relative z-10 flex flex-col items-center justify-between h-full py-2.5 px-0.5 w-full animate-in fade-in duration-150 overflow-hidden overscroll-none">
+            <div className="flex flex-col items-center space-y-2.5 w-full shrink-0">
               <div
                 onClick={onToggle}
                 role="button"
@@ -839,46 +843,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
 
               <div className="w-4 h-[1px]" style={{ background: sb.sectionBorder }} />
-
-              <div className="flex flex-col items-center space-y-3 w-full">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => handleItemClick(item.id)}
-                      title={item.label}
-                      style={getBtnStyle(isActive)}
-                      className={`w-10 h-10 flex items-center justify-center transition-all hover:brightness-110 cursor-pointer ${leatherBtnCls}`}
-                    >
-                      <Icon
-                        className="w-5 h-5"
-                        style={{ color: isActive ? sb.activeIconColor : sb.idleIconColor }}
-                      />
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMoreExpanded(true);
-                    onToggle();
-                  }}
-                  title="More (Mnemonics, Leisure, Talk to Developer)"
-                  style={getBtnStyle(MORE_BRANCH_IDS.has(activeView))}
-                  className={`w-10 h-10 flex items-center justify-center transition-all hover:brightness-110 cursor-pointer ${leatherBtnCls}`}
-                >
-                  <MoreHorizontal
-                    className="w-5 h-5"
-                    style={{ color: MORE_BRANCH_IDS.has(activeView) ? sb.activeIconColor : sb.idleIconColor }}
-                  />
-                </button>
-              </div>
             </div>
 
             <div
-              className="w-full flex flex-col items-center space-y-2.5 pt-2"
+              data-smart-scroll="y"
+              className="flex flex-col items-center space-y-3 w-full flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar py-2"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => handleItemClick(item.id)}
+                    title={item.label}
+                    style={getBtnStyle(isActive)}
+                    className={`w-10 h-10 shrink-0 flex items-center justify-center transition-all hover:brightness-110 cursor-pointer ${leatherBtnCls}`}
+                  >
+                    <Icon
+                      className="w-5 h-5"
+                      style={{ color: isActive ? sb.activeIconColor : sb.idleIconColor }}
+                    />
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMoreExpanded(true);
+                  onToggle();
+                }}
+                title="More (Mnemonics, Leisure, Talk to Developer)"
+                style={getBtnStyle(MORE_BRANCH_IDS.has(activeView))}
+                className={`w-10 h-10 shrink-0 flex items-center justify-center transition-all hover:brightness-110 cursor-pointer ${leatherBtnCls}`}
+              >
+                <MoreHorizontal
+                  className="w-5 h-5"
+                  style={{ color: MORE_BRANCH_IDS.has(activeView) ? sb.activeIconColor : sb.idleIconColor }}
+                />
+              </button>
+            </div>
+
+            <div
+              className="w-full flex flex-col items-center space-y-2.5 pt-2 shrink-0"
               style={{ borderTop: `1px solid ${sb.sectionBorder}` }}
             >
               {onOpenSettings && (

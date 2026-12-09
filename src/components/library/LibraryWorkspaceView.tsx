@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   DEFAULT_FILES_FOLDER_ID,
   DEFAULT_NOTES_FOLDER_ID,
+  SAMPLE_NOTES_FOLDER_ID,
   LibraryFolderItem,
   RecentOpenedFileRecord,
   UploadedDocumentRecord,
@@ -459,7 +460,12 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   };
 
   const handleDeleteCustomFolder = (folderId: string) => {
-    if (folderId === DEFAULT_NOTES_FOLDER_ID || folderId === DEFAULT_FILES_FOLDER_ID) return;
+    if (
+      folderId === DEFAULT_NOTES_FOLDER_ID ||
+      folderId === SAMPLE_NOTES_FOLDER_ID ||
+      folderId === DEFAULT_FILES_FOLDER_ID
+    )
+      return;
     const next = folders.filter((f) => f.id !== folderId);
     setFolders(next);
     saveLibraryFolders(next);
@@ -677,7 +683,9 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
   };
 
   const filteredNotebooks = notebooks.filter((nb) => {
-    const assignedFolder = notebookFolderMap[nb.id] || DEFAULT_NOTES_FOLDER_ID;
+    const assignedFolder =
+      notebookFolderMap[nb.id] ||
+      (nb.id.startsWith('sample-nb-') ? SAMPLE_NOTES_FOLDER_ID : DEFAULT_NOTES_FOLDER_ID);
     const matchesFolder =
       selectedNotesFolderId === DEFAULT_NOTES_FOLDER_ID || assignedFolder === selectedNotesFolderId;
     const q = searchQuery.trim().toLowerCase();
@@ -1051,12 +1059,20 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                     ? selectedNotesFolderId === folder.id
                     : selectedFilesFolderId === folder.id;
                 const isDefault =
-                  folder.id === DEFAULT_NOTES_FOLDER_ID || folder.id === DEFAULT_FILES_FOLDER_ID;
+                  folder.id === DEFAULT_NOTES_FOLDER_ID ||
+                  folder.id === SAMPLE_NOTES_FOLDER_ID ||
+                  folder.id === DEFAULT_FILES_FOLDER_ID;
                 const itemCount =
                   activeTab === 'notes'
                     ? folder.id === DEFAULT_NOTES_FOLDER_ID
                       ? notebooks.length
-                      : notebooks.filter((n) => notebookFolderMap[n.id] === folder.id).length
+                      : notebooks.filter(
+                          (n) =>
+                            (notebookFolderMap[n.id] ||
+                              (n.id.startsWith('sample-nb-')
+                                ? SAMPLE_NOTES_FOLDER_ID
+                                : DEFAULT_NOTES_FOLDER_ID)) === folder.id
+                        ).length
                     : folder.id === DEFAULT_FILES_FOLDER_ID
                     ? totalRecentFilesCount
                     : uploadedDocs.filter((d) => d.folderId === folder.id).length;
@@ -1175,7 +1191,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                 {/* Device-Sized Scrollable Note Detail Rows - directly printed on background */}
                 <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-stone-300/40 dark:divide-stone-700/40">
                   {filteredNotebooks.map((nb) => {
-                    const currentFolderId = notebookFolderMap[nb.id] || DEFAULT_NOTES_FOLDER_ID;
+                    const isSampleNote = nb.id.startsWith('sample-nb-');
+                    const currentFolderId =
+                      notebookFolderMap[nb.id] ||
+                      (isSampleNote ? SAMPLE_NOTES_FOLDER_ID : DEFAULT_NOTES_FOLDER_ID);
                     const firstPage = nb.pages?.[0];
                     const plainSnippet = stripHtmlPreview(firstPage?.contentHtml);
                     const isChecked = selectedNoteIds.includes(nb.id);
@@ -1213,14 +1232,29 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                             {(nb.title || 'N').charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0 space-y-0.5">
-                            <h3 className="font-serif font-bold text-sm text-stone-900 dark:text-[#f2e6d5] leading-snug">
-                              {nb.title}
-                            </h3>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3
+                                className={`font-bold text-sm text-stone-900 dark:text-[#f2e6d5] leading-snug ${
+                                  isSampleNote ? 'sample-handwriting-note text-[15.5px]' : 'font-serif'
+                                }`}
+                              >
+                                {nb.title}
+                              </h3>
+                              {isSampleNote && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#A47C43]/18 text-[#7a501e] dark:text-[#f2d09b] border border-[#A47C43]/35">
+                                  ✍️ Handwritten Sample Note
+                                </span>
+                              )}
+                            </div>
                             <p className="text-[11px] font-mono text-stone-500 dark:text-[#a69079]">
-                              {nb.subject} · {nb.pages?.length || 1} page(s)
+                              {nb.subject} · {nb.pages?.length || 1} linked page(s) · Attachments &amp; Voice Note
                             </p>
                             {(firstPage?.title || plainSnippet) && (
-                              <p className="text-xs text-stone-700 dark:text-[#d5c3ac] line-clamp-2 leading-relaxed">
+                              <p
+                                className={`text-xs text-stone-700 dark:text-[#d5c3ac] line-clamp-2 leading-relaxed ${
+                                  isSampleNote ? 'sample-handwriting-note text-[13.5px]' : ''
+                                }`}
+                              >
                                 {plainSnippet || firstPage?.title}
                               </p>
                             )}

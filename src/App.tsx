@@ -7,6 +7,7 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AuthPortal } from './components/auth/AuthPortal';
 import { AchievBrand } from './components/common/AchievBrand';
 import { useAuth } from './contexts/AuthContext';
+import { initSmartOverflowGuard } from './utils/smartOverflow';
 
 const AuthenticatedWorkspace = lazy(() =>
   import('./components/workspace/AuthenticatedWorkspace').then((m) => ({
@@ -43,6 +44,10 @@ const detectStandaloneToolView = (): StandaloneToolView => {
 };
 
 export default function App() {
+  useEffect(() => {
+    return initSmartOverflowGuard();
+  }, []);
+
   const {
     user,
     googleUser,

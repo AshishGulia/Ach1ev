@@ -2194,3 +2194,49 @@ html.dark .app-contrast-notification button {
   box-shadow: none !important;
   color: var(--th-notif-ink) !important;
 }
+
+/* =========================================================================
+   SMART OVERFLOW & CONTENT-ONLY SCROLL LOCK
+   - Backbone containers stay locked in place (no outer rubber-band bounce).
+   - Scroll/swipe is enabled ONLY when content overflows (scrollHeight > clientHeight
+     or scrollWidth > clientWidth). When content fits, overflow is hidden.
+   ========================================================================= */
+.atelier-root,
+.atelier-note-root,
+.shelfwise-root,
+.shelfwise-app,
+aside[aria-label="Sidebar"],
+aside.shelfwise-aside {
+  overscroll-behavior: none !important;
+}
+
+[data-overflow-y="fit"] {
+  overflow-y: hidden !important;
+  overscroll-behavior-y: none !important;
+}
+
+[data-overflow-y="scroll"] {
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-overflow-x="fit"] {
+  overflow-x: hidden !important;
+  overscroll-behavior-x: none !important;
+}
+
+[data-overflow-x="scroll"] {
+  overscroll-behavior-x: contain !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* =========================================================================
+   HANDWRITING FONT FOR CLINICAL SAMPLE NOTES
+   ========================================================================= */
+.an-sheet .sample-handwriting-note,
+.an-sheet .sample-handwriting-note *:not(.an-sheet-quick-tools):not(.an-sheet-quick-tools *):not(.an-table-word-bar):not(.an-table-word-bar *):not(.an-table-drag-grip):not(.an-table-drag-grip *),
+.sample-handwriting-note,
+.sample-handwriting-note *:not(button):not(code):not(pre) {
+  font-family: 'Patrick Hand', 'Kalam', 'Caveat', cursive, sans-serif !important;
+}
+

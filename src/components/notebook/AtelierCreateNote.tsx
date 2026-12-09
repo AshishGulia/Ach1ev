@@ -712,6 +712,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     } catch {}
   }, [paperColor]);
   const [fontStyle, setFontStyle] = useState<string>(() => {
+    if (notebook?.id?.startsWith('sample-nb-')) {
+      return 'patrick-hand';
+    }
     try {
       const saved = localStorage.getItem('medden_note_font_style');
       if (!saved || saved === 'baskerville') return 'urbanist';
@@ -720,6 +723,12 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
       return 'urbanist';
     }
   });
+
+  useEffect(() => {
+    if (notebook?.id?.startsWith('sample-nb-')) {
+      setFontStyle('patrick-hand');
+    }
+  }, [notebook?.id]);
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [linkUrlInput, setLinkUrlInput] = useState('https://');
   const [linkLabelInput, setLinkLabelInput] = useState('');
@@ -792,6 +801,9 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         if (parsed && typeof parsed === 'object') return parsed;
       }
     } catch {}
+    if (notebook?.id?.startsWith('sample-nb-')) {
+      return { 0: [1], 1: [0] };
+    }
     return {};
   });
 
@@ -814,6 +826,8 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         if (parsed && typeof parsed === 'object') {
           setPageLinks(parsed);
         }
+      } else if (notebook?.id?.startsWith('sample-nb-')) {
+        setPageLinks({ 0: [1], 1: [0] });
       }
       const rawLocks = localStorage.getItem(pageLinkLocksStorageKey);
       if (rawLocks) {
@@ -823,7 +837,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         }
       }
     } catch {}
-  }, [pageLinksStorageKey, pageLinkLocksStorageKey]);
+  }, [pageLinksStorageKey, pageLinkLocksStorageKey, notebook?.id]);
 
   const togglePageLinkLock = (fromIdx: number, toIdx: number) => {
     const [minIdx, maxIdx] = fromIdx < toIdx ? [fromIdx, toIdx] : [toIdx, fromIdx];
@@ -3297,6 +3311,23 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     const cloze = target.closest('.cloze');
     if (cloze) {
       cloze.classList.toggle('show');
+      return;
+    }
+
+    // Internal Page Link pill click inside note body
+    const pageLinkEl = target.closest('[data-page-link]') as HTMLElement | null;
+    if (pageLinkEl) {
+      e.preventDefault();
+      const targetIdx = parseInt(pageLinkEl.getAttribute('data-page-link') || '0', 10);
+      if (!isNaN(targetIdx) && targetIdx >= 0 && targetIdx < notePages.length) {
+        setCurrentActivePageIndex(targetIdx);
+        const targetPage = notePages[targetIdx];
+        const sheetNode = targetPage ? pageSheetRefs.current[targetPage.id] : null;
+        if (sheetNode) {
+          sheetNode.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        showToast(`Jumped to Linked Page ${targetIdx + 1}`);
+      }
       return;
     }
 
