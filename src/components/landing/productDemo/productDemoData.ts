@@ -71,7 +71,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Default Theme 1 · Cockpit Dashboard',
     caption: 'Trackers, Academic Calendar, 3D yellow Tasks sticky note, Reminders, and Favourites on Heritage Ivory.',
     hint: 'Click + to log tracker progress',
-    photoUrl: '/assets/aistudio/Screenshot__561__26df074b.png',
+    photoUrl: '/assets/aistudio/IMG_0297_ce6a4d78.webp',
     tag: 'Cockpit Dashboard',
     tablet: {
       heading: 'Cockpit · Today',
@@ -110,7 +110,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Create Note · Pen Studio & Ruled Paper',
     caption: 'Write on continuous thin-ruled ivory paper with GoodNotes-style stylus drawing, formula tools, and highlighters.',
     hint: 'Save Note directly to your cloud notebooks',
-    photoUrl: '/assets/aistudio/Screenshot_2026-12-08_204730_61569efe.png',
+    photoUrl: '/assets/aistudio/IMG_0298_223d33b8.webp',
     tag: 'Create Note & Pen Studio',
     tablet: {
       heading: 'Create Note & Pen Studio',
@@ -149,7 +149,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Side-by-Side Reading Studio',
     caption: 'Compare your main textbook beside an attached PDF, EPUB, or Drive file with the live resize joystick.',
     hint: 'Snip quote straight into Create Note',
-    photoUrl: '/assets/aistudio/Screenshot_2026-12-09_194048_12e68d59.png',
+    photoUrl: '/assets/aistudio/IMG_0299_dc0453d1.webp',
     tag: 'Reading Studio & Split PDF',
     tablet: {
       heading: 'Read Studio · Split View',
@@ -188,7 +188,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: '3D Bookshelf · Almirah Bay',
     caption: 'Open Classic Walnut, Creamy Caramel glass doors, Vanilla bi-fold, or the Obsidian vault with your walking study cat.',
     hint: 'Click glass door to unlock and open shelf',
-    photoUrl: '/assets/aistudio/Screenshot__588__29b28799.png',
+    photoUrl: '/assets/aistudio/IMG_0301_40feda9f.webp',
     tag: '3D Almirah Shelf',
     tablet: {
       heading: 'Shelf · Classic Walnut',
@@ -227,7 +227,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Mnemonics & Diagnostic Flowcharts',
     caption: 'Organize high-yield recall folders and zoomable clinical algorithm trees with peer-reviewed source links.',
     hint: 'Switch between Tree canvas and Info view',
-    photoUrl: '/assets/aistudio/Screenshot__584__0eafb9e4.png',
+    photoUrl: '/assets/aistudio/IMG_0302_cb483944.webp',
     tag: 'Flowchart Builder',
     tablet: {
       heading: 'Mnemonics & Flowcharts',
@@ -266,7 +266,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Leisure Mode & Decompression Lab',
     caption: 'Calm sensory deprivation, 20-20-20 ocular rest alerts, ambient soundscapes, and favorite relaxation wings.',
     hint: 'Toggle soundscapes and relax breaks',
-    photoUrl: '/assets/aistudio/Screenshot_2026-12-09_194212_e572baa6.png',
+    photoUrl: '/assets/aistudio/IMG_0303_673c4cbd.webp',
     tag: 'Leisure & Eye Rest',
     tablet: {
       heading: 'Leisure & Decompression',
@@ -305,7 +305,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Academic Calendar & Habit Trackers',
     caption: 'Keep clinical ward postings, subject revision goals, and countdown deadlines unified inside Cockpit.',
     hint: 'Switch weekly date pills or add new task',
-    photoUrl: '/assets/aistudio/Screenshot__561__26df074b.png',
+    photoUrl: '/assets/aistudio/IMG_0304_fcfeef70.webp',
     tag: 'Calendar & Trackers',
     tablet: {
       heading: 'Calendar & Trackers',
@@ -344,7 +344,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: "Achiever's Hub · Study Circles",
     caption: 'Collaborate inside subject circles, post high-yield clinical pearls, and save classmates notes straight to yours.',
     hint: 'Save clinical pearl to your notebook',
-    photoUrl: '/assets/aistudio/Screenshot__561__26df074b.png',
+    photoUrl: '/assets/aistudio/IMG_0305_61949022.webp',
     tag: "Achiever's Hub",
     tablet: {
       heading: "Achiever's Hub",
@@ -383,7 +383,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: '5 Scenic Themes & 10 Abstract Wallpapers',
     caption: 'Pair Default Theme 1 Walnut & Ivory or 4 curated palettes with 5 Dark and 5 Light abstract wallpapers.',
     hint: 'Preview Day Sun or Night Moon backdrop',
-    photoUrl: '/assets/aistudio/theme_1_dark_6824bab3.webp',
+    photoUrl: '/assets/aistudio/IMG_0306_9e5a3898.webp',
     tag: 'Themes & Wallpapers',
     tablet: {
       heading: 'Themes & Wallpapers',
@@ -426,7 +426,7 @@ export const DEMO_SCENES: DemoScene[] = [
     title: 'Settings, Google Drive & Plans',
     caption: 'Customize sidebar order, connect Google Drive for large medical PDFs, and manage Achiev Pro via UPI or Card.',
     hint: 'Manage Profile, Cloud, Sidebar & Plans',
-    photoUrl: '/assets/aistudio/Screenshot__561__26df074b.png',
+    photoUrl: '/assets/aistudio/IMG_0307_2e733aa7.webp',
     tag: 'Settings & Cloud Vault',
     tablet: {
       heading: 'Settings',

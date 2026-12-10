@@ -893,177 +893,47 @@ const TabletAppContent: React.FC<{
   );
 };
 
-/* Latest Apple MacBook Pro Frame with High-Res Static Feature Photo */
+/* Laptop Frame using uploaded laptop device background photo with screen content displayed without zoom */
 export const LaptopFrame: React.FC<{
   scene?: DemoScene;
   photoUrl?: string;
   alt?: string;
   onSelectSection?: (idx: number) => void;
 }> = ({ scene, photoUrl, alt }) => {
-  const displayPhoto = photoUrl || scene?.photoUrl || '/assets/aistudio/Screenshot__561__26df074b.png';
-  const displayAlt = alt || scene?.title || 'Achiev workspace showcase on MacBook Pro';
-  const [imgFailed, setImgFailed] = useState(false);
+  const displayPhoto = photoUrl || scene?.photoUrl || '/assets/aistudio/IMG_0297_ce6a4d78.webp';
+  const displayAlt = alt || scene?.title || 'Achiev workspace showcase on Laptop';
 
   return (
-    <div className="w-full max-w-[840px] mx-auto select-none flex flex-col items-center">
-      {/* MacBook Pro Display Lid */}
-      <div className="w-full relative rounded-t-[18px] sm:rounded-t-[22px] bg-[#0d0d10] p-[7px] sm:p-[10px] pb-0 shadow-[0_28px_60px_rgba(0,0,0,0.72)] border border-white/10 ring-1 ring-black/90">
-        {/* Top-Bezel FaceTime HD Camera Notch */}
-        <div
-          aria-hidden="true"
-          className="absolute top-[7px] sm:top-[10px] left-1/2 -translate-x-1/2 z-20 h-3 sm:h-3.5 w-20 sm:w-24 rounded-b-md bg-[#0d0d10] flex items-center justify-center gap-1.5 pointer-events-none"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#18262e] ring-1 ring-[#081318]" />
-          <span className="h-1 w-1 rounded-full bg-[#055c2f]/70" />
-        </div>
-
-        {/* 16:10 Liquid Retina Screen Bezel */}
-        <div className="relative aspect-[16/10] overflow-hidden rounded-t-[6px] sm:rounded-t-[10px] bg-[#050302]">
-          {!imgFailed ? (
-            <img
-              key={displayPhoto}
-              src={displayPhoto}
-              alt={displayAlt}
-              loading="lazy"
-              decoding="async"
-              onError={() => setImgFailed(true)}
-              className="w-full h-full object-cover object-top block pds-feature-focus-zoom transition-opacity duration-300"
-            />
-          ) : (
-            <img
-              src="/assets/aistudio/achiev_laptop_showcase.webp"
-              alt={displayAlt}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover object-top block pds-feature-focus-zoom"
-            />
-          )}
-
-          {/* Quiet-Luxury Glass Reflection Highlight */}
+    <div className="w-full max-w-[880px] mx-auto select-none flex flex-col items-center">
+      {/* Laptop Device Mockup Container using uploaded photo */}
+      <div className="relative w-full rounded-2xl overflow-hidden shadow-[0_30px_70px_rgba(0,0,0,0.8)] bg-[#0d0d10] border border-white/10">
+        <img
+          src="/assets/aistudio/laptop-device-with-minimalist-monochrome-background_b97be16b.webp"
+          alt="Laptop Device Mockup"
+          className="w-full h-auto block select-none pointer-events-none"
+        />
+        {/* Screen Area Overlay positioned inside the laptop photo */}
+        <div className="absolute top-[8%] bottom-[30%] left-[16%] right-[16%] bg-black overflow-hidden rounded-[6px] sm:rounded-[10px] flex items-center justify-center shadow-inner">
+          <img
+            key={displayPhoto}
+            src={displayPhoto}
+            alt={displayAlt}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-contain bg-black transition-opacity duration-300"
+          />
+          {/* Subtle Glass Reflection */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.02] to-white/[0.06]"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.01] to-white/[0.05]"
           />
         </div>
       </div>
-
-      {/* MacBook Pro Unibody Base / Full Keyboard Deck */}
-      <div className="relative w-full rounded-b-[18px] sm:rounded-b-[24px] bg-gradient-to-b from-[#222226] via-[#1a1a1e] to-[#121215] border-t border-white/20 p-2 sm:p-3 pb-2.5 sm:pb-3.5 shadow-[0_24px_55px_rgba(0,0,0,0.85)] flex flex-col items-center">
-        {/* Hinge Line & Display Clutch */}
-        <div className="w-48 sm:w-64 h-1 sm:h-1.5 bg-[#0a0a0c] rounded-full mx-auto -mt-1 mb-1.5 sm:mb-2 shadow-inner" />
-
-        {/* Keyboard Well & Flanking Speaker Grills */}
-        <div className="w-full flex items-stretch gap-1.5 sm:gap-3 px-1 sm:px-2">
-          {/* Left Speaker Micro-Drill Grill */}
-          <div className="w-3.5 sm:w-6 rounded-sm bg-[#121215] border border-white/5 p-0.5 flex flex-col justify-around items-center opacity-70">
-            {Array.from({ length: 14 }).map((_, i) => (
-              <div key={`spk-l-${i}`} className="w-full flex justify-around">
-                <span className="w-0.5 h-0.5 rounded-full bg-black/80" />
-                <span className="w-0.5 h-0.5 rounded-full bg-black/80" />
-              </div>
-            ))}
-          </div>
-
-          {/* Magic Keyboard Recessed Well */}
-          <div className="flex-1 bg-[#09090b] rounded-lg sm:rounded-xl p-1.5 sm:p-2 border border-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)] space-y-0.5 sm:space-y-1">
-            {/* Function Keys Row (F1 - F12 + Touch ID) */}
-            <div className="grid grid-cols-14 gap-0.5 sm:gap-1 h-2 sm:h-3">
-              <span className="rounded-[2px] bg-[#19191d] border border-white/10 text-[5px] sm:text-[7px] font-mono text-stone-400 flex items-center justify-center">esc</span>
-              {Array.from({ length: 12 }).map((_, k) => (
-                <span key={`fn-${k}`} className="rounded-[2px] bg-[#19191d] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-400 flex items-center justify-center">
-                  F{k + 1}
-                </span>
-              ))}
-              <span className="rounded-[2px] bg-[#121214] border border-white/15 text-[5px] sm:text-[7px] text-stone-400 flex items-center justify-center">⏻</span>
-            </div>
-
-            {/* Number Row */}
-            <div className="grid grid-cols-14 gap-0.5 sm:gap-1 h-2.5 sm:h-4">
-              {['~', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 'del'].map((k, ki) => (
-                <span key={`n-${ki}`} className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[5px] sm:text-[7.5px] font-mono text-stone-300 flex items-center justify-center shadow-xs">
-                  {k}
-                </span>
-              ))}
-            </div>
-
-            {/* QWERTY Row */}
-            <div className="grid grid-cols-14 gap-0.5 sm:gap-1 h-2.5 sm:h-4">
-              {['tab', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'].map((k, ki) => (
-                <span key={`q-${ki}`} className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[5px] sm:text-[7.5px] font-mono text-stone-300 flex items-center justify-center shadow-xs">
-                  {k}
-                </span>
-              ))}
-            </div>
-
-            {/* ASDF Row */}
-            <div className="grid grid-cols-13 gap-0.5 sm:gap-1 h-2.5 sm:h-4">
-              {['caps', 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", 'ret'].map((k, ki) => (
-                <span key={`a-${ki}`} className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[5px] sm:text-[7.5px] font-mono text-stone-300 flex items-center justify-center shadow-xs">
-                  {k}
-                </span>
-              ))}
-            </div>
-
-            {/* ZXCV Row */}
-            <div className="grid grid-cols-12 gap-0.5 sm:gap-1 h-2.5 sm:h-4">
-              {['shift', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 'shift'].map((k, ki) => (
-                <span key={`z-${ki}`} className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[5px] sm:text-[7.5px] font-mono text-stone-300 flex items-center justify-center shadow-xs">
-                  {k}
-                </span>
-              ))}
-            </div>
-
-            {/* Bottom Spacebar & Modifier Row */}
-            <div className="flex gap-0.5 sm:gap-1 h-2.5 sm:h-4">
-              <span className="w-6 sm:w-9 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">fn</span>
-              <span className="w-6 sm:w-9 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">ctrl</span>
-              <span className="w-6 sm:w-9 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">opt</span>
-              <span className="w-8 sm:w-11 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">cmd</span>
-              <span className="flex-1 rounded-[2px] bg-[#1d1d22] border border-white/10 flex items-center justify-center shadow-xs" />
-              <span className="w-8 sm:w-11 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">cmd</span>
-              <span className="w-6 sm:w-9 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">opt</span>
-              <div className="grid grid-cols-3 gap-0.5 w-10 sm:w-14">
-                <span className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6px] text-stone-300 flex items-center justify-center">◀</span>
-                <div className="flex flex-col gap-0.5">
-                  <span className="h-1 sm:h-1.5 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4px] text-stone-300 flex items-center justify-center">▲</span>
-                  <span className="h-1 sm:h-1.5 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4px] text-stone-300 flex items-center justify-center">▼</span>
-                </div>
-                <span className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6px] text-stone-300 flex items-center justify-center">▶</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Speaker Micro-Drill Grill */}
-          <div className="w-3.5 sm:w-6 rounded-sm bg-[#121215] border border-white/5 p-0.5 flex flex-col justify-around items-center opacity-70">
-            {Array.from({ length: 14 }).map((_, i) => (
-              <div key={`spk-r-${i}`} className="w-full flex justify-around">
-                <span className="w-0.5 h-0.5 rounded-full bg-black/80" />
-                <span className="w-0.5 h-0.5 rounded-full bg-black/80" />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Large Force Touch Trackpad with Centered Bevel */}
-        <div className="w-32 sm:w-52 h-10 sm:h-14 mt-1.5 sm:mt-2 rounded-xl bg-gradient-to-b from-[#1f1f23] to-[#17171a] border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.08),0_2px_5px_rgba(0,0,0,0.5)] cursor-default" />
-
-        {/* Bottom Thumb Opening Scoop Notch */}
-        <div
-          aria-hidden="true"
-          className="w-20 sm:w-28 h-[3.5px] sm:h-[5px] rounded-b-md bg-[#09090c] border-x border-b border-white/10 mt-1"
-        />
-      </div>
-
-      {/* Ambient Countertop Reflection Shadow */}
-      <div
-        aria-hidden="true"
-        className="w-[90%] h-4 mx-auto rounded-full bg-black/70 blur-md pointer-events-none -mt-1"
-      />
     </div>
   );
 };
 
-/* Latest Apple iPad Pro Frame with High-Res Static Feature Photo */
+/* Tablet Frame displaying pictures without zoom */
 export const TabletFrame: React.FC<{
   scene: DemoScene;
   photoUrl?: string;
@@ -1082,8 +952,8 @@ export const TabletFrame: React.FC<{
           className="absolute top-[4px] sm:top-[5px] left-1/2 -translate-x-1/2 h-1.5 w-1.5 rounded-full bg-[#1a2420] ring-1 ring-[#354840] pointer-events-none"
         />
 
-        {/* 4:3 iPad Pro Liquid Retina Screen with High-Res Static Photo */}
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[1.15rem] bg-[#0d0704] text-[#1c140e] flex flex-col">
+        {/* 4:3 iPad Pro Liquid Retina Screen with High-Res Static Photo without zoom */}
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[1.15rem] bg-black text-[#1c140e] flex items-center justify-center">
           {!imgFailed && displayPhoto ? (
             <img
               key={displayPhoto}
@@ -1092,7 +962,7 @@ export const TabletFrame: React.FC<{
               loading="lazy"
               decoding="async"
               onError={() => setImgFailed(true)}
-              className="w-full h-full object-cover object-top block pds-feature-focus-zoom transition-opacity duration-300"
+              className="w-full h-full object-contain bg-black transition-opacity duration-300"
             />
           ) : (
             <div className="w-full h-full bg-[#f6f2ea] flex items-center justify-center p-4 text-center">

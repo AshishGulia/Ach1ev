@@ -1814,25 +1814,29 @@ html:not(.dark) button:not([data-swatch]):not([role="switch"]):not(.raw-icon-btn
   color: var(--th-muted, #5c4635);
 }
 
+html {
+  font-size: 120% !important;
+}
+
 /* =========================================================================
    UNIFIED THEME SURFACE UTILITIES (THEMES 1–5 CLEAR MARBLE & ABSTRACT BACKDROPS)
    ========================================================================= */
 html[data-design] .themed-workspace-surface {
-  background-color: color-mix(in srgb, var(--th-bg) 18%, transparent) !important;
+  background-color: color-mix(in srgb, var(--th-bg) 50%, transparent) !important;
   color: var(--th-ink);
 }
 
 html[data-design] .themed-glass-bar {
-  background-color: color-mix(in srgb, var(--th-header) 82%, transparent) !important;
+  background-color: color-mix(in srgb, var(--th-header) 50%, transparent) !important;
   border-color: var(--th-border) !important;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px);
   color: var(--th-ink);
 }
 
 html[data-design] .themed-glass-card {
-  background-color: color-mix(in srgb, var(--th-surface) 86%, transparent) !important;
+  background-color: color-mix(in srgb, var(--th-surface) 50%, transparent) !important;
   border-color: var(--th-border) !important;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(14px);
   color: var(--th-ink);
 }
 

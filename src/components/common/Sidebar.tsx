@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronRight,
+  ChevronUp,
   BookOpenText,
   Settings,
   Users,
@@ -686,10 +687,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsMoreExpanded(false)}
-                    className="text-[9.5px] hover:underline cursor-pointer font-medium"
+                    className="p-1 hover:opacity-80 cursor-pointer flex items-center justify-center rounded"
                     style={{ color: sb.activeIconColor }}
+                    title="Close"
                   >
-                    Close
+                    <ChevronUp className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 {moreBranchItems.map((sub) => {

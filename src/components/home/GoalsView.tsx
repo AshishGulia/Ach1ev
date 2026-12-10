@@ -283,8 +283,22 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
             </div>
           )}
 
-          {/* Ultra-Thin Sleek Bar Chart */}
-          <div className="h-48 w-full flex items-end gap-1.5 sm:gap-2 pt-6 pb-2 px-2 border-b border-stone-200 dark:border-[#2f2015] overflow-x-auto custom-scrollbar">
+          {/* Ultra-Thin Sleek Bar Chart with Y-Axis Hours Grid Lines */}
+          <div className="relative h-48 w-full flex items-end gap-1.5 sm:gap-2 pt-6 pb-2 px-2 border-b border-stone-200 dark:border-[#2f2015] overflow-x-auto custom-scrollbar">
+            {/* Horizontal Y-Axis Hour Grid Lines */}
+            <div aria-hidden="true" className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none opacity-20 dark:opacity-15 py-6 px-2 z-0">
+              {[1, 0.75, 0.5, 0.25, 0].map((ratio, idx) => {
+                const hourVal = ((maxLogSecs / 3600) * ratio).toFixed(1);
+                return (
+                  <div key={`grid-${idx}`} className="w-full flex items-center gap-2 border-b border-stone-400 dark:border-stone-500">
+                    <span className="text-[8px] font-mono text-stone-500 dark:text-stone-400 -mt-2 bg-stone-100 dark:bg-[#1a120d] px-1 rounded">
+                      {hourVal}h
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
             {logEntries.map(([dateKey, secs]) => {
               const hours = (secs || 0) / 3600;
               const pct = secs > 0 ? Math.min(100, Math.max(8, (secs / maxLogSecs) * 100)) : 4;
@@ -293,7 +307,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ onBackToHome }) => {
               return (
                 <div
                   key={dateKey}
-                  className="flex-1 min-w-[20px] flex flex-col items-center gap-1.5 h-full justify-end group"
+                  className="flex-1 min-w-[20px] flex flex-col items-center gap-1.5 h-full justify-end group z-10"
                 >
                   <div className="text-[9px] font-mono text-stone-600 dark:text-stone-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                     {hours.toFixed(1)}h
