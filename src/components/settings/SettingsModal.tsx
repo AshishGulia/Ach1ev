@@ -3642,7 +3642,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }))}
+                    onClick={() => window.dispatchEvent(new CustomEvent('achiev_open_terms_conditions'))}
                     className="px-3.5 py-1.5 rounded-xl bg-stone-200 dark:bg-[#251a12] hover:bg-stone-300 dark:hover:bg-[#322318] text-stone-800 dark:text-stone-200 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Terms &amp; Conditions

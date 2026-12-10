@@ -819,10 +819,10 @@ export const ProductDemoShowcase: React.FC = () => {
               Privacy Policy
             </a>
             <a
-              href="/privacy-policy#terms-and-conditions"
+              href="/terms-and-conditions"
               onClick={(e) => {
                 e.preventDefault();
-                window.dispatchEvent(new CustomEvent('achiev_open_privacy_policy', { detail: 'terms' }));
+                window.dispatchEvent(new CustomEvent('achiev_open_terms_conditions'));
               }}
               className="hover:underline underline-offset-4 cursor-pointer"
             >

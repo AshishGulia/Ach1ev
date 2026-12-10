@@ -25,8 +25,13 @@ const PdfWorkspace = lazy(() =>
   }))
 );
 const PrivacyPolicyPage = lazy(() =>
-  import('./components/common/PrivacyPolicyModal').then((m) => ({
-    default: m.PrivacyPolicyModal,
+  import('./components/legal/PrivacyPolicyPage').then((m) => ({
+    default: m.PrivacyPolicyPage,
+  }))
+);
+const TermsAndConditionsPage = lazy(() =>
+  import('./components/legal/TermsAndConditionsPage').then((m) => ({
+    default: m.TermsAndConditionsPage,
   }))
 );
 
@@ -91,15 +96,40 @@ export default function App() {
   }, [isInsideDashboard, landingDarkMode]);
 
   useEffect(() => {
+    const handlePopState = () => {
+      setStandaloneView(detectStandaloneToolView());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
     const handleOpenPrivacy = (e: Event) => {
       const customEvent = e as CustomEvent<string | undefined>;
       if (customEvent?.detail === 'terms') {
         setStandaloneView('terms-conditions');
+        try {
+          if (window.location.pathname !== '/terms-and-conditions') {
+            window.history.pushState({}, '', '/terms-and-conditions');
+          }
+        } catch {}
       } else {
         setStandaloneView('privacy-policy');
+        try {
+          if (window.location.pathname !== '/privacy-policy') {
+            window.history.pushState({}, '', '/privacy-policy');
+          }
+        } catch {}
       }
     };
-    const handleOpenTerms = () => setStandaloneView('terms-conditions');
+    const handleOpenTerms = () => {
+      setStandaloneView('terms-conditions');
+      try {
+        if (window.location.pathname !== '/terms-and-conditions') {
+          window.history.pushState({}, '', '/terms-and-conditions');
+        }
+      } catch {}
+    };
     const handleSkipOnLogin = () => {
       if (isInsideDashboard) return;
       try {
@@ -134,18 +164,16 @@ export default function App() {
       const url = new URL(window.location.href);
       if (url.searchParams.has('view')) {
         url.searchParams.delete('view');
-        window.history.replaceState({}, '', url.toString());
       }
-      if (
-        window.location.hash === '#pen-studio' ||
-        window.location.hash === '#pdf-workspace' ||
-        window.location.hash === '#privacy' ||
-        window.location.hash === '#privacy-policy' ||
-        window.location.hash === '#terms' ||
-        window.location.hash === '#terms-conditions'
-      ) {
-        window.history.replaceState({}, '', url.pathname + url.search);
-      }
+      const isLegalPath =
+        url.pathname === '/privacy-policy' ||
+        url.pathname === '/privacy' ||
+        url.pathname === '/terms-and-conditions' ||
+        url.pathname === '/terms';
+
+      const targetPath = isLegalPath ? '/' : url.pathname;
+      const targetSearch = url.searchParams.toString() ? `?${url.searchParams.toString()}` : '';
+      window.history.replaceState({}, '', targetPath + targetSearch);
     } catch {}
   };
 
@@ -174,18 +202,40 @@ export default function App() {
 
   return (
     <>
-      {standaloneView === 'privacy-policy' || standaloneView === 'terms-conditions' ? (
+      {standaloneView === 'privacy-policy' ? (
         <Suspense
           fallback={
             <div className="min-h-screen w-screen flex items-center justify-center text-xs font-mono opacity-70">
-              Loading Privacy Policy &amp; Terms...
+              Loading Privacy Policy...
             </div>
           }
         >
           <PrivacyPolicyPage
-            isOpen={true}
-            initialSection={standaloneView === 'terms-conditions' ? 'terms' : 'privacy'}
-            onClose={clearStandaloneView}
+            onBack={clearStandaloneView}
+            onNavigateToTerms={() => {
+              setStandaloneView('terms-conditions');
+              try {
+                window.history.pushState({}, '', '/terms-and-conditions');
+              } catch {}
+            }}
+          />
+        </Suspense>
+      ) : standaloneView === 'terms-conditions' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-screen w-screen flex items-center justify-center text-xs font-mono opacity-70">
+              Loading Terms &amp; Conditions...
+            </div>
+          }
+        >
+          <TermsAndConditionsPage
+            onBack={clearStandaloneView}
+            onNavigateToPrivacy={() => {
+              setStandaloneView('privacy-policy');
+              try {
+                window.history.pushState({}, '', '/privacy-policy');
+              } catch {}
+            }}
           />
         </Suspense>
       ) : standaloneView === 'pen-studio' ? (
