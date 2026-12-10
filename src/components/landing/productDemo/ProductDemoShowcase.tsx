@@ -120,6 +120,25 @@ const SHOWCASE_CSS = `
     0% { opacity: 0; transform: translateY(14px); }
     100% { opacity: 1; transform: translateY(0); }
   }
+  @keyframes pdsFeatureFocusZoom {
+    0% {
+      transform: scale(1.0) translate(0%, 0%);
+    }
+    35% {
+      transform: scale(1.08) translate(-1.6%, -1.4%);
+    }
+    70% {
+      transform: scale(1.11) translate(1.4%, -1.0%);
+    }
+    100% {
+      transform: scale(1.0) translate(0%, 0%);
+    }
+  }
+  .pds-feature-focus-zoom {
+    animation: pdsFeatureFocusZoom 12s ease-in-out infinite alternate;
+    transform-origin: center center;
+    will-change: transform;
+  }
   .pds-feature-item {
     opacity: 0;
     transform: translateY(14px);

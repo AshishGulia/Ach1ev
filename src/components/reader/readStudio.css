@@ -8,10 +8,19 @@
   overflow: hidden;
   font-family: var(--app-font-family, 'Libre Baskerville', Baskerville, Georgia, serif);
   --rs-prose-ink: var(--rs-ink, #1c1b18);
-  background-color: transparent;
+  background-color: rgba(253, 251, 247, 0.85);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(226, 215, 197, 0.65);
   color: var(--rs-ink, #1c1b18);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   user-select: text;
+}
+
+.dark .read-studio-root,
+.read-studio-root.theme-dark {
+  background-color: rgba(18, 12, 8, 0.88);
+  border-color: rgba(56, 37, 24, 0.7);
 }
 
 .read-prose-body {

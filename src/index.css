@@ -651,7 +651,7 @@ html[data-design]:not([data-design="1"]) :is(.text-\[\#A47C43\], .text-\[\#a47c4
 
 :root {
   --app-font-family: 'Libre Baskerville', Baskerville, Georgia, serif;
-  --app-font-scale: 100%;
+  --app-font-scale: 130%;
 }
 
 html, body, #root,

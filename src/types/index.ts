@@ -280,6 +280,7 @@ export interface DeveloperSuggestion {
   title: string;
   suggestion: string;
   studentName: string;
+  studentEmail?: string;
   createdAt: string;
   status: 'under-review' | 'in-progress' | 'built';
   priority: 'low' | 'medium' | 'high' | 'critical';

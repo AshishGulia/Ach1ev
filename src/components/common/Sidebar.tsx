@@ -584,7 +584,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   );
                 })}
 
-                {/* Expandable "More" branch for Mnemonics, Leisure & Talk to Developer */}
+                {/* Expandable "More" branch button */}
                 {moreBranchItems.length > 0 && (
                   <div className="pt-0.5">
                     <button
@@ -615,96 +615,110 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         />
                       </div>
                     </button>
-
-                    {isMoreExpanded && (
-                      <div
-                        className="mt-1 ml-2.5 pl-2 space-y-0.5 flex flex-col border-l"
-                        style={{ borderColor: sb.sectionBorder }}
-                      >
-                        {moreBranchItems.map((sub) => {
-                          const SubIcon = sub.icon;
-                          const isSubActive = activeView === sub.id;
-                          return (
-                            <div key={sub.id} className="relative flex items-center">
-                              <span
-                                aria-hidden="true"
-                                className="absolute -left-2 w-1.5 h-[1px]"
-                                style={{ backgroundColor: sb.sectionBorder }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleItemClick(sub.id)}
-                                style={getBtnStyle(isSubActive)}
-                                className={`w-full min-h-[32px] md:min-h-[27px] h-auto flex items-center px-1.5 py-1 text-[11px] md:text-[10.5px] font-medium transition-all hover:brightness-110 cursor-pointer text-left ${leatherBtnCls}`}
-                              >
-                                <div className="flex items-center gap-1.5 min-w-0 w-full">
-                                  <div className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
-                                    <SubIcon
-                                      className="w-3 h-3 shrink-0"
-                                      style={{ color: isSubActive ? sb.activeIconColor : sb.idleIconColor }}
-                                    />
-                                  </div>
-                                  <span className="leading-tight break-words whitespace-normal flex-1 min-w-0">
-                                    {sub.label}
-                                  </span>
-                                </div>
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
 
-              {/* Prominent Subtle Watermark Emblem between Section 2 Navigation & Daily Thought */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none select-none flex flex-col items-center justify-center py-2.5 px-1"
-                style={{ opacity: isNightMode ? 0.18 : 0.15, color: sb.railText }}
-              >
-                <svg
-                  viewBox="0 0 132 96"
-                  className="w-[144px] h-[106px] max-w-full"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              {/* Subtle Watermark Emblem between Section 2 Navigation & Daily Thought (hidden when expanded) */}
+              {!isMoreExpanded && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none flex flex-col items-center justify-center py-2 px-1"
+                  style={{ opacity: isNightMode ? 0.18 : 0.15, color: sb.railText }}
                 >
-                  {/* Stethoscope-shaped Headphones Arch & Binaural Earpieces */}
-                  <path d="M22 41C22 19 39 8 60 8C81 8 98 19 98 41" />
-                  <rect x="15" y="36" width="11" height="19" rx="5.5" />
-                  <rect x="94" y="36" width="11" height="19" rx="5.5" />
-                  {/* Stethoscope Chestpiece Bell Accent at Crown */}
-                  <circle cx="60" cy="8" r="4" fill="currentColor" fillOpacity="0.22" />
+                  <svg
+                    viewBox="0 0 132 96"
+                    className="w-[144px] h-[106px] max-w-full"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {/* Stethoscope-shaped Headphones Arch & Binaural Earpieces */}
+                    <path d="M22 41C22 19 39 8 60 8C81 8 98 19 98 41" />
+                    <rect x="15" y="36" width="11" height="19" rx="5.5" />
+                    <rect x="94" y="36" width="11" height="19" rx="5.5" />
+                    {/* Stethoscope Chestpiece Bell Accent at Crown */}
+                    <circle cx="60" cy="8" r="4" fill="currentColor" fillOpacity="0.22" />
 
-                  {/* Cute Smiling Open Notebook Resting Inside the Arch */}
-                  <path d="M32 34C41 31 51 33 60 37C69 33 79 31 88 34V64C79 61 69 63 60 67C51 63 41 61 32 64Z" />
-                  <line x1="60" y1="37" x2="60" y2="67" />
-                  {/* Cute Eyes & Warm Smile */}
-                  <circle cx="46.5" cy="48" r="1.7" fill="currentColor" stroke="none" />
-                  <circle cx="73.5" cy="48" r="1.7" fill="currentColor" stroke="none" />
-                  <path d="M54.5 54.5C57.5 57.5 62.5 57.5 65.5 54.5" strokeWidth="1.9" />
-                  {/* Notebook ruled lines */}
-                  <line x1="38" y1="56" x2="49" y2="55" strokeWidth="1.3" opacity="0.55" />
-                  <line x1="71" y1="55" x2="82" y2="56" strokeWidth="1.3" opacity="0.55" />
+                    {/* Cute Smiling Open Notebook Resting Inside the Arch */}
+                    <path d="M32 34C41 31 51 33 60 37C69 33 79 31 88 34V64C79 61 69 63 60 67C51 63 41 61 32 64Z" />
+                    <line x1="60" y1="37" x2="60" y2="67" />
+                    {/* Cute Eyes & Warm Smile */}
+                    <circle cx="46.5" cy="48" r="1.7" fill="currentColor" stroke="none" />
+                    <circle cx="73.5" cy="48" r="1.7" fill="currentColor" stroke="none" />
+                    <path d="M54.5 54.5C57.5 57.5 62.5 57.5 65.5 54.5" strokeWidth="1.9" />
+                    {/* Notebook ruled lines */}
+                    <line x1="38" y1="56" x2="49" y2="55" strokeWidth="1.3" opacity="0.55" />
+                    <line x1="71" y1="55" x2="82" y2="56" strokeWidth="1.3" opacity="0.55" />
 
-                  {/* Steaming Study Coffee Cup beside Notebook */}
-                  <path d="M106 58H120V68C120 71 118 73 113 73C108 73 106 71 106 68V58Z" strokeWidth="1.8" />
-                  <path d="M120 60H123.5C125 60 125.5 65 123.5 66H120" strokeWidth="1.6" />
-                  <path d="M110 54C110 51 112 50 112 48" strokeWidth="1.3" opacity="0.65" />
-                  <path d="M115 54C115 51 117 50 117 48" strokeWidth="1.3" opacity="0.65" />
+                    {/* Steaming Study Coffee Cup beside Notebook */}
+                    <path d="M106 58H120V68C120 71 118 73 113 73C108 73 106 71 106 68V58Z" strokeWidth="1.8" />
+                    <path d="M120 60H123.5C125 60 125.5 65 123.5 66H120" strokeWidth="1.6" />
+                    <path d="M110 54C110 51 112 50 112 48" strokeWidth="1.3" opacity="0.65" />
+                    <path d="M115 54C115 51 117 50 117 48" strokeWidth="1.3" opacity="0.65" />
 
-                  {/* Sleek Fountain/Study Pen Horizontally Underneath */}
-                  <path d="M26 80H84L93 83.5L84 87H26C23.5 87 22 85.5 22 83.5C22 81.5 23.5 80 26 80Z" />
-                  <line x1="36" y1="80" x2="36" y2="87" strokeWidth="1.6" />
-                  <line x1="79" y1="80" x2="79" y2="87" strokeWidth="1.6" />
-                  <line x1="44" y1="80" x2="64" y2="80" strokeWidth="2.8" opacity="0.7" />
-                </svg>
-              </div>
+                    {/* Sleek Fountain/Study Pen Horizontally Underneath */}
+                    <path d="M26 80H84L93 83.5L84 87H26C23.5 87 22 85.5 22 83.5C22 81.5 23.5 80 26 80Z" />
+                    <line x1="36" y1="80" x2="36" y2="87" strokeWidth="1.6" />
+                    <line x1="79" y1="80" x2="79" y2="87" strokeWidth="1.6" />
+                    <line x1="44" y1="80" x2="64" y2="80" strokeWidth="2.8" opacity="0.7" />
+                  </svg>
+                </div>
+              )}
             </div>
+
+            {/* Render expanded More options directly ABOVE Section 3 (Thought of the Day quote block) */}
+            {isMoreExpanded && moreBranchItems.length > 0 && (
+              <div
+                className="px-1.5 py-1.5 mx-1 mb-1.5 rounded-xl space-y-1 shrink-0 shadow-sm border"
+                style={{
+                  background: sb.navSectionBg,
+                  borderColor: sb.sectionBorder,
+                }}
+              >
+                <div
+                  className="px-1 py-0.5 text-[9.5px] font-bold uppercase tracking-wider flex items-center justify-between"
+                  style={{ color: sb.mutedLabelColor }}
+                >
+                  <span>{getTranslation('nav.more', currentLang)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsMoreExpanded(false)}
+                    className="text-[9.5px] hover:underline cursor-pointer font-medium"
+                    style={{ color: sb.activeIconColor }}
+                  >
+                    Close
+                  </button>
+                </div>
+                {moreBranchItems.map((sub) => {
+                  const SubIcon = sub.icon;
+                  const isSubActive = activeView === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => handleItemClick(sub.id)}
+                      style={getBtnStyle(isSubActive)}
+                      className={`w-full min-h-[32px] md:min-h-[28px] h-auto flex items-center px-2 py-1 text-[11.5px] md:text-[11px] font-medium transition-all hover:brightness-110 cursor-pointer text-left ${leatherBtnCls}`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0 w-full">
+                        <div className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
+                          <SubIcon
+                            className="w-3 h-3 shrink-0"
+                            style={{ color: isSubActive ? sb.activeIconColor : sb.idleIconColor }}
+                          />
+                        </div>
+                        <span className="leading-tight break-words whitespace-normal flex-1 min-w-0">
+                          {sub.label}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Section 3 (Locked): Daily Thought of the Day */}
             <div className="px-2.5 py-2 mx-0.5 mb-1 shrink-0 select-none group">

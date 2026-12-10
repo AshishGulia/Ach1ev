@@ -28,6 +28,7 @@ import {
   Wind,
   Search,
   Star,
+  Bookmark,
   Sparkles,
   Plus,
   X,
@@ -2868,15 +2869,15 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsArchiveViewOpen(!isArchiveViewOpen)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
                     isArchiveViewOpen
                       ? 'bg-amber-600/30 text-amber-200 border-amber-500/50'
                       : 'bg-[#251a12] text-stone-300 hover:bg-[#322318] border-[#382518]'
                   }`}
-                  title="View past monthly editions archive for this slab"
+                  title="View your saved / starred slabs"
                 >
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>{isArchiveViewOpen ? 'Current Edition' : 'Archive'}</span>
+                  <Bookmark className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{isArchiveViewOpen ? 'Current Slab' : 'Saved'}</span>
                 </button>
 
                 <button
@@ -2894,177 +2895,185 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
 
             {/* Console Viewport Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
-              {/* PAST MONTHLY EDITIONS ARCHIVE LIST VIEW */}
-              {isArchiveViewOpen && (
-                <div className="space-y-5 animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#352317]">
-                    <div>
-                      <h4 className="font-serif text-lg font-bold text-amber-300">
-                        Monthly Archive Library · {activeConsoleSlab.name}
-                      </h4>
-                      <p className="text-xs text-stone-400">
-                        Historical monthly editions curated for this slab. Past issues are preserved in full.
+              {/* SAVED SLABS VIEW (SHOWING ONLY USER'S STARRED / SAVED SLABS) */}
+              {isArchiveViewOpen && (() => {
+                const allSavedSlabs = wings
+                  .flatMap((w) => w.slabs.map((s) => ({ ...s, wingName: w.title })))
+                  .filter((s) => Boolean(starredSlabs[s.id]));
+
+                return (
+                  <div className="max-w-4xl mx-auto space-y-5 animate-in fade-in duration-200">
+                    <div className="flex items-center justify-between pb-3 border-b border-[#352317]">
+                      <div>
+                        <h4 className="font-serif text-lg font-bold text-amber-300 flex items-center gap-2">
+                          <Bookmark className="w-4 h-4 text-amber-400" />
+                          <span>Saved Slabs</span>
+                        </h4>
+                        <p className="text-xs text-stone-400">
+                          Your collection of starred slabs across all wings. Slabs you save stay accessible here.
+                        </p>
+                      </div>
+                      <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-[#251a12] text-stone-300 border border-[#382518]">
+                        {allSavedSlabs.length} Saved
+                      </span>
+                    </div>
+
+                    {allSavedSlabs.length === 0 ? (
+                      <div className="p-12 text-center rounded-2xl bg-[#1a120d] border border-[#382518] space-y-3">
+                        <Bookmark className="w-10 h-10 text-stone-600 mx-auto" />
+                        <h5 className="font-serif text-base font-bold text-stone-200">No Saved Slabs Yet</h5>
+                        <p className="text-xs text-stone-400 max-w-sm mx-auto">
+                          Click the star (★) button on any slab card to bookmark it in your Saved collection.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {allSavedSlabs.map((slab) => (
+                          <div
+                            key={slab.id}
+                            className="p-5 rounded-2xl bg-[#1a120d] border border-[#382518] hover:border-amber-700/50 transition-colors space-y-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="px-2.5 py-0.5 rounded-full bg-amber-950/70 text-amber-300 border border-amber-800/40 text-[10px] font-mono font-semibold uppercase">
+                                Wing: {slab.wingName}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => handleToggleStar(slab.id, e)}
+                                className="text-amber-400 hover:text-amber-300 text-xs flex items-center gap-1 cursor-pointer"
+                                title="Remove from saved"
+                              >
+                                <Star className="w-3.5 h-3.5 fill-amber-400" />
+                                <span>Saved</span>
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                              <div className="md:col-span-4 h-36 rounded-xl overflow-hidden border border-[#352317] bg-black/40">
+                                <img
+                                  src={slab.pictureUrl || 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80'}
+                                  alt={slab.name}
+                                  className="w-full h-full object-cover"
+                                  loading="lazy"
+                                />
+                              </div>
+                              <div className="md:col-span-8 space-y-2">
+                                <h5 className="font-serif text-base font-bold text-stone-100">
+                                  {slab.name}
+                                </h5>
+                                <p className="text-xs text-stone-300 leading-relaxed">
+                                  {slab.currentEdition?.content || slab.tagline}
+                                </p>
+                                {slab.currentEdition?.takeaway && (
+                                  <blockquote className="text-xs italic text-amber-200 border-l-2 border-amber-500/80 pl-2.5 py-0.5">
+                                    Key Takeaway: {slab.currentEdition.takeaway}
+                                  </blockquote>
+                                )}
+                                <div className="pt-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveConsoleSlab(slab);
+                                      setIsArchiveViewOpen(false);
+                                    }}
+                                    className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition-transform hover:scale-105 cursor-pointer shadow-md"
+                                  >
+                                    Open Mod
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* CURRENT SLAB CONTENT FORMATTED TO ~1 A4 SHEET LENGTH */}
+              {!isArchiveViewOpen && (
+                <div className="max-w-4xl mx-auto min-h-[960px] p-8 sm:p-10 rounded-3xl bg-[#140e0a] border border-[#382518] shadow-2xl space-y-6 flex flex-col justify-between">
+                  <div className="space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#352317]">
+                      <span className="px-3 py-1 rounded-full bg-amber-950/70 border border-amber-700/50 text-amber-300 text-xs font-mono uppercase tracking-wide">
+                        {activeConsoleSlab.currentEdition?.month || 'March 2026 Edition'} · Curated Edition
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs font-mono text-stone-400">
+                          Module: {activeConsoleSlab.id}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleStar(activeConsoleSlab.id, e)}
+                          className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                            starredSlabs[activeConsoleSlab.id]
+                              ? 'bg-amber-600/30 text-amber-200 border-amber-500/60'
+                              : 'bg-[#251a12] text-stone-300 hover:bg-[#322318] border-[#382518]'
+                          }`}
+                        >
+                          <Star className={`w-3.5 h-3.5 ${starredSlabs[activeConsoleSlab.id] ? 'fill-amber-400 text-amber-400' : 'text-stone-400'}`} />
+                          <span>{starredSlabs[activeConsoleSlab.id] ? 'Saved' : 'Save Mod'}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h3 className="font-serif text-2xl sm:text-3xl font-bold text-amber-100 leading-tight">
+                        {activeConsoleSlab.currentEdition?.headline ||
+                          `${activeConsoleSlab.name}: Research & Clinical Insight`}
+                      </h3>
+                      <p className="text-sm text-stone-300 leading-relaxed font-serif italic">
+                        {activeConsoleSlab.tagline}
                       </p>
                     </div>
-                    <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-[#251a12] text-stone-300 border border-[#382518]">
-                      {activeConsoleSlab.archive?.length || 3} Past Editions
-                    </span>
-                  </div>
 
-                  <div className="space-y-4">
-                    {(activeConsoleSlab.archive && activeConsoleSlab.archive.length > 0
-                      ? activeConsoleSlab.archive
-                      : [
-                          {
-                            month: 'February 2026',
-                            headline: `${activeConsoleSlab.name}: Winter Focus & Practice`,
-                            pictureUrl:
-                              activeConsoleSlab.pictureUrl ||
-                              'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
-                            content: `In the February edition, we explored cold-season circadian adaptations and restorative practice models tailored to ${activeConsoleSlab.name.toLowerCase()}.`,
-                            takeaway: 'Consistent micro-habits compound into lasting neural plasticity.',
-                            sources: [
-                              { name: 'PubMed / NCBI', url: 'https://pubmed.ncbi.nlm.nih.gov' },
-                              { name: 'Nature Neuroscience', url: 'https://nature.com' },
-                            ],
-                          },
-                          {
-                            month: 'January 2026',
-                            headline: `${activeConsoleSlab.name}: Foundational Blueprint`,
-                            pictureUrl:
-                              activeConsoleSlab.pictureUrl ||
-                              'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=600&q=80',
-                            content: `January focused on establishing foundational baseline metrics and eliminating cognitive drag in daily study routines.`,
-                            takeaway: 'Establish the baseline before attempting optimization.',
-                            sources: [
-                              { name: 'The Lancet', url: 'https://thelancet.com' },
-                              { name: 'ScienceDirect', url: 'https://sciencedirect.com' },
-                            ],
-                          },
-                          {
-                            month: 'December 2025',
-                            headline: `${activeConsoleSlab.name}: Year-End Neural Rest`,
-                            pictureUrl:
-                              activeConsoleSlab.pictureUrl ||
-                              'https://images.unsplash.com/photo-1473186578172-c141e6798cf4?auto=format&fit=crop&w=600&q=80',
-                            content: `December examined the biological mechanics of deliberate downtime, contrasting active somatic recovery with passive digital distraction.`,
-                            takeaway: 'Active recovery accelerates subsequent learning velocity.',
-                            sources: [{ name: 'American Psychological Association', url: 'https://apa.org' }],
-                          },
-                        ]
-                    ).map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="p-5 rounded-2xl bg-[#1a120d] border border-[#382518] hover:border-amber-700/50 transition-colors space-y-3"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-950/70 text-amber-300 border border-amber-800/40 text-[10px] font-mono font-semibold uppercase">
-                            Edition: {item.month}
-                          </span>
-                          <span className="text-[10px] font-mono text-stone-500">
-                            Archived Issue #{3 - idx}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                          <div className="md:col-span-4 h-36 rounded-xl overflow-hidden border border-[#352317] bg-black/40">
-                            <img
-                              src={item.pictureUrl}
-                              alt={item.headline}
-                              className="w-full h-full object-cover"
-                              loading="lazy"
-                            />
-                          </div>
-                          <div className="md:col-span-8 space-y-2">
-                            <h5 className="font-serif text-base font-bold text-stone-100">
-                              {item.headline}
-                            </h5>
-                            <p className="text-xs text-stone-300 leading-relaxed">
-                              {item.content}
-                            </p>
-                            {item.takeaway && (
-                              <blockquote className="text-xs italic text-amber-200 border-l-2 border-amber-500/80 pl-2.5 py-0.5">
-                                Key Takeaway: {item.takeaway}
-                              </blockquote>
-                            )}
-                          </div>
-                        </div>
-
-                        {item.sources && item.sources.length > 0 && (
-                          <div className="pt-2 border-t border-[#352317]/60 flex flex-wrap items-center gap-2 text-[11px]">
-                            <span className="text-stone-500 font-mono text-[10px] uppercase">
-                              Sources &amp; Citations:
-                            </span>
-                            {item.sources.map((src, sIdx) => (
-                              <a
-                                key={sIdx}
-                                href={src.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-amber-400/90 hover:text-amber-300 underline underline-offset-2"
-                              >
-                                <span>{src.name}</span>
-                                <ExternalLink className="w-2.5 h-2.5" />
-                              </a>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* CURRENT MONTHLY EDITION BREAKDOWN (WHEN NOT IN ARCHIVE MODE) */}
-              {!isArchiveViewOpen && (
-                <div className="p-5 rounded-3xl bg-[#1a120d] border border-[#382518] space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-950/70 border border-amber-700/50 text-amber-300 text-[10px] font-mono uppercase tracking-wide">
-                      {activeConsoleSlab.currentEdition?.month || 'March 2026 Edition'} · Monthly Rotation Active
-                    </span>
-                    <span className="text-[11px] font-mono text-stone-400">
-                      Module Code: {activeConsoleSlab.id}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                    <div className="md:col-span-5 h-44 rounded-2xl overflow-hidden border border-[#352317] bg-black/40">
+                    <div className="h-64 sm:h-72 rounded-2xl overflow-hidden border border-[#352317] bg-black/40 shadow-inner">
                       <img
                         src={
                           activeConsoleSlab.currentEdition?.pictureUrl ||
                           activeConsoleSlab.pictureUrl ||
-                          'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80'
+                          'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80'
                         }
                         alt={activeConsoleSlab.name}
                         className="w-full h-full object-cover"
                         loading="lazy"
                         onError={(e) => {
                           (e.currentTarget as HTMLImageElement).src =
-                            'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80';
+                            'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80';
                         }}
                       />
                     </div>
-                    <div className="md:col-span-7 space-y-2">
-                      <h4 className="font-serif text-lg font-bold text-stone-100 leading-snug">
-                        {activeConsoleSlab.currentEdition?.headline ||
-                          `${activeConsoleSlab.name}: Research & Clinical Insight`}
-                      </h4>
-                      <p className="text-xs text-stone-300 leading-relaxed">
-                        {activeConsoleSlab.currentEdition?.content || activeConsoleSlab.tagline}
+
+                    <div className="space-y-4 text-stone-200 text-sm sm:text-base leading-relaxed">
+                      <p>
+                        {activeConsoleSlab.currentEdition?.content ||
+                          `Deep dive clinical and somatic module for ${activeConsoleSlab.name}. Designed to be absorbed in a single deliberate 15-minute resting interval to reset autonomic tone and consolidate long-term memory traces.`}
                       </p>
+
+                      <div className="p-5 rounded-2xl bg-[#1e140d] border border-[#3d2719] space-y-2">
+                        <h5 className="font-mono text-xs uppercase tracking-wider text-amber-400 font-bold">
+                          Protocol &amp; Somatic Mechanics
+                        </h5>
+                        <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+                          Engage this slab without multitasking. Dim surrounding artificial blue frequencies, align cervical spine posture, and allow bilateral ocular gaze to broaden into soft panoramic vision.
+                        </p>
+                      </div>
+
                       {activeConsoleSlab.currentEdition?.takeaway && (
-                        <blockquote className="text-xs italic text-amber-200 border-l-2 border-amber-500/80 pl-2.5 py-0.5">
-                          {activeConsoleSlab.currentEdition.takeaway}
+                        <blockquote className="p-4 rounded-xl bg-amber-950/40 border-l-4 border-amber-500 text-amber-200 text-sm italic">
+                          <span className="font-bold not-italic block mb-1 text-amber-300 font-mono text-xs uppercase">Key Takeaway</span>
+                          "{activeConsoleSlab.currentEdition.takeaway}"
                         </blockquote>
                       )}
                     </div>
                   </div>
 
-                  {/* Sources Section at bottom of slab */}
-                  <div className="pt-3 border-t border-[#352317] flex flex-wrap items-center justify-between gap-3 text-xs">
+                  {/* Sources & Citations Footer matching 1 A4 sheet layout */}
+                  <div className="pt-6 border-t border-[#352317] flex flex-wrap items-center justify-between gap-4 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-stone-400 font-mono text-[10px] uppercase tracking-wider">
-                        Sources:
+                      <span className="text-stone-400 font-mono text-[11px] uppercase tracking-wider">
+                        Sources &amp; References:
                       </span>
                       {(
                         activeConsoleSlab.currentEdition?.sources || [
@@ -3077,10 +3086,10 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                           href={src.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#251a12] border border-[#382518] text-amber-300 hover:text-white transition-colors text-[11px]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#251a12] border border-[#382518] text-amber-300 hover:text-white transition-colors text-xs"
                         >
                           <span>{src.name}</span>
-                          <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                          <ExternalLink className="w-3 h-3 opacity-70" />
                         </a>
                       ))}
                     </div>
@@ -3088,10 +3097,10 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsArchiveViewOpen(true)}
-                      className="text-stone-400 hover:text-amber-300 text-[11px] font-mono flex items-center gap-1 cursor-pointer transition-colors"
+                      className="text-amber-400 hover:text-amber-300 text-xs font-mono flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <Clock className="w-3 h-3" />
-                      <span>View Past Editions</span>
+                      <Bookmark className="w-3.5 h-3.5" />
+                      <span>Saved Slabs ({Object.values(starredSlabs).filter(Boolean).length})</span>
                     </button>
                   </div>
                 </div>

@@ -47,7 +47,13 @@ const BOOT_FONT_MAP: Record<string, string> = {
 // Apply saved user font family & size spectrum (Default: Urbanist)
 try {
   const savedFont = localStorage.getItem('medden_app_font') || 'Urbanist';
-  const savedScale = localStorage.getItem('medden_font_scale') || '100%';
+  const rawScale = localStorage.getItem('medden_font_scale');
+  const savedScale = rawScale && rawScale !== '100%' ? rawScale : '130%';
+  if (!rawScale || rawScale === '100%') {
+    try {
+      localStorage.setItem('medden_font_scale', '130%');
+    } catch {}
+  }
   const cssFamily = BOOT_FONT_MAP[savedFont] || `'${savedFont}', 'Urbanist', -apple-system, BlinkMacSystemFont, sans-serif`;
   document.documentElement.style.setProperty('--app-font-family', cssFamily);
   document.documentElement.style.setProperty('--app-font-scale', savedScale);

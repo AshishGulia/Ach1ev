@@ -1,7 +1,8 @@
 /* Notist — Atelier My Space Dashboard Styles */
 :root {
-  --at-bg: transparent;
-  --at-paper: rgba(253, 250, 244, 0.80);
+  --at-bg: rgba(253, 251, 247, 0.84);
+  --at-glass-border: rgba(226, 215, 197, 0.65);
+  --at-paper: rgba(253, 250, 244, 0.88);
   --at-ink: #1E2622;
   --at-muted: #6F726B;
   --at-line: #E3DBCF;
@@ -18,8 +19,9 @@
 .dark .atelier-root,
 [data-theme="dark"] .atelier-root,
 html.dark .atelier-root {
-  --at-bg: transparent;
-  --at-paper: rgba(17, 8, 4, 0.82);
+  --at-bg: rgba(17, 8, 4, 0.86);
+  --at-glass-border: rgba(46, 24, 12, 0.75);
+  --at-paper: rgba(24, 14, 8, 0.88);
   --at-ink: #f0e5d5;
   --at-muted: #a69079;
   --at-line: #2d180d;
@@ -33,6 +35,9 @@ html.dark .atelier-root {
 .atelier-root {
   font-family: var(--at-sans);
   background: var(--at-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--at-glass-border);
   color: var(--at-ink);
   font-size: 14px;
   line-height: 1.5;
@@ -44,7 +49,7 @@ html.dark .atelier-root {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: background .3s, color .3s;
+  transition: background .3s, color .3s, border-color .3s;
 }
 
 .atelier-main {

@@ -999,9 +999,12 @@ export const CSS = `
 
 .sh-zoom-stage {
   width: 100%;
-  overflow: auto;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  overflow-x: auto;
   touch-action: pan-x pan-y pinch-zoom;
   -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
 }
 
 .sh-almirah-wrap {
@@ -1422,7 +1425,7 @@ export function Room({
             textShadow: '0 1px 3px rgba(0,0,0,0.9)',
           }}
         >
-          {night ? (lit ? 'Almirah Light ON' : 'Pull for Light') : 'Pull for Light'}
+          {lit ? 'Almirah Light ON' : 'Pull for Light'}
         </span>
       </div>
 
@@ -3889,10 +3892,10 @@ function ShelfRow({
           left: 0,
           right: 0,
           top: 0,
-          height: night && lit ? 60 : 34,
+          height: lit ? 60 : 34,
           pointerEvents: 'none',
           background:
-            night && lit
+            lit
               ? 'linear-gradient(180deg, rgba(254,240,138,0.68), rgba(253,224,71,0.16) 60%, transparent)'
               : 'linear-gradient(180deg, rgba(0,0,0,0.28), transparent)',
         }}
@@ -5815,10 +5818,6 @@ export default function ShelfRoom({
   const pull = () => {
     setPulled(true);
     window.setTimeout(() => setPulled(false), 180);
-    if (!night) {
-      setDaylightRopeDialogOpen(true);
-      return;
-    }
     setLit((v) => !v);
   };
 

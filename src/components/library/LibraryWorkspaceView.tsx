@@ -851,7 +851,7 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
     activeTab === 'notes' ? selectedNoteIds.length : selectedFileIds.length;
 
   return (
-    <div className="themed-workspace-surface flex-1 h-full min-h-0 max-h-full w-full overflow-hidden flex flex-col bg-transparent">
+    <div className="themed-workspace-surface flex-1 h-full min-h-0 max-h-full w-full overflow-hidden flex flex-col bg-stone-50/85 dark:bg-[#120c08]/88 backdrop-blur-md border border-stone-200/50 dark:border-[#382518]/60">
       {/* Top Combined Folder & Quick Actions Sub-Ribbon (no duplicate Library label/icon) */}
       <header
         data-tour="library-browse-filter"
@@ -1234,9 +1234,10 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex items-center gap-2 flex-wrap">
                               <h3
-                                className={`font-bold text-sm text-stone-900 dark:text-[#f2e6d5] leading-snug ${
+                                className={`font-bold text-sm text-stone-900 dark:text-[#f2e6d5] leading-snug truncate whitespace-nowrap block ${
                                   isSampleNote ? 'sample-handwriting-note text-[15.5px]' : 'font-serif'
                                 }`}
+                                title={nb.title}
                               >
                                 {nb.title}
                               </h3>

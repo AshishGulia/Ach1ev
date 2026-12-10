@@ -805,13 +805,17 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
         `Added ${safeCount} box${safeCount > 1 ? 'es' : ''} below inside Level ${targetLevel} (Col ${targetCol + 1})`
       );
     } else {
-      // RIGHT PLUS: ADD SIBLING COLUMN(S) HORIZONTALLY IN SAME LEVEL
-      const existingSameLevel = activeChart.nodes.filter((n) => n.level === targetLevel);
-      const maxCol = existingSameLevel.reduce(
+      // RIGHT PLUS: ADD SIBLING HORIZONTALLY IN SAME LEVEL AND SAME ROW
+      const anchorRow = typeof anchorNode.rowIndex === 'number' ? anchorNode.rowIndex : 0;
+      const anchorCol = typeof anchorNode.columnIndex === 'number' ? anchorNode.columnIndex : 0;
+      const existingSameLevelAndRow = activeChart.nodes.filter(
+        (n) => n.level === targetLevel && (typeof n.rowIndex === 'number' ? n.rowIndex : 0) === anchorRow
+      );
+      const maxCol = existingSameLevelAndRow.reduce(
         (max, n) => Math.max(max, typeof n.columnIndex === 'number' ? n.columnIndex : 0),
         -1
       );
-      const targetColStart = maxCol + 1;
+      const targetColStart = Math.max(maxCol + 1, anchorCol + 1);
 
       for (let i = 0; i < safeCount; i++) {
         const colIdx = targetColStart + i;
@@ -820,10 +824,10 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
           parentId: anchorNode.parentId || null,
           level: targetLevel,
           columnIndex: colIdx,
-          rowIndex: 0,
+          rowIndex: anchorRow,
           phraseTag: anchorNode.phraseTag || 'Branch Pathway',
           title: `Branch ${colIdx + 1}`,
-          subtitle: `Level ${targetLevel} · Column ${colIdx + 1}`,
+          subtitle: `Level ${targetLevel} · Row ${anchorRow + 1} · Column ${colIdx + 1}`,
           description: 'Document key criteria, body content, or actions here.',
           pearls: ['Add supporting note or reference here.'],
           connections: [anchorNode.title],

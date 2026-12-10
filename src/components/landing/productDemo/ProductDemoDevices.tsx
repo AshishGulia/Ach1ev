@@ -927,7 +927,7 @@ export const LaptopFrame: React.FC<{
               loading="lazy"
               decoding="async"
               onError={() => setImgFailed(true)}
-              className="w-full h-full object-cover object-top block transition-opacity duration-300"
+              className="w-full h-full object-cover object-top block pds-feature-focus-zoom transition-opacity duration-300"
             />
           ) : (
             <img
@@ -935,7 +935,7 @@ export const LaptopFrame: React.FC<{
               alt={displayAlt}
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover object-top block"
+              className="w-full h-full object-cover object-top block pds-feature-focus-zoom"
             />
           )}
 
@@ -947,19 +947,117 @@ export const LaptopFrame: React.FC<{
         </div>
       </div>
 
-      {/* MacBook Pro Unibody Base / Keyboard Deck & Opening Thumb Notch */}
-      <div className="relative w-full h-[14px] sm:h-[18px] rounded-b-[14px] sm:rounded-b-[18px] bg-gradient-to-b from-[#2a2a2f] via-[#1c1c20] to-[#111114] border-t border-white/15 shadow-[0_20px_45px_rgba(0,0,0,0.75)] flex items-start justify-center">
-        {/* Thumb Opening Notch */}
+      {/* MacBook Pro Unibody Base / Full Keyboard Deck */}
+      <div className="relative w-full rounded-b-[18px] sm:rounded-b-[24px] bg-gradient-to-b from-[#222226] via-[#1a1a1e] to-[#121215] border-t border-white/20 p-2 sm:p-3 pb-2.5 sm:pb-3.5 shadow-[0_24px_55px_rgba(0,0,0,0.85)] flex flex-col items-center">
+        {/* Hinge Line & Display Clutch */}
+        <div className="w-48 sm:w-64 h-1 sm:h-1.5 bg-[#0a0a0c] rounded-full mx-auto -mt-1 mb-1.5 sm:mb-2 shadow-inner" />
+
+        {/* Keyboard Well & Flanking Speaker Grills */}
+        <div className="w-full flex items-stretch gap-1.5 sm:gap-3 px-1 sm:px-2">
+          {/* Left Speaker Micro-Drill Grill */}
+          <div className="w-3.5 sm:w-6 rounded-sm bg-[#121215] border border-white/5 p-0.5 flex flex-col justify-around items-center opacity-70">
+            {Array.from({ length: 14 }).map((_, i) => (
+              <div key={`spk-l-${i}`} className="w-full flex justify-around">
+                <span className="w-0.5 h-0.5 rounded-full bg-black/80" />
+                <span className="w-0.5 h-0.5 rounded-full bg-black/80" />
+              </div>
+            ))}
+          </div>
+
+          {/* Magic Keyboard Recessed Well */}
+          <div className="flex-1 bg-[#09090b] rounded-lg sm:rounded-xl p-1.5 sm:p-2 border border-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)] space-y-0.5 sm:space-y-1">
+            {/* Function Keys Row (F1 - F12 + Touch ID) */}
+            <div className="grid grid-cols-14 gap-0.5 sm:gap-1 h-2 sm:h-3">
+              <span className="rounded-[2px] bg-[#19191d] border border-white/10 text-[5px] sm:text-[7px] font-mono text-stone-400 flex items-center justify-center">esc</span>
+              {Array.from({ length: 12 }).map((_, k) => (
+                <span key={`fn-${k}`} className="rounded-[2px] bg-[#19191d] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-400 flex items-center justify-center">
+                  F{k + 1}
+                </span>
+              ))}
+              <span className="rounded-[2px] bg-[#121214] border border-white/15 text-[5px] sm:text-[7px] text-stone-400 flex items-center justify-center">⏻</span>
+            </div>
+
+            {/* Number Row */}
+            <div className="grid grid-cols-14 gap-0.5 sm:gap-1 h-2.5 sm:h-4">
+              {['~', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 'del'].map((k, ki) => (
+                <span key={`n-${ki}`} className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[5px] sm:text-[7.5px] font-mono text-stone-300 flex items-center justify-center shadow-xs">
+                  {k}
+                </span>
+              ))}
+            </div>
+
+            {/* QWERTY Row */}
+            <div className="grid grid-cols-14 gap-0.5 sm:gap-1 h-2.5 sm:h-4">
+              {['tab', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'].map((k, ki) => (
+                <span key={`q-${ki}`} className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[5px] sm:text-[7.5px] font-mono text-stone-300 flex items-center justify-center shadow-xs">
+                  {k}
+                </span>
+              ))}
+            </div>
+
+            {/* ASDF Row */}
+            <div className="grid grid-cols-13 gap-0.5 sm:gap-1 h-2.5 sm:h-4">
+              {['caps', 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", 'ret'].map((k, ki) => (
+                <span key={`a-${ki}`} className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[5px] sm:text-[7.5px] font-mono text-stone-300 flex items-center justify-center shadow-xs">
+                  {k}
+                </span>
+              ))}
+            </div>
+
+            {/* ZXCV Row */}
+            <div className="grid grid-cols-12 gap-0.5 sm:gap-1 h-2.5 sm:h-4">
+              {['shift', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 'shift'].map((k, ki) => (
+                <span key={`z-${ki}`} className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[5px] sm:text-[7.5px] font-mono text-stone-300 flex items-center justify-center shadow-xs">
+                  {k}
+                </span>
+              ))}
+            </div>
+
+            {/* Bottom Spacebar & Modifier Row */}
+            <div className="flex gap-0.5 sm:gap-1 h-2.5 sm:h-4">
+              <span className="w-6 sm:w-9 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">fn</span>
+              <span className="w-6 sm:w-9 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">ctrl</span>
+              <span className="w-6 sm:w-9 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">opt</span>
+              <span className="w-8 sm:w-11 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">cmd</span>
+              <span className="flex-1 rounded-[2px] bg-[#1d1d22] border border-white/10 flex items-center justify-center shadow-xs" />
+              <span className="w-8 sm:w-11 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">cmd</span>
+              <span className="w-6 sm:w-9 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6.5px] font-mono text-stone-300 flex items-center justify-center">opt</span>
+              <div className="grid grid-cols-3 gap-0.5 w-10 sm:w-14">
+                <span className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6px] text-stone-300 flex items-center justify-center">◀</span>
+                <div className="flex flex-col gap-0.5">
+                  <span className="h-1 sm:h-1.5 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4px] text-stone-300 flex items-center justify-center">▲</span>
+                  <span className="h-1 sm:h-1.5 rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4px] text-stone-300 flex items-center justify-center">▼</span>
+                </div>
+                <span className="rounded-[2px] bg-[#1d1d22] border border-white/10 text-[4.5px] sm:text-[6px] text-stone-300 flex items-center justify-center">▶</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Speaker Micro-Drill Grill */}
+          <div className="w-3.5 sm:w-6 rounded-sm bg-[#121215] border border-white/5 p-0.5 flex flex-col justify-around items-center opacity-70">
+            {Array.from({ length: 14 }).map((_, i) => (
+              <div key={`spk-r-${i}`} className="w-full flex justify-around">
+                <span className="w-0.5 h-0.5 rounded-full bg-black/80" />
+                <span className="w-0.5 h-0.5 rounded-full bg-black/80" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Large Force Touch Trackpad with Centered Bevel */}
+        <div className="w-32 sm:w-52 h-10 sm:h-14 mt-1.5 sm:mt-2 rounded-xl bg-gradient-to-b from-[#1f1f23] to-[#17171a] border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.08),0_2px_5px_rgba(0,0,0,0.5)] cursor-default" />
+
+        {/* Bottom Thumb Opening Scoop Notch */}
         <div
           aria-hidden="true"
-          className="w-24 sm:w-32 h-[4px] sm:h-[5.5px] rounded-b-md bg-[#09090c] border-x border-b border-white/10"
+          className="w-20 sm:w-28 h-[3.5px] sm:h-[5px] rounded-b-md bg-[#09090c] border-x border-b border-white/10 mt-1"
         />
       </div>
 
       {/* Ambient Countertop Reflection Shadow */}
       <div
         aria-hidden="true"
-        className="w-[88%] h-3 mx-auto rounded-full bg-black/60 blur-md pointer-events-none -mt-1"
+        className="w-[90%] h-4 mx-auto rounded-full bg-black/70 blur-md pointer-events-none -mt-1"
       />
     </div>
   );
@@ -994,7 +1092,7 @@ export const TabletFrame: React.FC<{
               loading="lazy"
               decoding="async"
               onError={() => setImgFailed(true)}
-              className="w-full h-full object-cover object-top block transition-opacity duration-300"
+              className="w-full h-full object-cover object-top block pds-feature-focus-zoom transition-opacity duration-300"
             />
           ) : (
             <div className="w-full h-full bg-[#f6f2ea] flex items-center justify-center p-4 text-center">

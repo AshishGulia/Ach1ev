@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DeveloperSuggestion } from '../../types';
 import { INITIAL_DEVELOPER_SUGGESTIONS } from '../../data/subscriptionData';
 import { isCurrentUserOwner } from '../../utils/subscriptionLimits';
@@ -58,8 +58,36 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
   const [mediaType, setMediaType] = useState<'image' | 'video' | null>(null);
   const [activeTab, setActiveTab] = useState<'suggest' | 'chat-thread' | 'changelog'>('suggest');
   const [submittedFeedback, setSubmittedFeedback] = useState(false);
+  const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
 
-  if (!isOpen) return null;
+  // Live fetch messages from server API to guarantee user comments reach developer account
+  useEffect(() => {
+    const fetchLiveMessages = async () => {
+      try {
+        const storedUser = localStorage.getItem('medden_user_profile');
+        const userObj = storedUser ? JSON.parse(storedUser) : null;
+        const email = userObj?.email || (isCurrentUserOwner() ? 'ashishjames23@gmail.com' : '');
+        const res = await fetch(
+          `/api/developer/messages?email=${encodeURIComponent(email)}&name=${encodeURIComponent(studentName)}`,
+          {
+            headers: email ? { 'x-user-email': email } : {},
+          }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.messages && Array.isArray(json.messages) && json.messages.length > 0) {
+            setSuggestions(json.messages);
+            localStorage.setItem('medden_developer_suggestions', JSON.stringify(json.messages));
+          }
+        }
+      } catch (err) {
+        console.warn('Could not fetch server developer messages:', err);
+      }
+    };
+    if (isOpen) {
+      fetchLiveMessages();
+    }
+  }, [isOpen, studentName]);
 
   const SEGMENTS = [
     'Cockpit',
@@ -78,18 +106,23 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
     e.preventDefault();
     if (!title.trim() || !suggestionText.trim()) return;
 
+    const storedUser = localStorage.getItem('medden_user_profile');
+    const userObj = storedUser ? JSON.parse(storedUser) : null;
+    const studentEmail = userObj?.email || '';
+
     const newSuggestion: DeveloperSuggestion = {
       id: `sug-${Date.now()}`,
       segment: selectedSegment,
       title: title.trim(),
       suggestion: suggestionText.trim(),
       studentName,
+      studentEmail,
       createdAt: new Date().toISOString(),
       status: 'under-review',
       priority,
       chatScreenshot: mediaDataUrl || undefined,
       chatMediaType: mediaType || undefined,
-      developerReply: `Thanks for the suggestion for ${selectedSegment}! Our engineering team has logged this in the current sprint.`,
+      developerReply: `Thanks for the suggestion for ${selectedSegment}! Our lead engineering team has logged this directly in the developer dashboard.`,
       developerRepliedAt: new Date(Date.now() + 60000).toISOString(),
     };
 
@@ -99,6 +132,29 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
       localStorage.setItem('medden_developer_suggestions', JSON.stringify(updated));
     } catch {}
 
+    // Transmit to server API so comments reach ashishjames23@gmail.com developer inbox reliably
+    fetch('/api/developer/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        segment: selectedSegment,
+        title: title.trim(),
+        suggestion: suggestionText.trim(),
+        studentName,
+        studentEmail,
+        priority,
+        chatScreenshot: mediaDataUrl || undefined,
+        chatMediaType: mediaType || undefined,
+      }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.message) {
+          setSuggestions((prev) => [data.message, ...prev.filter((p) => p.id !== data.message.id)]);
+        }
+      })
+      .catch((err) => console.warn('Server developer message transmission fallback:', err));
+
     setTitle('');
     setSuggestionText('');
     setMediaDataUrl('');
@@ -107,6 +163,29 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
     setSubmittedFeedback(true);
     setTimeout(() => setSubmittedFeedback(false), 3000);
   };
+
+  const handleOwnerReply = async (msgId: string) => {
+    const replyText = replyInputs[msgId];
+    if (!replyText?.trim()) return;
+    try {
+      const res = await fetch('/api/developer/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: msgId, reply: replyText.trim(), status: 'in-progress' }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.message) {
+          setSuggestions((prev) => prev.map((s) => (s.id === msgId ? json.message : s)));
+          setReplyInputs((prev) => ({ ...prev, [msgId]: '' }));
+        }
+      }
+    } catch (err) {
+      console.error('Failed to submit developer reply:', err);
+    }
+  };
+
+  if (!isOpen) return null;
 
   const isOwner = isCurrentUserOwner();
   const rawSuggestions = isOwner
@@ -505,6 +584,32 @@ export const TalkToDeveloperModal: React.FC<TalkToDeveloperModalProps> = ({
                           className="w-full max-h-56 object-contain rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-950/30"
                         />
                       )}
+                    </div>
+                  )}
+
+                  {/* Owner Developer Direct Reply Box */}
+                  {isOwner && (
+                    <div className="pt-2.5 border-t border-stone-200 dark:border-[#382518] space-y-1.5">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
+                        Developer Reply &amp; Status Update:
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="Type reply to student from developer account..."
+                          value={replyInputs[sug.id] || ''}
+                          onChange={(e) => setReplyInputs({ ...replyInputs, [sug.id]: e.target.value })}
+                          className="flex-1 px-3 py-1.5 rounded-lg border border-stone-300 dark:border-[#382518] bg-white dark:bg-[#120c08] text-xs outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleOwnerReply(sug.id)}
+                          className="px-3.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          <Send className="w-3 h-3" />
+                          <span>Send Reply</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

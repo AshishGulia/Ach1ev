@@ -1515,9 +1515,17 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
     }
   }, [docPanes.length, layout]);
 
+  const [flippingPageId, setFlippingPageId] = useState<string | null>(null);
 
+  const handleFlipPage = (pageId: string) => {
+    if (flippingPageId) return;
+    setFlippingPageId(pageId);
+    setTimeout(() => {
+      setFlippingPageId(null);
+      handleAddPageBreak();
+    }, 750);
+  };
 
-  // Window State for Note & Maximization
   const [isNoteMinimized, setIsNoteMinimized] = useState(false);
   const [isNoteClosed, setIsNoteClosed] = useState(false);
   const [maximizedWindowId, setMaximizedWindowId] = useState<string | null>(null);
@@ -5957,33 +5965,39 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
         </div>
 
         <div data-tour="create-note-pdf-workspace" className="inline-flex items-center gap-1.5 flex-wrap">
-          {/* Layout Switcher Segments - Focus & Split */}
+          {/* Layout Switcher Segments - Single & Notebook View */}
           <div className="an-seg layouts" role="group" aria-label="Workspace layout">
             <button
               type="button"
               className="an-layout-toggle-btn"
-              aria-pressed={layout === 'focus'}
+              aria-pressed={layout === 'focus' && noteViewMode === 'single'}
               onClick={() => {
                 setLayout('focus');
+                setNoteViewMode('single');
                 setMaximizedWindowId(null);
               }}
-              title="Focus — note only (Default)"
+              title="Single page view"
             >
               <Square className="w-3.5 h-3.5" />
-              <span>Focus</span>
+              <span>Single</span>
             </button>
             <button
               type="button"
               className="an-layout-toggle-btn"
-              aria-pressed={layout === 'split'}
+              aria-pressed={noteViewMode === 'book'}
               onClick={() => {
-                setLayout('split');
+                // If the note currently has only 1 page, automatically append a blank second page
+                if (notePages.length <= 1) {
+                  handleAddPageBreak();
+                }
+                setNoteViewMode('book');
+                setLayout('focus');
                 setMaximizedWindowId(null);
               }}
-              title="Split — documents beside note"
+              title="Notebook View — two pages side-by-side like a physical notebook"
             >
               <Columns2 className="w-3.5 h-3.5" />
-              <span>Split</span>
+              <span>Notebook View</span>
             </button>
           </div>
 
@@ -7574,7 +7588,7 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                 side === 'left' ? 'rounded-l-2xl rounded-r-sm' : 'rounded-r-2xl rounded-l-sm'
                               } shadow-xl border p-8 relative flex flex-col transition-all cursor-text ${
                                 isInkArmed ? 'pencil-draw-armed' : ''
-                              }`}
+                              } ${flippingPageId === page.id ? 'an-page-turn-flip' : ''}`}
                                 style={{
                                 backgroundColor: resolvedSheetBg,
                                 color: isLightSheet ? '#23160C' : '#F3E7D4',
@@ -7589,8 +7603,27 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                 }
                               }}
                               onPointerDownCapture={(e) => {
+                                if (e.pointerType === 'pen') {
+                                  // Strict Pen Scroll Lock on Paper Canvas: drawing only, zero scrolling
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  const targetEl = e.target as HTMLElement;
+                                  if (
+                                    !targetEl.closest('.an-vector-snap-card') &&
+                                    !targetEl.closest('.an-vector-snap-stage') &&
+                                    !targetEl.closest('.an-sheet-ink-svg') &&
+                                    !targetEl.closest('.an-sheet-quick-tools') &&
+                                    !targetEl.closest('.an-sheet-quick-btn') &&
+                                    !targetEl.closest('button') &&
+                                    !targetEl.closest('input') &&
+                                    !targetEl.closest('.an-page-turn-corner')
+                                  ) {
+                                    startSheetInkDraw(e, page.id, idx, pageSheetRefs.current[page.id]);
+                                  }
+                                  return;
+                                }
                                 if (e.pointerType === 'touch' && !isPencilManualDraw) return;
-                                if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
+                                if (isEraserActive || (!isPencilDisabled && isPencilManualDraw)) {
                                   const targetEl = e.target as HTMLElement;
                                   if (
                                     !targetEl.closest('.an-vector-snap-card') &&
@@ -7741,6 +7774,21 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                                 </svg>
                               )}
 
+                              {/* Dog-ear Corner Affordance on Right Page for Diagonal Page-Turn Animation */}
+                              {side === 'right' && (
+                                <div
+                                  className="an-page-turn-corner group"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleFlipPage(page.id);
+                                  }}
+                                  title="Turn page (Pull diagonally upward to left)"
+                                >
+                                  <div className="an-page-turn-curl" />
+                                  <span className="sr-only">Turn page</span>
+                                </div>
+                              )}
+
                               <div
                                 className="mt-auto pt-4 flex items-center justify-end text-[11px] font-mono text-[var(--an-muted)] select-none"
                                 contentEditable={false}
@@ -7756,8 +7804,42 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                             {/* Left Notebook Page */}
                             {leftPage && renderBookSpreadPage(leftPage, leftIdx, 'left')}
 
-                            {/* Center Notebook Spine Crease / Fold Shadow */}
-                            <div className="hidden md:block w-3 bg-gradient-to-r from-black/10 via-black/25 to-black/10 shadow-inner shrink-0 rounded-full my-6 opacity-75" />
+                            {/* Center Notebook Realistic Spiral Binding Line */}
+                            <div className="hidden md:flex flex-col items-center justify-between w-8 self-stretch py-6 relative z-20 shrink-0 select-none pointer-events-none">
+                              {/* Spine crease shadow behind the coils */}
+                              <div className="absolute inset-y-2 left-1/2 -translate-x-1/2 w-4 bg-gradient-to-r from-black/20 via-black/45 to-black/20 dark:from-black/60 dark:via-black/85 dark:to-black/60 rounded-sm shadow-inner" />
+                              {/* Repeating Spiral Wire Coils & Punch Holes */}
+                              <div className="w-full h-full flex flex-col justify-around items-center">
+                                {Array.from({ length: 16 }).map((_, rIdx) => (
+                                  <div key={`spiral-ring-${spreadIdx}-${rIdx}`} className="relative w-8 h-4 flex items-center justify-center my-0.5">
+                                    {/* Left punch hole */}
+                                    <div className="absolute left-0 w-2 h-2.5 rounded-full bg-stone-900/70 dark:bg-black/90 shadow-inner" />
+                                    {/* Right punch hole */}
+                                    <div className="absolute right-0 w-2 h-2.5 rounded-full bg-stone-900/70 dark:bg-black/90 shadow-inner" />
+                                    {/* Metallic Wire Coil Ring */}
+                                    <svg viewBox="0 0 32 14" className="w-8 h-4 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]">
+                                      <defs>
+                                        <linearGradient id={`metal-ring-${spreadIdx}-${rIdx}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                                          <stop offset="0%" stopColor="#4a4036" />
+                                          <stop offset="25%" stopColor="#d1b894" />
+                                          <stop offset="50%" stopColor="#fff8ed" />
+                                          <stop offset="75%" stopColor="#9c7849" />
+                                          <stop offset="100%" stopColor="#3d2c1e" />
+                                        </linearGradient>
+                                        <linearGradient id={`metal-shadow-${spreadIdx}-${rIdx}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                                          <stop offset="0%" stopColor="rgba(0,0,0,0.35)" />
+                                          <stop offset="50%" stopColor="rgba(0,0,0,0.05)" />
+                                          <stop offset="100%" stopColor="rgba(0,0,0,0.35)" />
+                                        </linearGradient>
+                                      </defs>
+                                      <path d="M 3,8 C 10,2 22,2 29,8" stroke={`url(#metal-shadow-${spreadIdx}-${rIdx})`} strokeWidth="3" fill="none" strokeLinecap="round" />
+                                      <path d="M 3,7 C 10,1 22,1 29,7" stroke={`url(#metal-ring-${spreadIdx}-${rIdx})`} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+                                      <path d="M 12,3 C 14,2 18,2 20,3" stroke="#ffffff" strokeWidth="0.9" strokeOpacity="0.85" fill="none" strokeLinecap="round" />
+                                    </svg>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
 
                             {/* Right Notebook Page (or Blank Page with Add Page Button in Center) */}
                             {rightPage ? (
@@ -7839,8 +7921,28 @@ export const AtelierCreateNote: React.FC<AtelierCreateNoteProps> = ({
                 data-hand={activeFontObj.isHandwriting ? 'true' : undefined}
                 data-hover-edge={hoverSheetEdge || undefined}
                 onPointerDownCapture={(e) => {
+                  if (e.pointerType === 'pen') {
+                    // Strict Pen Scroll Lock on Paper Canvas: drawing only, zero scrolling
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const targetEl = e.target as HTMLElement;
+                    if (
+                      !targetEl.closest('.an-vector-snap-card') &&
+                      !targetEl.closest('.an-vector-snap-stage') &&
+                      !targetEl.closest('.an-sheet-ink-svg') &&
+                      !targetEl.closest('.an-sheet-rz-handle') &&
+                      !targetEl.closest('.an-sheet-rz-corner') &&
+                      !targetEl.closest('.an-sheet-quick-tools') &&
+                      !targetEl.closest('.an-sheet-quick-btn') &&
+                      !targetEl.closest('button') &&
+                      !targetEl.closest('input')
+                    ) {
+                      startSheetInkDraw(e, page.id, pageIdx, pageSheetRefs.current[page.id]);
+                    }
+                    return;
+                  }
                   if (e.pointerType === 'touch' && !isPencilManualDraw) return;
-                  if (isEraserActive || (!isPencilDisabled && (e.pointerType === 'pen' || isPencilManualDraw))) {
+                  if (isEraserActive || (!isPencilDisabled && isPencilManualDraw)) {
                     const targetEl = e.target as HTMLElement;
                     if (
                       !targetEl.closest('.an-vector-snap-card') &&

@@ -1758,7 +1758,7 @@ export const AuthenticatedWorkspace: React.FC = () => {
                 )}
 
                 <div
-                  className="flex-1 min-h-0 w-full flex overflow-hidden relative"
+                  className="flex-1 min-h-0 w-full flex overflow-hidden relative backdrop-blur-md bg-stone-50/70 dark:bg-[#120a06]/80 border-t border-stone-200/40 dark:border-[#382518]/50"
                   data-guest-preview={isGuestPreviewingLayout ? 'true' : undefined}
                   onClickCapture={(e) => {
                     if (!isGuestPreviewingLayout) return;

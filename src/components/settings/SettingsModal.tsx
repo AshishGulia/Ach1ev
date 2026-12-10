@@ -912,7 +912,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }, []);
   const [fontScale, setFontScale] = useState<number>(() => {
     const saved = localStorage.getItem('medden_font_scale');
-    return saved ? parseInt(saved, 10) : 100;
+    if (saved) {
+      const parsed = parseInt(saved, 10);
+      return Number.isFinite(parsed) ? parsed : 130;
+    }
+    return 130;
   });
   const [fontCategoryFilter, setFontCategoryFilter] = useState<'all' | 'handwriting' | 'casual' | 'official'>('all');
   const [discountInput, setDiscountInput] = useState<string>(() => getSavedDiscountCode()?.code || '');

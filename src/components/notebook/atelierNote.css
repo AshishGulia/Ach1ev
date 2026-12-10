@@ -1261,26 +1261,101 @@ mark.hit {
   overflow-y: hidden;
   scroll-behavior: smooth;
   overscroll-behavior-x: contain;
-  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  background: color-mix(in srgb, var(--an-brass) 8%, var(--an-paper));
+  border: 1px solid color-mix(in srgb, var(--an-brass) 20%, var(--an-line));
+  border-radius: 11px;
+  padding: 3px 6px 4px 6px;
+  margin-right: 4px;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--an-brass) 42%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--an-brass) 65%, #a47c43) color-mix(in srgb, var(--an-brass) 12%, transparent);
 }
 
 .an-ribbon-scroll::-webkit-scrollbar {
-  height: 4px;
+  display: block !important;
+  height: 6px !important;
 }
 
 .an-ribbon-scroll::-webkit-scrollbar-track {
-  background: transparent;
+  display: block !important;
+  background: color-mix(in srgb, var(--an-brass) 14%, rgba(0, 0, 0, 0.06)) !important;
+  border-radius: 999px;
+  margin: 0 4px;
 }
 
 .an-ribbon-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--an-brass) 38%, transparent);
+  display: block !important;
+  background: color-mix(in srgb, var(--an-brass) 65%, #a47c43) !important;
   border-radius: 999px;
 }
 
 .an-ribbon-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--an-brass);
+  background: var(--an-brass) !important;
+}
+
+/* Notebook View Page-Turn Animation: Bottom-Right pulling diagonally upward to the left */
+@keyframes anPageTurnFlip {
+  0% {
+    transform: perspective(1400px) rotateY(0deg) rotateX(0deg) skew(0deg, 0deg);
+    transform-origin: left top;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+  35% {
+    transform: perspective(1400px) rotateY(-30deg) rotateX(14deg) skew(-5deg, -7deg) translate(-25px, -18px);
+    transform-origin: left top;
+    box-shadow: -15px 15px 30px rgba(0, 0, 0, 0.45);
+  }
+  70% {
+    transform: perspective(1400px) rotateY(-85deg) rotateX(25deg) skew(-8deg, -12deg) translate(-75px, -45px);
+    transform-origin: left top;
+    opacity: 0.9;
+    box-shadow: -25px 25px 40px rgba(0, 0, 0, 0.5);
+  }
+  100% {
+    transform: perspective(1400px) rotateY(-180deg) rotateX(0deg) skew(0deg, 0deg) translate(-100%, 0);
+    transform-origin: left top;
+    opacity: 0;
+  }
+}
+
+.an-page-turn-flip {
+  animation: anPageTurnFlip 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  pointer-events: none !important;
+}
+
+/* Dog-ear corner affordance on the bottom right of the right page */
+.an-page-turn-corner {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  cursor: pointer;
+  z-index: 30;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.an-page-turn-corner:hover {
+  transform: scale(1.15) translate(-2px, -2px);
+  filter: drop-shadow(-3px -3px 6px rgba(0, 0, 0, 0.35));
+}
+
+.an-page-turn-curl {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 0 34px 34px;
+  border-color: transparent transparent var(--an-brass) transparent;
+  filter: drop-shadow(-2px -2px 3px rgba(0, 0, 0, 0.25));
+  transition: all 0.2s ease;
+}
+
+.an-page-turn-corner:hover .an-page-turn-curl {
+  border-width: 0 0 42px 42px;
 }
 
 .an-ribbon-pin-right {

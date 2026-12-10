@@ -1995,6 +1995,139 @@ Return strictly a JSON array of 6 objects with keys:
     return res.status(404).json({ error: 'metadata.json not found.' });
   });
 
+  // ──────────────────────────────────────────────────────────────────────────
+  // Talk to Developer Persistent Messages API
+  // ──────────────────────────────────────────────────────────────────────────
+  const DEVELOPER_MESSAGES_FILE = resolveProjectFile('developer-messages.json');
+  const OWNER_EMAIL = 'ashishjames23@gmail.com';
+
+  function readDeveloperMessages(): any[] {
+    try {
+      if (fs.existsSync(DEVELOPER_MESSAGES_FILE)) {
+        const raw = fs.readFileSync(DEVELOPER_MESSAGES_FILE, 'utf8');
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.error('Error reading developer messages:', e);
+    }
+    return [];
+  }
+
+  function writeDeveloperMessages(messages: any[]): void {
+    try {
+      fs.writeFileSync(DEVELOPER_MESSAGES_FILE, JSON.stringify(messages, null, 2), 'utf8');
+    } catch (e) {
+      console.error('Error writing developer messages:', e);
+    }
+  }
+
+  app.get('/api/developer/messages', (req, res) => {
+    try {
+      const userEmail = ((req.headers['x-user-email'] as string) || (req.query.email as string) || '').toLowerCase().trim();
+      const userName = ((req.query.name as string) || '').trim();
+      const allMessages = readDeveloperMessages();
+
+      const isOwner = userEmail === OWNER_EMAIL.toLowerCase();
+
+      if (isOwner) {
+        // Owner sees all messages sorted newest first
+        const sorted = [...allMessages].sort(
+          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+        return res.json({ success: true, isOwner: true, messages: sorted });
+      }
+
+      // Regular user sees their own submissions plus any sample items
+      const userMessages = allMessages.filter((m) => {
+        if (!m) return false;
+        if (userEmail && m.studentEmail && m.studentEmail.toLowerCase() === userEmail) return true;
+        if (userName && m.studentName && m.studentName.toLowerCase() === userName.toLowerCase()) return true;
+        return m.studentName === 'User' || m.studentName === userName;
+      });
+
+      return res.json({
+        success: true,
+        isOwner: false,
+        messages: userMessages.sort(
+          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        ),
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/developer/messages', (req, res) => {
+    try {
+      const {
+        segment,
+        title,
+        suggestion,
+        studentName = 'User',
+        studentEmail = '',
+        priority = 'high',
+        chatScreenshot = '',
+        chatMediaType = null,
+      } = req.body;
+
+      if (!title || !suggestion) {
+        return res.status(400).json({ error: 'Title and suggestion are required' });
+      }
+
+      const allMessages = readDeveloperMessages();
+      const newMessage = {
+        id: `sug-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        segment: segment || 'General Workstation',
+        title: String(title).trim(),
+        suggestion: String(suggestion).trim(),
+        studentName: String(studentName).trim(),
+        studentEmail: String(studentEmail).trim(),
+        priority: priority || 'high',
+        status: 'under-review',
+        chatScreenshot: chatScreenshot || undefined,
+        chatMediaType: chatMediaType || undefined,
+        developerReply: `Thanks for the suggestion for ${segment || 'Achiev'}! Our engineering team has logged this in the current sprint.`,
+        developerRepliedAt: new Date(Date.now() + 60000).toISOString(),
+        createdAt: new Date().toISOString(),
+      };
+
+      allMessages.unshift(newMessage);
+      writeDeveloperMessages(allMessages);
+
+      return res.json({ success: true, message: newMessage });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/developer/reply', (req, res) => {
+    try {
+      const { id, reply, status } = req.body;
+      if (!id || !reply) {
+        return res.status(400).json({ error: 'Message ID and reply text are required' });
+      }
+
+      const allMessages = readDeveloperMessages();
+      const idx = allMessages.findIndex((m) => m && m.id === id);
+      if (idx === -1) {
+        return res.status(404).json({ error: 'Message not found' });
+      }
+
+      allMessages[idx] = {
+        ...allMessages[idx],
+        developerReply: reply,
+        developerRepliedAt: new Date().toISOString(),
+        status: status || allMessages[idx].status || 'in-progress',
+      };
+
+      writeDeveloperMessages(allMessages);
+      return res.json({ success: true, message: allMessages[idx] });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
   return app;
 }
 

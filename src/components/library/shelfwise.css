@@ -20,6 +20,9 @@
   min-height: 0;
   width: 100%;
   background: linear-gradient(90deg, rgba(255,255,255,.55), transparent 35%), linear-gradient(var(--wall), var(--wall-2));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--th-border, rgba(226, 215, 197, 0.65));
   display: flex;
   flex-direction: column;
   overflow: hidden;

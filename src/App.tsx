@@ -65,15 +65,30 @@ export default function App() {
   const [standaloneView, setStandaloneView] = useState<StandaloneToolView>(detectStandaloneToolView);
   const isInsideDashboard = Boolean(user || googleUser || phoneUser || isGuestMode) && !authLoading;
 
+  const [landingDarkMode, setLandingDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('medden_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
   useEffect(() => {
     if (isInsideDashboard) return;
     const root = document.documentElement;
-    root.classList.add('dark');
-    root.setAttribute('data-theme', 'dark');
+    if (landingDarkMode) {
+      root.classList.add('dark');
+      root.setAttribute('data-theme', 'dark');
+      root.classList.add('theme-1-dark');
+    } else {
+      root.classList.remove('dark');
+      root.setAttribute('data-theme', 'light');
+      root.classList.remove('theme-1-dark');
+    }
     root.setAttribute('data-design', '1');
     root.setAttribute('data-edition', '1');
-    root.classList.add('theme-1-dark');
-  }, [isInsideDashboard]);
+    localStorage.setItem('medden_theme', landingDarkMode ? 'dark' : 'light');
+  }, [isInsideDashboard, landingDarkMode]);
 
   useEffect(() => {
     const handleOpenPrivacy = (e: Event) => {
@@ -198,7 +213,10 @@ export default function App() {
           </div>
         </Suspense>
       ) : !isInsideDashboard ? (
-        <AuthPortal isDarkMode={true} />
+        <AuthPortal
+          isDarkMode={landingDarkMode}
+          onToggleDarkMode={() => setLandingDarkMode((prev) => !prev)}
+        />
       ) : (
         <Suspense
           fallback={

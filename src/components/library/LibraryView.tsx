@@ -2799,7 +2799,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                                   fallbackBg={bk.coverColor || sec.accent}
                                 />
                                 <div className="min-w-0 flex-1">
-                                  <h5 className="font-bold text-xs line-clamp-2 leading-snug">{bk.title}</h5>
+                                  <h5 className="font-bold text-xs truncate whitespace-nowrap block leading-snug" title={bk.title}>{bk.title}</h5>
                                   <p className="text-[10px] opacity-65 mt-1 line-clamp-1">
                                     {bk.author} · {bk.edition}
                                   </p>
@@ -2893,7 +2893,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                               >
                                 {bk.subject}
                               </span>
-                              <h5 className="font-bold text-xs line-clamp-2 mt-0.5">{bk.title}</h5>
+                              <h5 className="font-bold text-xs truncate whitespace-nowrap block mt-0.5" title={bk.title}>{bk.title}</h5>
                               <p className="text-[10px] opacity-65 mt-0.5 line-clamp-1">{bk.author}</p>
                             </div>
                           </div>
