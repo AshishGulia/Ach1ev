@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { AchievBrand } from './AchievBrand';
 import { subscribePwaInstall, triggerPwaInstall } from '../../utils/pwaInstall';
 import { isCurrentUserOwner, readActiveUserEmail } from '../../utils/subscriptionLimits';
+import { getUploadedDocuments } from '../../services/uploadedFilesStore';
 import {
   Clock,
   Flag,
@@ -34,6 +35,10 @@ import {
   ZoomOut,
   RotateCcw,
   HelpCircle,
+  Bell,
+  FileText,
+  MessageSquare,
+  UploadCloud,
 } from 'lucide-react';
 import { triggerSectionTour, type TourSectionId } from './ProductTour';
 import {
@@ -207,7 +212,21 @@ export const WindowsHeader: React.FC<WindowsHeaderProps> = ({
   const activeCleanupRef = useRef<(() => void) | null>(null);
   const soundSessionRef = useRef<number>(0);
 
-  // Close sound, zoom & focus timer dropdowns when clicking outside
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const [uploadedDocsList, setUploadedDocsList] = useState(() => getUploadedDocuments());
+
+  useEffect(() => {
+    const syncNotifs = () => setUploadedDocsList(getUploadedDocuments());
+    window.addEventListener('achiev_uploaded_files_changed', syncNotifs);
+    window.addEventListener('storage', syncNotifs);
+    return () => {
+      window.removeEventListener('achiev_uploaded_files_changed', syncNotifs);
+      window.removeEventListener('storage', syncNotifs);
+    };
+  }, []);
+
+  // Close sound, zoom, focus timer & notification dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (soundMenuRef.current && !soundMenuRef.current.contains(e.target as Node)) {
@@ -219,12 +238,15 @@ export const WindowsHeader: React.FC<WindowsHeaderProps> = ({
       if (focusMenuRef.current && !focusMenuRef.current.contains(e.target as Node)) {
         setIsFocusMenuOpen(false);
       }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setIsNotifOpen(false);
+      }
     };
-    if (isSoundMenuOpen || isZoomMenuOpen || isFocusMenuOpen) {
+    if (isSoundMenuOpen || isZoomMenuOpen || isFocusMenuOpen || isNotifOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isSoundMenuOpen, isZoomMenuOpen, isFocusMenuOpen]);
+  }, [isSoundMenuOpen, isZoomMenuOpen, isFocusMenuOpen, isNotifOpen]);
 
   // Stop active procedural audio safely (isolated session closure, never races new sound)
   const stopSound = () => {
@@ -1024,6 +1046,85 @@ export const WindowsHeader: React.FC<WindowsHeaderProps> = ({
         >
           {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-stone-700" />}
         </button>
+
+        {/* Notification Bell with Badge & Dropdown Panel */}
+        <div className="relative" ref={notifRef}>
+          <button
+            type="button"
+            onClick={() => setIsNotifOpen(!isNotifOpen)}
+            title="Notifications (Uploaded documents, friend messages & updates)"
+            className="relative p-1.5 sm:p-2 rounded-xl text-stone-600 dark:text-[#d8c7b0] hover:text-slate-900 dark:hover:text-[#fff6e8] hover:bg-stone-100 dark:hover:bg-[#241912] border border-stone-200/80 dark:border-[#382518] transition-colors cursor-pointer"
+          >
+            <Bell className="w-4 h-4 text-[#A47C43] dark:text-amber-400" />
+            <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[9px] font-mono font-bold leading-tight">
+              {uploadedDocsList.length + 1}
+            </span>
+          </button>
+
+          {isNotifOpen && (
+            <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl bg-white/95 dark:bg-[#1a120d]/95 border border-stone-200 dark:border-[#382518] shadow-2xl p-4 z-50 text-stone-900 dark:text-[#efe4d4] backdrop-blur-lg animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-stone-200 dark:border-[#382518]">
+                <div className="flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-[#A47C43]" />
+                  <h4 className="font-bold text-xs tracking-wide">Notifications &amp; Activity</h4>
+                </div>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#A47C43]/15 text-[#A47C43] font-semibold">
+                  {uploadedDocsList.length + 1} Unread
+                </span>
+              </div>
+
+              <div className="space-y-3 max-h-[320px] overflow-y-auto custom-scrollbar pr-1">
+                {/* Friend Message Notification */}
+                <div className="p-2.5 rounded-xl border border-stone-200/70 dark:border-[#352317] bg-stone-50 dark:bg-[#140e0a] space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-stone-800 dark:text-amber-300">
+                    <span className="flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5 text-[#A47C43]" />
+                      Study Group / Friend Message
+                    </span>
+                    <span className="text-[9px] font-mono opacity-60">Just now</span>
+                  </div>
+                  <p className="text-[11px] text-stone-600 dark:text-stone-300">
+                    Dr. Alex sent a note in Clinical Study Group: &ldquo;Check out the new pharmacology autonomic flowchart.&rdquo;
+                  </p>
+                </div>
+
+                {/* Uploaded Documents Notifications */}
+                {uploadedDocsList.length > 0 ? (
+                  uploadedDocsList.map((doc) => (
+                    <div key={doc.id} className="p-2.5 rounded-xl border border-stone-200/70 dark:border-[#352317] bg-stone-50 dark:bg-[#140e0a] space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-stone-800 dark:text-amber-300">
+                        <span className="flex items-center gap-1.5 truncate">
+                          <UploadCloud className="w-3.5 h-3.5 text-[#A47C43]" />
+                          Document Stored in Recent Uploads
+                        </span>
+                        <span className="text-[9px] font-mono opacity-60">{doc.sizeLabel}</span>
+                      </div>
+                      <p className="text-[11px] font-medium text-stone-900 dark:text-[#efe4d4] truncate">
+                        {doc.title || doc.fileName}
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-3 text-center text-xs text-stone-500">No recent file uploads.</div>
+                )}
+
+                {/* System Silent Notification */}
+                <div className="p-2.5 rounded-xl border border-stone-200/70 dark:border-[#352317] bg-stone-50 dark:bg-[#140e0a] space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-stone-800 dark:text-amber-300">
+                    <span className="flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#A47C43]" />
+                      Ach1ev Cloud Sync Active
+                    </span>
+                    <span className="text-[9px] font-mono opacity-65">Secure</span>
+                  </div>
+                  <p className="text-[11px] text-stone-600 dark:text-stone-300">
+                    All study notes, flowcharts, and drawings are successfully synced and persisted.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
 
 

@@ -1053,6 +1053,23 @@ export const LibraryWorkspaceView: React.FC<LibraryWorkspaceViewProps> = ({
                 </button>
               </div>
 
+              {activeTab === 'notes' && (
+                <div
+                  onClick={() => {
+                    setActiveTab('files');
+                    setSelectedFilesFolderId(DEFAULT_FILES_FOLDER_ID);
+                  }}
+                  className="group flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#A47C43]/40 bg-[#A47C43]/12 hover:bg-[#A47C43]/22 text-stone-900 dark:text-[#f6e8d4] font-semibold cursor-pointer transition-all mb-1.5"
+                  title="View Recently Uploaded Documents & Files"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <UploadCloud className="w-4 h-4 shrink-0 text-[#A47C43]" />
+                    <span className="text-xs truncate">Recent Uploads</span>
+                  </div>
+                  <span className="text-[10px] font-mono opacity-75 tabular-nums">{uploadedDocs.length}</span>
+                </div>
+              )}
+
               {(activeTab === 'notes' ? notesFolders : fileFolders).map((folder) => {
                 const isSelected =
                   activeTab === 'notes'

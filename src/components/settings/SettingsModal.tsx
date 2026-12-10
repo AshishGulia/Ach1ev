@@ -106,6 +106,7 @@ import {
   Users,
   UserPlus,
   Minimize2,
+  Maximize2,
 } from 'lucide-react';
 
 export type SettingsTabId =
@@ -1338,10 +1339,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Left Vertical Settings Sidebar (Slim Column matching Dashboard Sidebar) */}
           <div
-            className={`p-1.5 flex-col justify-between gap-2 shrink-0 ${
+            className={`p-1.5 flex-col justify-between gap-2 shrink-0 transition-all ${
               isMobileSidebarOpen
                 ? 'flex absolute inset-y-0 left-0 z-30 w-[164px] shadow-2xl sm:static sm:w-[136px] sm:shadow-none animate-in slide-in-from-left-4 duration-150'
-                : 'hidden sm:flex sm:w-[136px]'
+                : 'flex w-[48px] sm:w-[48px] shadow-none'
             }`}
             style={{
               background: sb.railBg,
@@ -1349,36 +1350,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               color: sb.railText,
             }}
           >
-            {/* Top Full-Width Arrow Action Matching Main Dashboard Sidebar (No "Back" label) */}
-            <div className="pb-1.5 shrink-0" style={{ borderBottom: `1px solid ${sb.sectionBorder}` }}>
-              {onClose && (
+            {/* Top Full-Width Arrow Action / Expand / Collapse Button */}
+            <div className="pb-1.5 shrink-0 flex items-center justify-center" style={{ borderBottom: `1px solid ${sb.sectionBorder}` }}>
+              {!isMobileSidebarOpen ? (
                 <button
                   type="button"
-                  onClick={onClose}
-                  title="Return to Dashboard"
-                  aria-label="Return to Dashboard"
+                  onClick={() => setIsMobileSidebarOpen(true)}
+                  title="Expand Settings Sidebar"
+                  aria-label="Expand Settings Sidebar"
                   style={settingsToggleBtnStyle}
-                  className="raw-icon-btn hidden sm:flex w-full group items-center justify-center py-1 transition-all hover:brightness-110 active:scale-[0.97] cursor-pointer shadow-2xs"
+                  className="raw-icon-btn w-full group flex items-center justify-center py-1 cursor-pointer transition-all hover:brightness-110"
                 >
-                  <Minimize2
+                  <Maximize2
                     className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:scale-95"
                     style={{ color: sb.toggleBtnText }}
                   />
                 </button>
+              ) : (
+                <>
+                  {onClose && (
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      title="Return to Dashboard"
+                      aria-label="Return to Dashboard"
+                      style={settingsToggleBtnStyle}
+                      className="raw-icon-btn hidden sm:flex w-full group items-center justify-center py-1 transition-all hover:brightness-110 active:scale-[0.97] cursor-pointer shadow-2xs"
+                    >
+                      <Minimize2
+                        className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:scale-95"
+                        style={{ color: sb.toggleBtnText }}
+                      />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileSidebarOpen(false)}
+                    title="Collapse Settings Sidebar"
+                    aria-label="Collapse Settings Sidebar"
+                    style={settingsToggleBtnStyle}
+                    className="raw-icon-btn sm:hidden w-full group flex items-center justify-center py-1 cursor-pointer transition-all hover:brightness-110"
+                  >
+                    <Minimize2
+                      className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:scale-95"
+                      style={{ color: sb.toggleBtnText }}
+                    />
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                onClick={() => setIsMobileSidebarOpen(false)}
-                title="Collapse Settings Sidebar"
-                aria-label="Collapse Settings Sidebar"
-                style={settingsToggleBtnStyle}
-                className="raw-icon-btn sm:hidden w-full group flex items-center justify-center py-1 cursor-pointer transition-all hover:brightness-110"
-              >
-                <Minimize2
-                  className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:scale-95"
-                  style={{ color: sb.toggleBtnText }}
-                />
-              </button>
             </div>
 
             {/* Vertical Section Container styled identically to Dashboard Sidebar (.rounded-xl p-1 space-y-0.5) */}
@@ -1412,10 +1431,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       onClick={() => {
                         setActiveTab(tab.id);
-                        setIsMobileSidebarOpen(false);
                       }}
                       style={getSettingsBtnStyle(isActive)}
                       className="raw-icon-btn w-full min-h-[34px] sm:min-h-[30px] h-auto flex items-center gap-1.5 px-1.5 py-1.5 text-[11.5px] sm:text-[11px] font-medium transition-all hover:brightness-110 cursor-pointer text-left"
+                      title={tab.label}
                     >
                       <div className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
                         <TabIcon
@@ -1423,9 +1442,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           style={{ color: isActive ? sb.activeIconColor : sb.idleIconColor }}
                         />
                       </div>
-                      <span className="leading-tight break-words whitespace-normal flex-1 min-w-0">
-                        {tab.label}
-                      </span>
+                      {isMobileSidebarOpen && (
+                        <span className="leading-tight break-words whitespace-normal flex-1 min-w-0">
+                          {tab.label}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
