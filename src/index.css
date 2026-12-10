@@ -1822,21 +1822,21 @@ html {
    UNIFIED THEME SURFACE UTILITIES (THEMES 1–5 CLEAR MARBLE & ABSTRACT BACKDROPS)
    ========================================================================= */
 html[data-design] .themed-workspace-surface {
-  background-color: color-mix(in srgb, var(--th-bg) 50%, transparent) !important;
+  background-color: color-mix(in srgb, var(--th-bg) 35%, transparent) !important;
   color: var(--th-ink);
 }
 
 html[data-design] .themed-glass-bar {
-  background-color: color-mix(in srgb, var(--th-header) 50%, transparent) !important;
+  background-color: color-mix(in srgb, var(--th-header) 35%, transparent) !important;
   border-color: var(--th-border) !important;
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
   color: var(--th-ink);
 }
 
 html[data-design] .themed-glass-card {
-  background-color: color-mix(in srgb, var(--th-surface) 50%, transparent) !important;
+  background-color: color-mix(in srgb, var(--th-surface) 35%, transparent) !important;
   border-color: var(--th-border) !important;
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
   color: var(--th-ink);
 }
 

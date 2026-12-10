@@ -570,12 +570,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       key={item.id}
                       onClick={() => handleItemClick(item.id)}
                       style={getBtnStyle(isActive)}
-                      className={`w-full min-h-[36px] md:min-h-[30px] h-auto flex items-center px-2 md:px-1.5 py-1.5 text-[12px] md:text-[11px] font-medium transition-all hover:brightness-110 cursor-pointer text-left ${leatherBtnCls}`}
+                      className={`w-full min-h-[38px] md:min-h-[34px] h-auto flex items-center px-2.5 py-1.5 text-[13px] md:text-[12.5px] font-bold transition-all hover:brightness-110 cursor-pointer text-left ${leatherBtnCls}`}
                     >
-                      <div className="flex items-center gap-1.5 min-w-0 w-full">
+                      <div className="flex items-center gap-2 min-w-0 w-full">
                         <div className="w-4 h-4 flex items-center justify-center shrink-0">
                           <Icon
-                            className="w-3.5 h-3.5 shrink-0"
+                            className="w-4 h-4 shrink-0"
                             style={{ color: isActive ? sb.activeIconColor : sb.idleIconColor }}
                           />
                         </div>
@@ -593,25 +593,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onClick={() => setIsMoreExpanded((prev) => !prev)}
                       aria-expanded={isMoreExpanded}
                       style={getBtnStyle(MORE_BRANCH_IDS.has(activeView) && !isMoreExpanded)}
-                      className={`w-full min-h-[36px] md:min-h-[30px] h-auto flex items-center px-2 md:px-1.5 py-1.5 text-[12px] md:text-[11px] font-medium transition-all hover:brightness-110 cursor-pointer text-left ${leatherBtnCls}`}
+                      className={`w-full min-h-[38px] md:min-h-[34px] h-auto flex items-center px-2.5 py-1.5 text-[13px] md:text-[12.5px] font-bold transition-all hover:brightness-110 cursor-pointer text-left ${leatherBtnCls}`}
                     >
-                      <div className="flex items-center gap-1.5 min-w-0 w-full">
+                      <div className="flex items-center gap-2 min-w-0 w-full">
                         <div className="w-4 h-4 flex items-center justify-center shrink-0">
                           <MoreHorizontal
-                            className="w-3.5 h-3.5 shrink-0"
+                            className="w-4 h-4 shrink-0"
                             style={{ color: MORE_BRANCH_IDS.has(activeView) ? sb.activeIconColor : sb.idleIconColor }}
                           />
                         </div>
                         <span className="leading-tight flex-1 min-w-0">{getTranslation('nav.more', currentLang)}</span>
                         <ChevronDown
-                          className={`w-3 h-3 shrink-0 transition-transform duration-200 ${
+                          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
                             isMoreExpanded ? 'rotate-180' : ''
                           }`}
                           style={{
                             color:
-                              MORE_BRANCH_IDS.has(activeView) && !isMoreExpanded
+                              MORE_BRANCH_IDS.has(activeView) || isMoreExpanded
                                 ? sb.activeIconColor
-                                : sb.mutedLabelColor,
+                                : sb.idleIconColor,
                           }}
                         />
                       </div>
@@ -703,12 +703,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       type="button"
                       onClick={() => handleItemClick(sub.id)}
                       style={getBtnStyle(isSubActive)}
-                      className={`w-full min-h-[32px] md:min-h-[28px] h-auto flex items-center px-2 py-1 text-[11.5px] md:text-[11px] font-medium transition-all hover:brightness-110 cursor-pointer text-left ${leatherBtnCls}`}
+                      className={`w-full min-h-[38px] md:min-h-[34px] h-auto flex items-center px-2.5 py-1.5 text-[13px] md:text-[12.5px] font-bold transition-all hover:brightness-110 cursor-pointer text-left ${leatherBtnCls}`}
                     >
-                      <div className="flex items-center gap-1.5 min-w-0 w-full">
-                        <div className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
+                      <div className="flex items-center gap-2 min-w-0 w-full">
+                        <div className="w-4 h-4 flex items-center justify-center shrink-0">
                           <SubIcon
-                            className="w-3 h-3 shrink-0"
+                            className="w-4 h-4 shrink-0"
                             style={{ color: isSubActive ? sb.activeIconColor : sb.idleIconColor }}
                           />
                         </div>
