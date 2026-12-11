@@ -1808,10 +1808,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       {/* Chrome Browser Window for Shelf / Library Books (Single or Dual Book Comparison) */}
       {activeBookModal && (
         <div
-          className={`fixed inset-y-0 right-0 ${
-            isBookModalMaximized ? 'z-[100]' : 'z-50'
-          } flex flex-col p-1 sm:p-2 ${
-            isBookModalMinimized ? 'bg-transparent pointer-events-none' : 'bg-black/60 backdrop-blur-xs'
+          className={`fixed ${
+            isBookModalMaximized ? 'z-[200] inset-0 bg-white dark:bg-[#140e0a]' : 'inset-y-0 right-0 z-50'
+          } flex flex-col ${isBookModalMaximized ? 'p-0' : 'p-1 sm:p-2'} ${
+            isBookModalMinimized ? 'bg-transparent pointer-events-none' : (isBookModalMaximized ? '' : 'bg-black/60 backdrop-blur-xs')
           } transition-all duration-200`}
           style={{
             left: isBookModalMaximized ? '0rem' : (typeof window !== 'undefined' && window.innerWidth >= 768 && isAsideOpen ? '16rem' : '0rem'),
@@ -1821,7 +1821,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             bottom: '0px',
           }}
         >
-          <div className="themed-glass-card relative w-full h-full bg-white dark:bg-[#140e0a] rounded-t-2xl sm:rounded-2xl border border-stone-300 dark:border-[#3d2a1c] shadow-2xl flex flex-col overflow-hidden pointer-events-auto">
+          <div className={`themed-glass-card relative w-full h-full bg-white dark:bg-[#140e0a] ${isBookModalMaximized ? 'rounded-none border-0 shadow-none' : 'rounded-t-2xl sm:rounded-2xl border border-stone-300 dark:border-[#3d2a1c] shadow-2xl'} flex flex-col overflow-hidden pointer-events-auto`}>
             {/* Sleek Compact Reader Top Ribbon */}
             <div
               className="px-2.5 py-1 bg-[#e9e4d8] dark:bg-[#1c130d] border-b border-stone-300 dark:border-[#382518] flex items-center justify-between gap-2 shrink-0 select-none cursor-pointer"

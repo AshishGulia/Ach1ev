@@ -139,6 +139,82 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
     return () => window.removeEventListener('resize', updateCanvasSize);
   }, [redraw, isFullscreen]);
 
+  // Native DOM event listeners for pen vs finger scrolling prevention ({ passive: false })
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let activePointerIsPen = false;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'pen' || (e as any).touchType === 'stylus') {
+        activePointerIsPen = true;
+      }
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      let isStylus = activePointerIsPen;
+      if (e.touches) {
+        for (let i = 0; i < e.touches.length; i++) {
+          const touch = e.touches[i] as any;
+          if (touch.touchType === 'stylus' || touch.pointerType === 'pen') {
+            isStylus = true;
+            break;
+          }
+        }
+      }
+      if (isStylus) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      let isStylus = activePointerIsPen;
+      if (e.touches) {
+        for (let i = 0; i < e.touches.length; i++) {
+          const touch = e.touches[i] as any;
+          if (touch.touchType === 'stylus' || touch.pointerType === 'pen') {
+            isStylus = true;
+            break;
+          }
+        }
+      }
+      if (isStylus) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      if (e.pointerType === 'pen' || e.pointerType === 'touch') {
+        activePointerIsPen = false;
+      }
+    };
+
+    const handleTouchEnd = () => {
+      activePointerIsPen = false;
+    };
+
+    canvas.addEventListener('pointerdown', handlePointerDown as EventListener);
+    canvas.addEventListener('touchstart', handleTouchStart as EventListener, { passive: false });
+    canvas.addEventListener('touchmove', handleTouchMove as EventListener, { passive: false });
+    canvas.addEventListener('pointerup', handlePointerUp as EventListener);
+    canvas.addEventListener('pointercancel', handlePointerUp as EventListener);
+    canvas.addEventListener('touchend', handleTouchEnd as EventListener);
+    canvas.addEventListener('touchcancel', handleTouchEnd as EventListener);
+
+    return () => {
+      canvas.removeEventListener('pointerdown', handlePointerDown as EventListener);
+      canvas.removeEventListener('touchstart', handleTouchStart as EventListener);
+      canvas.removeEventListener('touchmove', handleTouchMove as EventListener);
+      canvas.removeEventListener('pointerup', handlePointerUp as EventListener);
+      canvas.removeEventListener('pointercancel', handlePointerUp as EventListener);
+      canvas.removeEventListener('touchend', handleTouchEnd as EventListener);
+      canvas.removeEventListener('touchcancel', handleTouchEnd as EventListener);
+    };
+  }, []);
+
   // Pointer event handlers
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isActive) return;
@@ -532,7 +608,7 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
           handlePointerMove(e);
         }}
         onPointerUp={handlePointerUp}
-        className="absolute inset-0 z-20 touch-none cursor-none"
+        className="absolute inset-0 z-20 touch-pan-y cursor-none"
       />
 
       {/* Live Scaled Cursor Indicator (Dot for pen, Box for eraser) */}
@@ -573,3 +649,5 @@ export const DigitalPenCanvas: React.FC<DigitalPenCanvasProps> = ({
     </div>
   );
 };
+
+export const DrawingCanvas = DigitalPenCanvas;

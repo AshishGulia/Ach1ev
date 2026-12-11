@@ -58,6 +58,8 @@ export interface StudioFlowNode {
   connections?: string[];
   color?: string;
   colorOverride?: boolean;
+  textColor?: string;
+  textColorOverride?: boolean;
   shape?: BoxShape;
   size?: BoxSize;
   photoUrl?: string;
@@ -184,48 +186,57 @@ const getResolvedNodeStyle = (
     ? 'level'
     : 'default';
 
-  if (!effectiveColor) {
-    return {
-      effectiveColor: null,
-      source: 'default',
-      cardBg: isDark ? '#19120d' : '#ffffff',
-      cardBorder: isDark ? '#3a2719' : '#d6cfc2',
-      accentBar: isDark ? '#c99b5b' : '#a47c43',
-      badgeBg: isDark ? '#2a1d14' : '#f3eee4',
-      badgeText: isDark ? '#e8cfa6' : '#6c491e',
-      textPrimary: isDark ? '#f5eadb' : '#1c1917',
-      textSecondary: isDark ? '#bfa992' : '#57534e',
-    };
-  }
+  const baseStyle = (() => {
+    if (!effectiveColor) {
+      return {
+        effectiveColor: null,
+        source: 'default' as const,
+        cardBg: isDark ? '#19120d' : '#ffffff',
+        cardBorder: isDark ? '#3a2719' : '#d6cfc2',
+        accentBar: isDark ? '#c99b5b' : '#a47c43',
+        badgeBg: isDark ? '#2a1d14' : '#f3eee4',
+        badgeText: isDark ? '#e8cfa6' : '#6c491e',
+        textPrimary: isDark ? '#f5eadb' : '#1c1917',
+        textSecondary: isDark ? '#bfa992' : '#57534e',
+      };
+    }
 
-  const lightSwatch = isColorLight(effectiveColor);
-  const badgeText = lightSwatch ? '#110c09' : '#ffffff';
+    const lightSwatch = isColorLight(effectiveColor);
+    const badgeText = lightSwatch ? '#110c09' : '#ffffff';
 
-  if (lightSwatch) {
+    if (lightSwatch) {
+      return {
+        effectiveColor,
+        source,
+        cardBg: isDark ? hexWithAlpha(effectiveColor, 0.24) : hexWithAlpha(effectiveColor, 0.45),
+        cardBorder: effectiveColor,
+        accentBar: effectiveColor,
+        badgeBg: effectiveColor,
+        badgeText,
+        textPrimary: isDark ? '#f9f2e7' : '#110c09',
+        textSecondary: isDark ? '#dfd0be' : '#3a332c',
+      };
+    }
+
     return {
       effectiveColor,
       source,
-      cardBg: isDark ? hexWithAlpha(effectiveColor, 0.24) : hexWithAlpha(effectiveColor, 0.45),
+      cardBg: isDark ? hexWithAlpha(effectiveColor, 0.22) : hexWithAlpha(effectiveColor, 0.14),
       cardBorder: effectiveColor,
       accentBar: effectiveColor,
       badgeBg: effectiveColor,
       badgeText,
-      textPrimary: isDark ? '#f9f2e7' : '#110c09',
-      textSecondary: isDark ? '#dfd0be' : '#3a332c',
+      textPrimary: isDark ? '#f7efe3' : '#16120f',
+      textSecondary: isDark ? '#d1c0ad' : '#44403c',
     };
+  })();
+
+  if (node.textColorOverride && node.textColor) {
+    baseStyle.textPrimary = node.textColor;
+    baseStyle.textSecondary = hexWithAlpha(node.textColor, 0.82);
   }
 
-  return {
-    effectiveColor,
-    source,
-    cardBg: isDark ? hexWithAlpha(effectiveColor, 0.22) : hexWithAlpha(effectiveColor, 0.14),
-    cardBorder: effectiveColor,
-    accentBar: effectiveColor,
-    badgeBg: effectiveColor,
-    badgeText,
-    textPrimary: isDark ? '#f7efe3' : '#16120f',
-    textSecondary: isDark ? '#d1c0ad' : '#44403c',
-  };
+  return baseStyle;
 };
 
 interface FlowchartStudioProps {
@@ -418,7 +429,7 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
   const addBoxCount = 1;
   // Popover state for level / column color picker on canvas
   const [activeColorPopover, setActiveColorPopover] = useState<{
-    kind: 'level' | 'column' | 'node-inspector';
+    kind: 'level' | 'column' | 'node-inspector' | 'node-text-inspector';
     level: number;
     colIdx?: number;
   } | null>(null);
@@ -623,6 +634,22 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
     updateActiveChart((c) => ({
       ...c,
       nodes: c.nodes.map((n) => (n.id === activeNode.id ? { ...n, colorOverride: false, color: undefined } : n)),
+    }));
+  };
+
+  const handleUpdateNodeTextColor = (hex: string) => {
+    if (!activeChart || !activeNode) return;
+    updateActiveChart((c) => ({
+      ...c,
+      nodes: c.nodes.map((n) => (n.id === activeNode.id ? { ...n, textColor: hex, textColorOverride: true } : n)),
+    }));
+  };
+
+  const handleClearNodeTextColorOverride = () => {
+    if (!activeChart || !activeNode) return;
+    updateActiveChart((c) => ({
+      ...c,
+      nodes: c.nodes.map((n) => (n.id === activeNode.id ? { ...n, textColorOverride: false, textColor: undefined } : n)),
     }));
   };
 
@@ -1866,6 +1893,25 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
                         </button>
                       </div>
 
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShapePickerOpen(false);
+                          setActiveColorPopover(
+                            activeColorPopover?.kind === 'node-text-inspector'
+                              ? null
+                              : { kind: 'node-text-inspector', level: 0 }
+                          );
+                        }}
+                        className="w-full p-2 rounded-xl bg-white dark:bg-[#231912] border border-stone-300 dark:border-[#382518] hover:border-amber-400 text-stone-700 dark:text-[#efe4d4] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer mt-2"
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
+                          style={{ backgroundColor: activeNode.textColorOverride ? activeNode.textColor : '#1c1917' }}
+                        />
+                        <span>Select Box Text Colour</span>
+                      </button>
+
                       {activeColorPopover?.kind === 'node-inspector' && (
                         <div className="p-3 rounded-xl bg-white dark:bg-[#110c09] border border-stone-300 dark:border-[#4b3322] shadow-xl space-y-2">
                           <div className="flex items-center justify-between text-[10px] font-mono text-stone-500">
@@ -1885,6 +1931,33 @@ export const FlowchartStudio: React.FC<FlowchartStudioProps> = ({
                             selectedColor={activeNode.colorOverride ? activeNode.color : undefined}
                             onSelectColor={(col) => {
                               handleUpdateNodeColor(col);
+                              setActiveColorPopover(null);
+                            }}
+                            showStandardRow
+                            swatchSizeClass="w-4 h-4"
+                          />
+                        </div>
+                      )}
+
+                      {activeColorPopover?.kind === 'node-text-inspector' && (
+                        <div className="p-3 rounded-xl bg-white dark:bg-[#110c09] border border-stone-300 dark:border-[#4b3322] shadow-xl space-y-2">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-stone-500">
+                            <span>Select Box Text Colour</span>
+                            {activeNode.textColorOverride && (
+                              <button
+                                type="button"
+                                onClick={handleClearNodeTextColorOverride}
+                                className="text-[#8f5f2c] dark:text-[#d4a373] hover:underline cursor-pointer"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                          <RoundColorColumnsPicker
+                            columns={UNIFIED_COLOR_COLUMNS}
+                            selectedColor={activeNode.textColorOverride ? activeNode.textColor : undefined}
+                            onSelectColor={(col) => {
+                              handleUpdateNodeTextColor(col);
                               setActiveColorPopover(null);
                             }}
                             showStandardRow

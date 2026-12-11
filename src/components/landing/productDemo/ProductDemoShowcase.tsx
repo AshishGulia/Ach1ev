@@ -11,11 +11,7 @@ import {
 import { DEMO_SCENES } from './productDemoData';
 import { LaptopFrame, TabletFrame } from './ProductDemoDevices';
 import { ACHIEV_PLAN_COMPARISON_ROWS, SUBSCRIPTION_TIERS } from '../../../data/subscriptionData';
-import studentsStudyPhoto from '../../../assets/images/students_study_discussion_1794823058129.webp';
-import studentNotesReaderPhoto from '../../../assets/images/student_notes_reader_1794933139826.webp';
-import studentShelfFlowchartsPhoto from '../../../assets/images/student_shelf_flowcharts_1794933139670.webp';
-import studentTablesLibraryPhoto from '../../../assets/images/student_tables_library_1794933140110.webp';
-import studentFocusTimersPhoto from '../../../assets/images/student_focus_timers_1794933140912.webp';
+import { SUPABASE_ASSETS } from '../../../utils/supabaseStorage';
 
 const SCENE_MS = 6500;
 const PHOTO_MS = 4500;
@@ -34,7 +30,7 @@ interface StudyEnvironmentPhoto {
 const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
   {
     id: 'notes-reader',
-    src: studentNotesReaderPhoto,
+    src: SUPABASE_ASSETS.pcViews.notes,
     alt: 'Single medical student at an oak desk beside a rainy arched library window reading a textbook PDF side-by-side with lined clinical notes and a pinned lecture video',
     eyebrow: '01 · Rainy Library Window · Split Textbook & Notes',
     featureLabel: 'Dual PDF + Lined Notes',
@@ -44,7 +40,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
   },
   {
     id: 'shelf-flowcharts',
-    src: studentShelfFlowchartsPhoto,
+    src: SUPABASE_ASSETS.pcViews.shelf,
     alt: 'Single scholar studying at night by a warm amber banker lamp in a mahogany wood study nook surrounded by indoor plants while viewing a 3D bookshelf almirah and branching flowchart on tablet',
     eyebrow: '02 · Amber Lamp Timber Nook · 3D Almirah & Flowcharts',
     featureLabel: '3D Shelf & Flowcharts',
@@ -54,7 +50,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
   },
   {
     id: 'tables-library',
-    src: studentTablesLibraryPhoto,
+    src: SUPABASE_ASSETS.pcViews.read,
     alt: 'Single university student at a sunlit Scandinavian pine loft desk typing on an ultrabook showing extracted classification tables beside an organized file explorer folder list',
     eyebrow: '03 · Sunlit Pine Loft · Picture-to-Table & File Explorer',
     featureLabel: 'Tables & Recent Files',
@@ -64,7 +60,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
   },
   {
     id: 'focus-timers',
-    src: studentFocusTimersPhoto,
+    src: SUPABASE_ASSETS.pcViews.calendar,
     alt: 'Single young scholar relaxing in a cognac leather armchair beside a twilight bookshop window holding a tablet displaying habit trackers, a 20-20-20 eye rest countdown, and calm leisure soundscapes',
     eyebrow: '04 · Twilight Bookshop Corner · Habit Trackers & Eye Rest Timer',
     featureLabel: 'Trackers & Eye Wellness',
@@ -74,7 +70,7 @@ const STUDY_GALLERY_PHOTOS: StudyEnvironmentPhoto[] = [
   },
   {
     id: 'group-study',
-    src: studentsStudyPhoto,
+    src: SUPABASE_ASSETS.pcViews.hub,
     alt: 'Students seated around a cozy espresso-toned lounge table collaborating across laptops and tablets on clinical tables and revision flowcharts',
     eyebrow: '05 · Shared Study Lounge · Study Circle & Mnemonics',
     featureLabel: 'Collaborative Revision',

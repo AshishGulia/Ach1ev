@@ -5998,239 +5998,216 @@ export const LeisureDashboard: React.FC<LeisureDashboardProps> = ({
         </div>
       )}
 
-      {/* 5B. DUAL WEB-VIEW WINDOW: MINI CREATE NOTE + 4-PAGE ILLUSTRATED BLOG & TOP 5 WEBSITES */}
+      {/* 5B. SINGLE ILLUMINATED BOOK READER & 4-PAGE ILLUSTRATED BLOG WITH SAVE PAGE FEATURE */}
       {activeWingNotes && (() => {
         const blog = getWingBlogBundle(activeWingNotes.id, activeWingNotes.title);
         const page = blog.pages[Math.min(wingBlogPage, blog.pages.length - 1)] || blog.pages[0]!;
+        
+        const handleSaveCurrentWingPage = (currentPage: { pageNumber: number; title: string; paragraphs: string[]; highlightQuote: string }) => {
+          const cleanTitle = `${activeWingNotes.title} - Page ${currentPage.pageNumber}: ${currentPage.title}`;
+          const pageBody = currentPage.paragraphs.join('\n\n') + `\n\nKey Takeaway / Quote:\n"${currentPage.highlightQuote}"`;
+          try {
+            const raw = localStorage.getItem('medden_notebooks');
+            const existing: any[] = raw ? JSON.parse(raw) : [];
+            const noteId = `wing-page-${activeWingNotes.id}-p${currentPage.pageNumber}`;
+            const newNote = {
+              id: noteId,
+              title: cleanTitle,
+              content: pageBody,
+              updatedAt: new Date().toLocaleDateString(),
+              tool: 'pen',
+              color: '#1e3a8a',
+            };
+            const matchIdx = existing.findIndex((nb) => nb.id === noteId);
+            let updated = [...existing];
+            if (matchIdx >= 0) {
+              updated[matchIdx] = newNote;
+            } else {
+              updated.unshift(newNote);
+            }
+            localStorage.setItem('medden_notebooks', JSON.stringify(updated));
+            window.dispatchEvent(new Event('medden_notebooks_updated'));
+            setWingMiniNoteSavedMsg(`Page ${currentPage.pageNumber} saved successfully to Notebooks!`);
+            setTimeout(() => setWingMiniNoteSavedMsg(null), 3000);
+          } catch (err) {
+            console.error(err);
+            setWingMiniNoteSavedMsg('Failed to save page.');
+            setTimeout(() => setWingMiniNoteSavedMsg(null), 3000);
+          }
+        };
+
         return (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 backdrop-blur-md p-2 sm:p-5 animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-3 sm:p-6 animate-in fade-in duration-150"
             onClick={() => setActiveWingNotes(null)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-6xl h-[92vh] bg-[#160f0b] border border-[#4a321e] rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+              className="w-full max-w-4xl h-[92vh] bg-[#fcf9f1] border border-[#d6c7b0] rounded-3xl shadow-2xl overflow-hidden flex flex-col"
             >
-              {/* Clean Split Reader Header (Dual Web-View text removed) */}
-              <div className="px-4 sm:px-6 py-3 bg-[#1e130c] border-b border-[#3a2617] flex items-center justify-between gap-3 shrink-0">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <h3 className="font-serif text-sm sm:text-base font-bold text-stone-100 truncate">
-                    {activeWingNotes.title} · Mini Notes &amp; Blog
+              {/* Clean Reader Header with Save Page Button */}
+              <div className="px-5 py-4 bg-[#f4ecd8] border-b border-[#e2d3b8] flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <BookOpen className="w-5 h-5 text-[#8f5f2c]" />
+                  <h3 className="font-serif text-lg sm:text-xl font-bold text-[#1f1208] truncate">
+                    {activeWingNotes.title} · Curated Reader
                   </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveWingNotes(null)}
-                  className="p-1.5 rounded-lg bg-[#2a1c12] hover:bg-[#3a2719] text-stone-300 cursor-pointer"
-                  aria-label="Close wing notes and blog reader"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSaveCurrentWingPage(page)}
+                    className="px-4 py-2 rounded-xl bg-[#8f5f2c] hover:bg-[#784e20] text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer flex items-center gap-2 transition-colors"
+                    title="Save current page to Notebooks"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>Save Page</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveWingNotes(null)}
+                    className="p-2 rounded-xl bg-[#e5dac6] hover:bg-[#d8ccb6] text-stone-800 cursor-pointer"
+                    aria-label="Close reader"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
-              {/* Split Dual Windows */}
-              <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-                {/* WINDOW 1 (LEFT 5 COLS): MINI VERSION OF CREATE NOTE */}
-                <div className="lg:col-span-5 flex flex-col border-b lg:border-b-0 lg:border-r border-[#3a2617] bg-[#140d09] min-h-0">
-                  <div className="px-4 py-2.5 border-b border-[#352317] flex items-center justify-between gap-2 bg-[#1a110b]">
-                    <div className="flex items-center gap-2">
-                      <PenTool className="w-3.5 h-3.5 text-amber-400" />
-                      <span className="text-xs font-bold text-amber-100">Mini Create Note</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {(['#fffbeb', '#f0fdf4', '#eff6ff', '#fdf4ff'] as const).map((col) => (
-                        <button
-                          key={col}
-                          type="button"
-                          onClick={() => setWingMiniNoteAccent(col)}
-                          className={`w-4 h-4 rounded-full border cursor-pointer ${
-                            wingMiniNoteAccent === col ? 'border-amber-500 scale-110' : 'border-stone-500/40'
-                          }`}
-                          style={{ backgroundColor: col }}
-                          title="Paper tone"
-                        />
-                      ))}
-                    </div>
-                  </div>
+              {wingMiniNoteSavedMsg && (
+                <div className="bg-emerald-600 text-white px-4 py-2.5 text-xs sm:text-sm font-bold text-center">
+                  {wingMiniNoteSavedMsg}
+                </div>
+              )}
 
-                  <div className="p-4 flex-1 flex flex-col gap-3 min-h-0 overflow-y-auto custom-scrollbar">
-                    <input
-                      type="text"
-                      value={wingMiniNoteTitle}
-                      onChange={(e) => setWingMiniNoteTitle(e.target.value)}
-                      placeholder="Notebook title..."
-                      className="w-full px-3 py-2 rounded-xl bg-[#1d130d] border border-[#3d281a] text-xs font-bold text-stone-100 outline-none focus:border-amber-500"
+              {/* Full Width Illustrated Blog Reader with Big Fonts */}
+              <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#fcf9f1] text-[#23150a] flex flex-col">
+                <div className="p-6 sm:p-8 border-b border-[#e5dac2] bg-gradient-to-b from-[#f6efe0] to-[#fcf9f1] space-y-3">
+                  <h4 className="font-serif text-2xl sm:text-3xl font-bold text-[#1b0f06] leading-snug">
+                    {blog.blogTitle}
+                  </h4>
+
+                  {/* 4-Page Navigation Tabs */}
+                  <div className="pt-2 flex flex-wrap items-center gap-2">
+                    {blog.pages.map((p, idx) => (
+                      <button
+                        key={p.pageNumber}
+                        type="button"
+                        onClick={() => setWingBlogPage(idx)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
+                          wingBlogPage === idx
+                            ? 'bg-[#2a180c] text-[#fef7e6] shadow-xs'
+                            : 'bg-[#ede2cb] text-[#4b341e] hover:bg-[#e1d1b0]'
+                        }`}
+                      >
+                        Page {p.pageNumber}: {p.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Active Blog Page Content with Big Fonts */}
+                <article className="p-6 sm:p-10 space-y-6 flex-1 max-w-3xl mx-auto w-full">
+                  <figure className="rounded-2xl overflow-hidden border border-[#dfd2b7] bg-white shadow-md">
+                    <img
+                      src={page.image}
+                      alt={page.imageCaption}
+                      className="w-full h-64 sm:h-80 object-cover"
                     />
+                    <figcaption className="px-5 py-3 text-xs sm:text-sm text-[#6d5238] bg-[#faf5ea] border-t border-[#ece1ca] italic font-serif">
+                      {page.imageCaption}
+                    </figcaption>
+                  </figure>
 
-                    {/* Mini Ruled Canvas — backgroundAttachment local syncs lines smoothly with scrolling text */}
-                    <div
-                      className="flex-1 min-h-[220px] rounded-2xl border border-[#d6c7b0]/40 shadow-inner overflow-hidden flex flex-col"
-                      style={{ backgroundColor: wingMiniNoteAccent }}
+                  <div className="space-y-4">
+                    <h5 className="font-serif text-xl sm:text-2xl font-bold text-[#1f1208]">
+                      {page.title}
+                    </h5>
+                    {page.paragraphs.map((para, pi) => (
+                      <p key={pi} className="text-base sm:text-lg text-[#3d2917] leading-relaxed font-serif">
+                        {para}
+                      </p>
+                    ))}
+                  </div>
+
+                  <blockquote className="p-5 rounded-2xl bg-[#f5ecd8] border-l-4 border-[#9a6a1f] text-base font-serif italic text-[#2a180c]">
+                    {page.highlightQuote}
+                  </blockquote>
+
+                  {/* Save Page Button inside content */}
+                  <div className="flex items-center justify-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSaveCurrentWingPage(page)}
+                      className="px-6 py-3 rounded-2xl bg-[#8f5f2c] hover:bg-[#784e20] text-white text-sm sm:text-base font-bold shadow-md cursor-pointer flex items-center gap-2.5 transition-transform hover:scale-105"
                     >
-                      <textarea
-                        value={wingMiniNoteBody}
-                        onChange={(e) => setWingMiniNoteBody(e.target.value)}
-                        placeholder={`Capture notes while reading the ${blog.categoryName} blog...\n\n• Paste highlights or personal insights\n• Click Save to sync straight to your Achiev Notebooks`}
-                        className="w-full flex-1 bg-transparent text-[#24160b] text-xs leading-[26px] resize-none outline-none font-serif px-3.5 py-[13px]"
-                        style={{
-                          lineHeight: '26px',
-                          backgroundAttachment: 'local',
-                          backgroundPosition: '0 13px',
-                          backgroundImage:
-                            'repeating-linear-gradient(to bottom, transparent 0 25px, rgba(148,130,105,0.28) 25px 26px)',
-                        }}
-                      />
-                    </div>
-
-                    {wingMiniNoteSavedMsg && (
-                      <div className="app-contrast-notification px-3 py-1.5 rounded-xl text-[11px] font-semibold text-center">
-                        {wingMiniNoteSavedMsg}
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setWingMiniNoteBody((prev) =>
-                            `${prev ? `${prev}\n\n` : ''}[Page ${page.pageNumber}: ${page.title}]\n${page.highlightQuote}`
-                          )
-                        }
-                        className="px-3 py-1.5 rounded-xl bg-[#251911] hover:bg-[#332317] text-amber-200 border border-amber-700/35 text-[11px] font-semibold cursor-pointer"
-                      >
-                        + Clip Page Quote
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleSaveWingMiniNoteToNotebooks}
-                        className="px-4 py-1.5 rounded-xl bg-[#A47C43] hover:bg-[#8f6730] text-white text-xs font-bold shadow cursor-pointer flex items-center gap-1.5"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Save to Notebooks</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* WINDOW 2 (RIGHT 7 COLS): 4-PAGE ILLUSTRATED BLOG READER + TOP 5 LEARN MORE WEBSITES */}
-                <div className="lg:col-span-7 overflow-y-auto custom-scrollbar bg-[#fcf9f1] text-[#23150a] flex flex-col">
-                  {/* Clean Blog Heading Only */}
-                  <div className="p-5 sm:p-7 border-b border-[#e5dac2] bg-gradient-to-b from-[#f6efe0] to-[#fcf9f1] space-y-2">
-                    <h4 className="font-serif text-xl sm:text-2xl font-bold text-[#1b0f06] leading-snug">
-                      {blog.blogTitle}
-                    </h4>
-
-                    {/* 4-Page Navigation Tabs */}
-                    <div className="pt-2 flex flex-wrap items-center gap-1.5">
-                      {blog.pages.map((p, idx) => (
-                        <button
-                          key={p.pageNumber}
-                          type="button"
-                          onClick={() => setWingBlogPage(idx)}
-                          className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                            wingBlogPage === idx
-                              ? 'bg-[#2a180c] text-[#fef7e6] shadow-xs'
-                              : 'bg-[#ede2cb] text-[#4b341e] hover:bg-[#e1d1b0]'
-                          }`}
-                        >
-                          Page {p.pageNumber}
-                        </button>
-                      ))}
-                    </div>
+                      <Check className="w-5 h-5" />
+                      <span>Save Page {page.pageNumber} to My Notebooks</span>
+                    </button>
                   </div>
 
-                  {/* Active Blog Page Content */}
-                  <article className="p-5 sm:p-7 space-y-5 flex-1">
-                    <figure className="rounded-2xl overflow-hidden border border-[#dfd2b7] bg-white shadow-sm">
-                      <img
-                        src={page.image}
-                        alt={page.imageCaption}
-                        className="w-full h-52 sm:h-60 object-cover"
-                      />
-                      <figcaption className="px-4 py-2 text-[11px] text-[#6d5238] bg-[#faf5ea] border-t border-[#ece1ca] italic">
-                        {page.imageCaption}
-                      </figcaption>
-                    </figure>
+                  {/* Prev / Next Page Bar */}
+                  <div className="flex items-center justify-between pt-6 border-t border-[#e5dac2]">
+                    <button
+                      type="button"
+                      disabled={wingBlogPage === 0}
+                      onClick={() => setWingBlogPage((p) => Math.max(0, p - 1))}
+                      className="px-4 py-2 rounded-xl bg-[#ede2cb] hover:bg-[#e1d1b0] disabled:opacity-40 text-xs sm:text-sm font-bold text-[#2c1a0c] flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      <span>Previous Page</span>
+                    </button>
+                    <span className="text-xs sm:text-sm font-mono text-[#7a5c3e] font-bold">
+                      Page {page.pageNumber} of {blog.pages.length}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={wingBlogPage >= blog.pages.length - 1}
+                      onClick={() => setWingBlogPage((p) => Math.min(blog.pages.length - 1, p + 1))}
+                      className="px-4 py-2 rounded-xl bg-[#2a180c] hover:bg-[#3f2513] disabled:opacity-40 text-xs sm:text-sm font-bold text-[#fef7e6] flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <span>Next Page</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
 
-                    <div className="space-y-3">
-                      <h5 className="font-serif text-lg sm:text-xl font-bold text-[#1f1208]">
-                        {page.title}
+                  {/* Top 5 Websites to Learn More Section */}
+                  <section className="pt-6 border-t-2 border-[#e0d3b6] space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h5 className="font-serif text-lg font-bold text-[#1f1208] flex items-center gap-2">
+                        <Globe className="w-5 h-5 text-[#9a6a1f]" />
+                        <span>Top 5 Websites to Learn More ({blog.categoryName})</span>
                       </h5>
-                      {page.paragraphs.map((para, pi) => (
-                        <p key={pi} className="text-sm text-[#3d2917] leading-relaxed font-serif">
-                          {para}
-                        </p>
+                      <span className="text-xs font-mono uppercase text-[#8c5d19] font-bold">
+                        Curated References
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {blog.topWebsites.slice(0, 5).map((site, si) => (
+                        <a
+                          key={site.url}
+                          href={site.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-3.5 rounded-xl bg-white hover:bg-[#faf2e1] border border-[#e0d3b6] hover:border-[#9a6a1f] transition-all flex items-start justify-between gap-2 group shadow-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-bold text-[#1f1208] group-hover:text-[#8c5d19] flex items-center gap-1.5">
+                              <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[#f2e6cc] text-[#6d4714]">
+                                #{si + 1}
+                              </span>
+                              <span className="truncate">{site.name}</span>
+                            </div>
+                            <p className="text-xs text-[#5e442c] mt-1.5 leading-relaxed">
+                              {site.tagline}
+                            </p>
+                          </div>
+                          <ExternalLink className="w-4 h-4 text-[#8c5d19] shrink-0 mt-0.5" />
+                        </a>
                       ))}
                     </div>
-
-                    <blockquote className="p-4 rounded-2xl bg-[#f5ecd8] border-l-4 border-[#9a6a1f] text-sm font-serif italic text-[#2a180c]">
-                      {page.highlightQuote}
-                    </blockquote>
-
-                    {/* Prev / Next Page Bar */}
-                    <div className="flex items-center justify-between pt-2 border-t border-[#e5dac2]">
-                      <button
-                        type="button"
-                        disabled={wingBlogPage === 0}
-                        onClick={() => setWingBlogPage((p) => Math.max(0, p - 1))}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#ede2cb] hover:bg-[#e1d1b0] disabled:opacity-40 text-xs font-bold text-[#2c1a0c] flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" />
-                        <span>Previous Page</span>
-                      </button>
-                      <span className="text-xs font-mono text-[#7a5c3e]">
-                        Page {page.pageNumber} / {blog.pages.length}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={wingBlogPage >= blog.pages.length - 1}
-                        onClick={() => setWingBlogPage((p) => Math.min(blog.pages.length - 1, p + 1))}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#2a180c] hover:bg-[#3f2513] disabled:opacity-40 text-xs font-bold text-[#fef7e6] flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
-                      >
-                        <span>Next Page</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    {/* Top 5 Websites to Learn More Section (Blog Footer) */}
-                    <section className="pt-4 border-t-2 border-[#e0d3b6] space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h5 className="font-serif text-base font-bold text-[#1f1208] flex items-center gap-2">
-                          <Globe className="w-4 h-4 text-[#9a6a1f]" />
-                          <span>Top 5 Websites to Learn More ({blog.categoryName})</span>
-                        </h5>
-                        <span className="text-[10px] font-mono uppercase text-[#8c5d19] font-bold">
-                          Curated References
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {blog.topWebsites.slice(0, 5).map((site, si) => (
-                          <a
-                            key={site.url}
-                            href={site.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-3 rounded-xl bg-white hover:bg-[#faf2e1] border border-[#e0d3b6] hover:border-[#9a6a1f] transition-all flex items-start justify-between gap-2 group"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-[#1f1208] group-hover:text-[#8c5d19] flex items-center gap-1.5">
-                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#f2e6cc] text-[#6d4714]">
-                                  #{si + 1}
-                                </span>
-                                <span className="truncate">{site.name}</span>
-                              </div>
-                              <p className="text-[11px] text-[#5e442c] mt-1 leading-snug">
-                                {site.tagline}
-                              </p>
-                            </div>
-                            <ExternalLink className="w-3.5 h-3.5 text-[#8c5d19] shrink-0 mt-0.5" />
-                          </a>
-                        ))}
-                      </div>
-                    </section>
-                  </article>
-                </div>
+                  </section>
+                </article>
               </div>
             </div>
           </div>

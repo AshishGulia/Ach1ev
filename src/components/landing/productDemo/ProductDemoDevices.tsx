@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { DEMO_SECTIONS, type DemoAnchor, type DemoPanel, type DemoScene } from './productDemoData';
 import { ACHIEV_EMBLEM_URL } from '../../common/AchievBrand';
+import { SUPABASE_ASSETS } from '../../../utils/supabaseStorage';
 
 const THEME1_THUMB_URL = '/assets/aistudio/theme1_preview_thumb.webp';
 
@@ -893,41 +894,68 @@ const TabletAppContent: React.FC<{
   );
 };
 
-/* Laptop Frame using uploaded laptop device background photo with screen content displayed without zoom */
+/* Sleek, Apple-Style Aluminum Unibody MacBook Base */
 export const LaptopFrame: React.FC<{
   scene?: DemoScene;
   photoUrl?: string;
   alt?: string;
   onSelectSection?: (idx: number) => void;
 }> = ({ scene, photoUrl, alt }) => {
-  const displayPhoto = photoUrl || scene?.photoUrl || '/assets/aistudio/IMG_0297_ce6a4d78.webp';
-  const displayAlt = alt || scene?.title || 'Achiev workspace showcase on Laptop';
+  const displayPhoto = photoUrl || scene?.photoUrl || SUPABASE_ASSETS.pcViews.cockpit;
+  const displayAlt = alt || scene?.title || 'Achiev workspace showcase on MacBook Pro';
 
   return (
-    <div className="w-full max-w-[880px] mx-auto select-none flex flex-col items-center">
-      {/* Laptop Device Mockup Container using uploaded photo */}
-      <div className="relative w-full rounded-2xl overflow-hidden shadow-[0_30px_70px_rgba(0,0,0,0.8)] bg-[#0d0d10] border border-white/10">
-        <img
-          src="/assets/aistudio/laptop-device-with-minimalist-monochrome-background_b97be16b.webp"
-          alt="Laptop Device Mockup"
-          className="w-full h-auto block select-none pointer-events-none"
-        />
-        {/* Screen Area Overlay positioned inside the laptop photo */}
-        <div className="absolute top-[8%] bottom-[30%] left-[16%] right-[16%] bg-black overflow-hidden rounded-[6px] sm:rounded-[10px] flex items-center justify-center shadow-inner">
-          <img
-            key={displayPhoto}
-            src={displayPhoto}
-            alt={displayAlt}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-contain bg-black transition-opacity duration-300"
-          />
-          {/* Subtle Glass Reflection */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.01] to-white/[0.05]"
-          />
+    <div className="w-full max-w-[1024px] mx-auto select-none flex flex-col items-center px-4">
+      {/* Front-Facing MacBook Pro Frame with thin bezels and soft ambient shadow */}
+      <div className="relative w-full max-w-[960px] flex flex-col items-center drop-shadow-[0_50px_120px_rgba(0,0,0,0.9)]">
+        
+        {/* Lid / Screen Display Assembly */}
+        <div className="relative w-full aspect-[16/10] bg-[#121215] rounded-t-[1.5rem] sm:rounded-t-[2.25rem] p-[10px] sm:p-[15px] border-t border-x border-white/25 shadow-2xl flex flex-col">
+          
+          {/* Built-in Camera Notch & Indicator */}
+          <div className="absolute top-[5px] sm:top-[7px] left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-black/90 ring-1 ring-white/20 z-30 flex items-center justify-center">
+            <div className="w-1 h-1 rounded-full bg-[#1a2b25]" />
+          </div>
+
+          {/* Inner Active Screen Glass Viewport */}
+          <div className="relative w-full h-full bg-black rounded-[0.85rem] sm:rounded-[1.25rem] overflow-hidden shadow-inner border border-white/10 flex items-center justify-center">
+            <img
+              key={displayPhoto}
+              src={displayPhoto}
+              alt={displayAlt}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover object-top opacity-100 transition-opacity duration-300 z-10"
+              onError={(e) => {
+                const target = e.currentTarget as HTMLImageElement;
+                console.error('Failed to load image URL:', target.src);
+                target.src = '/assets/aistudio/IMG_0297_ce6a4d78.webp';
+              }}
+            />
+            {/* Subtle Glass Specular Highlights */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.04] via-transparent to-black/25 z-20"
+            />
+          </div>
         </div>
+
+        {/* Sleek, Apple-Style Aluminum Unibody Base Lip */}
+        <div className="relative w-[104%] -ml-[2%]">
+          {/* Hinge Line */}
+          <div className="w-full h-2 bg-gradient-to-r from-[#1c1c1f] via-[#2c2c30] to-[#1c1c1f] shadow-inner" />
+          
+          {/* Slim Aluminum Unibody Body with Tapered Gradient & Top Rim Highlight */}
+          <div className="relative w-full h-5 sm:h-6 bg-gradient-to-b from-[#3a3a3c] via-[#2c2c2e] to-[#1a1a1c] rounded-b-[1.5rem] sm:rounded-b-[2rem] border-t border-white/20 border-x border-b border-black/80 shadow-[0_20px_40px_rgba(0,0,0,0.9)] flex items-center justify-center">
+            
+            {/* Top metallic rim highlight */}
+            <div className="absolute top-0 inset-x-0 h-[1px] bg-white/40" />
+
+            {/* Signature Centered Thumb-Notch Cutout */}
+            <div className="w-24 sm:w-32 h-1.5 sm:h-2 bg-[#121214] rounded-b-xl shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)] border-t border-white/10" />
+          </div>
+        </div>
+
       </div>
     </div>
   );
@@ -962,7 +990,7 @@ export const TabletFrame: React.FC<{
               loading="lazy"
               decoding="async"
               onError={() => setImgFailed(true)}
-              className="w-full h-full object-contain bg-black transition-opacity duration-300"
+              className="w-full h-full object-cover object-top transition-opacity duration-300"
             />
           ) : (
             <div className="w-full h-full bg-[#f6f2ea] flex items-center justify-center p-4 text-center">
